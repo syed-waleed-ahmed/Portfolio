@@ -6,7 +6,7 @@ import { caseStudyPath } from "@/routes.ts";
 
 export default function Experience() {
   return (
-    <Section id="experience" title="Experience" intro="Internships and a traineeship, most recent first, in the same words as my CV.">
+    <Section id="experience" title="Experience" intro="Industry experience, most recent first, in the same words as my CVs.">
       <ol className="roles">
         {experience.map((role) => (
           <li key={role.organization} className="role">

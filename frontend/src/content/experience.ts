@@ -12,7 +12,7 @@ export interface Role {
 
 export const experience: Role[] = [
   {
-    title: "AI Software Engineering Intern, Master's thesis",
+    title: "AI Software Engineer, Master's thesis internship",
     organization: "MemorAIz S.r.l.",
     period: "Feb 2026 - Sep 2026",
     location: "Bologna, Italy",
@@ -26,18 +26,18 @@ export const experience: Role[] = [
     ],
   },
   {
-    title: "Data Clustering and AI Model Intern",
+    title: "Machine Learning Intern, part-time",
     organization: "Fruugle SIA",
     period: "Jan 2026 - Apr 2026",
-    location: "Jelgava, Latvia (remote, part-time)",
+    location: "Latvia (remote)",
     bullets: [
-      "Framed cross-chain grocery product matching as pairwise classification and built an XGBoost matcher over 81K Italian-language records from seven supermarket chains.",
-      "Reached 97.5% accuracy and 0.995 ROC-AUC on held-out product pairs. In 5-fold cross-validation it scored 97.6% against a 95.8% logistic-regression baseline, backed by feature ablations.",
-      "Built the inference job, a TF-IDF candidate shortlist with brand and similarity guardrails, which scored 24K unlabelled products and proposed matches for 9.2K of them.",
+      "Framed cross-chain grocery product matching as pairwise classification and built an XGBoost matcher over 81K records from seven supermarket chains in Italy.",
+      "Reached 97.5% accuracy and 0.995 ROC-AUC on a balanced held-out set of product pairs. In 5-fold cross-validation it scored 97.6% against a 95.8% logistic-regression baseline, backed by feature ablations.",
+      "Built the batch inference job, a TF-IDF candidate shortlist with brand and similarity guardrails, which scored 24K unlabelled products and proposed matches for 9.2K of them for review.",
     ],
   },
   {
-    title: "Tech Trainee",
+    title: "Technology Trainee, software and data",
     organization: "Jubilee Life Insurance Co. Ltd.",
     period: "Jan 2024 - Oct 2024",
     location: "Karachi, Pakistan",

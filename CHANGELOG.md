@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Experience follows the CVs as audited on 2026-11-29: each role is titled by the work done and keeps its classification (the thesis role is "AI Software Engineer, Master's thesis internship", Fruugle is "Machine Learning Intern, part-time", Jubilee is "Technology Trainee, software and data"). The Fruugle result names what it was measured on, a balanced held-out set of product pairs, and its proposed matches are described as awaiting review.
+
 ## [4.1.1] - 2026-11-28
 
 Follow-ups to 4.1.0: the home page says each thing once, links use plain names, and the address bar stays clean.
