@@ -56,11 +56,11 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 
 ## Content rules
 
-- **Experience follows the current CVs** in `D:\Documents\Employment\Resume\source\` (five role versions with one
-  employment history and the same role titles). Each claim was traced to repository evidence, recorded in
-  `Audit\Project_Evidence_Inventory.md` beside them: read it before changing a title or a figure. Never invent or
-  round up a figure. A project figure must come from that project's own repository or report; RemindrAI's from the
-  thesis and MemorAIz repositories, which are private.
+- **Experience follows the current CVs** in `D:\Documents\Employment\Resume\source\` (AI, Backend and ML versions,
+  with one employment history and the same role titles). Each claim was traced to repository evidence on
+  2026-11-29: check a title or a figure against its repository again before changing it. Never invent or round up
+  a figure. A project figure must come from that project's own repository or report; RemindrAI's from the thesis
+  and MemorAIz repositories, which are private.
 - **Every result carries its caveat** in the same sentence (author-written sets, small samples, lexical metrics, no
   human validation). A test count never headlines a project; the content tests enforce it.
 - **Skills are split**: "shown" only if a project or role on the site uses it; otherwise "familiar".
