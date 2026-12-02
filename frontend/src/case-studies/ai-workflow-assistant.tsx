@@ -136,7 +136,7 @@ export default function AiWorkflowAssistantCaseStudy() {
           content: (
             <ul>
               <li>Passwords hashed with Argon2id; sessions are random tokens stored only as hashes, in HttpOnly cookies, with double-submit CSRF protection.</li>
-              <li>Another user&apos;s dataset or analysis answers 404, tested across 17 routes.</li>
+              <li>Another user&apos;s dataset or analysis answers 404, tested across 14 routes.</li>
               <li>Uploads are typed by their bytes, not their names, and checked for zip bombs; spreadsheet formulas are never evaluated, and exports escape cells that could become formulas.</li>
               <li>Calculated columns are parsed into a syntax tree that allows arithmetic only, tested against about 30 injection payloads.</li>
               <li>The service refuses to start with an unsafe production configuration.</li>
