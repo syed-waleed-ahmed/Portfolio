@@ -121,7 +121,7 @@ export const projects: Project[] = [
     decision:
       "The model never writes code that runs. It chooses among fixed, tested pandas tools, and every number in the report's findings is checked against the values those tools computed.",
     evidence:
-      "Another user's data answers 404 across 17 tested routes, and calculated columns accept arithmetic only, tested against about 30 injection payloads. Every figure in a report is traced to a computed value; how often the reports are right has not been measured.",
+      "Another user's data answers 404 across 14 tested routes, and calculated columns accept arithmetic only, tested against about 30 injection payloads. Every figure in a report is traced to a computed value; how often the reports are right has not been measured.",
     stack: ["Python", "LangGraph", "FastAPI", "Next.js", "PostgreSQL"],
     languages: ["Python", "TypeScript"],
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/AI-Workflow-Assistant" },
