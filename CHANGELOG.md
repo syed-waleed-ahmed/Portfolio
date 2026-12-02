@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.1.2] - 2026-12-03
+
+Experience follows the audited CVs, and one project figure counts what its test covers.
+
 ### Changed
 
 - Experience follows the CVs as audited on 2026-11-29: each role is titled by the work done and keeps its classification (the thesis role is "AI Software Engineer, Master's thesis internship", Fruugle is "Machine Learning Intern, part-time", Jubilee is "Technology Trainee, software and data"). The Fruugle result names what it was measured on, a balanced held-out set of product pairs, and its proposed matches are described as awaiting review.
@@ -526,7 +530,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.1...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...HEAD
+[4.1.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.0...v4.1.1
 [4.1.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v3.0.0...v4.0.0
