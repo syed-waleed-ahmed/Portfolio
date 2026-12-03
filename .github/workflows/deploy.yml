@@ -79,7 +79,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: frontend
-          wranglerVersion: "4.161.0"
+          wranglerVersion: "4.168.0"
           command: deploy
 
       # The live site must now serve this build, apply every rule in _headers
