@@ -185,11 +185,11 @@ export default function RemindrAICaseStudy() {
                 Retries live in the database, not the queue. A failed send returns the row to <code>pending</code> with a
                 backoff drawn uniformly between zero and the smaller of an hour and 30 seconds doubled per attempt. After five
                 attempts the row becomes <code>failed</code>, a dead letter an operator can inspect and re-queue, and an alert
-                is raised. Each reminder carries the list of channel targets already sent, so a retry never resends to a
-                channel that succeeded.
+                is raised. Each reminder carries the list of channel targets already sent, so a retry skips every channel
+                already recorded as sent.
               </p>
               <p className="callout">
-                The guarantee is <strong>at most once per channel target</strong>, and <code>sent</code> means the provider
+                Delivery is <strong>retry-safe, not exactly-once</strong>, and <code>sent</code> means the provider
                 accepted the message, not that it arrived. The evaluation found the agent telling users an email had been
                 &quot;delivered&quot; when it had only been accepted, which is how that distinction ended up written into the
                 prompt.

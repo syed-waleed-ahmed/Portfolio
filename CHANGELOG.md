@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Claims follow the CVs as re-audited on 2026-12-09. RemindrAI's delivery is described as retry-safe, not at most once, and a retry is said to skip channels already recorded as sent. The AI Workflow Assistant checks the figures in a report's findings and flags the ones it cannot trace, rather than tracing every figure. The Multi-Agent Research Team checks report links against the URLs the search returned and flags the rest. The Fruugle role states its hours, about 240.
+
 ## [4.1.2] - 2026-12-03
 
 Experience follows the audited CVs, and one project figure counts what its test covers.
