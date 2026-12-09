@@ -121,7 +121,7 @@ export const projects: Project[] = [
     decision:
       "The model never writes code that runs. It chooses among fixed, tested pandas tools, and every number in the report's findings is checked against the values those tools computed.",
     evidence:
-      "Another user's data answers 404 across 14 tested routes, and calculated columns accept arithmetic only, tested against about 30 injection payloads. Every figure in a report is traced to a computed value; how often the reports are right has not been measured.",
+      "Another user's data answers 404 across 14 tested routes, and calculated columns accept arithmetic only, tested against about 30 injection payloads. Figures in a report's findings are traced to computed values, and untraced ones are flagged; how often the reports are right has not been measured.",
     stack: ["Python", "LangGraph", "FastAPI", "Next.js", "PostgreSQL"],
     languages: ["Python", "TypeScript"],
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/AI-Workflow-Assistant" },
@@ -139,7 +139,7 @@ export const projects: Project[] = [
     decision:
       "A fixed three-stage pipeline instead of agents delegating to each other: web search is the only tool, so cost and behaviour stay bounded, and each stage can re-run on a fallback model when a provider rate-limits.",
     evidence:
-      "Each stage survives a provider's rate limit by backing off and then re-running on a fallback model, and every report link must be a URL the search returned. Report quality has not been measured, and code examples are parsed, not run.",
+      "Each stage survives a provider's rate limit by backing off and then re-running on a fallback model, and every report link is checked against the URLs the search returned, with unmatched links flagged. Report quality has not been measured, and code examples are parsed, not run.",
     stack: ["Python", "CrewAI", "LiteLLM", "FastAPI", "React"],
     languages: ["Python", "TypeScript"],
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Multi-Agent-Research-Team" },

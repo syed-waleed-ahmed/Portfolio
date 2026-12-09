@@ -12,11 +12,11 @@ each project with its architecture, how it was evaluated, and what it does not d
 
 | Project | What it shows |
 |---|---|
-| [RemindrAI](https://syedwaleedahmed.me/work/remindrai/) | My MSc thesis: a multi-tenant reminder service AI assistants embed, with at-most-once delivery, four-depth tenant isolation and a 92-case agent evaluation |
+| [RemindrAI](https://syedwaleedahmed.me/work/remindrai/) | My MSc thesis: a multi-tenant reminder service AI assistants embed, with retry-safe delivery, four-depth tenant isolation and a 92-case agent evaluation |
 | [Self-Correcting RAG](https://syedwaleedahmed.me/work/self-correcting-rag/) | Hybrid retrieval with a relevance filter and a grounding check, and an evaluation that found the correction loop did not pay off |
 | [LLM-as-Judge](https://syedwaleedahmed.me/work/llm-as-judge/) | An evaluation library on PyPI, and why it is not yet a validated measurement |
 | [FastAPI Niche Assistant](https://syedwaleedahmed.me/work/fastapi-niche-assistant/) | A LoRA fine-tune served on CPU, with a paired comparison against its own base model |
-| [AI Workflow Assistant](https://syedwaleedahmed.me/work/ai-workflow-assistant/) | A spreadsheet analyst where no model-written code runs and every figure is traced |
+| [AI Workflow Assistant](https://syedwaleedahmed.me/work/ai-workflow-assistant/) | A spreadsheet analyst where no model-written code runs and every figure in its findings is traced |
 | [Multi-Agent Research Team](https://syedwaleedahmed.me/work/multi-agent-research-team/) | A three-stage agent pipeline built to survive free-tier rate limits |
 
 ## How the site works

@@ -26,7 +26,7 @@ export const experience: Role[] = [
     ],
   },
   {
-    title: "Machine Learning Intern, part-time",
+    title: "Machine Learning Intern, part-time (about 240 hours)",
     organization: "Fruugle SIA",
     period: "Jan 2026 - Apr 2026",
     location: "Latvia (remote)",

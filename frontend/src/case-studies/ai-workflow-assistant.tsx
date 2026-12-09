@@ -19,7 +19,7 @@ const graph: DiagramSpec = {
     { id: "tools", label: "pandas tools", note: "16, deterministic", x: 360, y: 200, width: 180 },
     { id: "verify", label: "Verify", note: "did a tool succeed?", x: 650, y: 200 },
     { id: "report", label: "Report", note: "LLM, structured draft", x: 650, y: 320 },
-    { id: "ground", label: "Ground", note: "check every figure", x: 360, y: 320, width: 180 },
+    { id: "ground", label: "Ground", note: "check the figures", x: 360, y: 320, width: 180 },
     { id: "llm", label: "Groq", note: "gpt-oss-120b", x: 840, y: 260, width: 120, kind: "external" },
   ],
   edges: [
