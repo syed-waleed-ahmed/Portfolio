@@ -58,7 +58,7 @@ export default function FastApiNicheAssistantCaseStudy() {
       glance={[
         {
           label: "Fine-tuning effect",
-          value: "+0.114 on a composite score over the untuned base model, 95% interval 0.069 to 0.160, better on 84 of 108 held-out items.",
+          value: "+0.102 on a composite score over the untuned base model, 95% interval 0.057 to 0.147, better on 82 of 108 held-out items; +0.114 with the scorer of the training run.",
         },
         {
           label: "What the score is",
@@ -235,6 +235,12 @@ export default function FastApiNicheAssistantCaseStudy() {
                   ))}
                 </tbody>
               </DataTable>
+              <p>
+                Both tables use the scorer each run was scored with. The current scorer pairs code fences, which raises the base
+                model&apos;s code validity on these answers. Re-scored with it, the fine-tune beats its base by 0.102 (0.057 to
+                0.147; 82 items better, 26 worse), retrieval changes the composite by -0.007, and the code-validity gain is
+                0.096 with an interval from 0.000 to 0.192, so that one gain is no longer clear on its own.
+              </p>
               <p>
                 Quantization cost nothing measurable: the 4-bit model on llama.cpp scored 0.005 below the fp16 model, with an
                 interval from -0.046 to +0.035, though the two ran on different hardware. The intervals cover sampling of the

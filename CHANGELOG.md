@@ -4,6 +4,14 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The FastAPI Niche Assistant gives its fine-tuning gain with the current scorer, +0.102 (0.057 to 0.147, 82 of 108 items better), and the training run's +0.114 beside it, as its model card does since that repository labelled every figure with its scorer. The case study says what re-scoring changes: retrieval's effect becomes -0.007, and the code-validity gain's interval reaches zero.
+
+### Fixed
+
+- RemindrAI's card no longer says a retry never sends twice to the same channel; like its case study, it says a retry skips every channel already recorded as sent.
+
 ## [4.1.3] - 2026-12-10
 
 Project claims follow the CVs as re-audited on 2026-12-09.
