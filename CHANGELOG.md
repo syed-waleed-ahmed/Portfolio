@@ -4,9 +4,18 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.1.3] - 2026-12-10
+
+Project claims follow the CVs as re-audited on 2026-12-09.
+
 ### Changed
 
 - Claims follow the CVs as re-audited on 2026-12-09. RemindrAI's delivery is described as retry-safe, not at most once, and a retry is said to skip channels already recorded as sent. The AI Workflow Assistant checks the figures in a report's findings and flags the ones it cannot trace, rather than tracing every figure. The Multi-Agent Research Team checks report links against the URLs the search returned and flags the rest. The Fruugle role states its hours, about 240.
+- Dependencies: the Wrangler pin moves to 4.168.0 in every place the invariants test checks (#107), and the frontend's development dependencies take their latest minor and patch releases, including `cross-spawn` 7.1.2 and `minimatch` 11.0.10 (#106, #108, #109).
+
+### Fixed
+
+- The README's quality-checks line gives the contrast rule the invariants test applies: 7:1 for text in both themes, with a 4.5:1 floor for the success and accent colours on the sunk surface (#111).
 
 ## [4.1.2] - 2026-12-03
 
@@ -534,7 +543,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...HEAD
+[4.1.3]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...v4.1.3
 [4.1.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.0...v4.1.1
 [4.1.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.0.0...v4.1.0
