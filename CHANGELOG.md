@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.1.4] - 2026-12-11
+
+Two project claims follow their sources again: the Niche gain is given with the current scorer, and RemindrAI's card matches its case study on retries.
+
 ### Changed
 
 - The FastAPI Niche Assistant gives its fine-tuning gain with the current scorer, +0.102 (0.057 to 0.147, 82 of 108 items better), and the training run's +0.114 beside it, as its model card does since that repository labelled every figure with its scorer. The case study says what re-scoring changes: retrieval's effect becomes -0.007, and the code-validity gain's interval reaches zero.
@@ -551,7 +555,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...HEAD
+[4.1.4]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...v4.1.4
 [4.1.3]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...v4.1.3
 [4.1.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.0...v4.1.1
