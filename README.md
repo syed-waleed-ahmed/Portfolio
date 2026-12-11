@@ -93,7 +93,9 @@ I write much of my code with AI coding assistants, mostly Claude; commits writte
 ## Contributing and security
 
 Bug reports and accessibility or performance fixes are welcome as issues or pull requests; the content is personal,
-so content changes are not. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
+so content changes are not. [CONTRIBUTING.md](CONTRIBUTING.md) says what fits and which checks to run, and the
+[Code of Conduct](CODE_OF_CONDUCT.md) applies. Report a vulnerability privately, as [SECURITY.md](SECURITY.md)
+describes.
 
 ## License
 

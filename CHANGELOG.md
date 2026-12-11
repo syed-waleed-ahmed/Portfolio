@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- A code of conduct, contributing guidelines and a pull-request template, shorter than the ones 4.0.0 removed, so the repository's community profile is complete. The bug report form and the issue chooser are unchanged.
+
 ## [4.1.4] - 2026-12-11
 
 Two project claims follow their sources again: the Niche gain is given with the current scorer, and RemindrAI's card matches its case study on retries.
