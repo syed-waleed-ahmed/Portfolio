@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.1.5] - 2026-12-14
+
+Every project claim was checked again against its source: results regain their caveats, figures that moved follow their repositories, and experience follows the CVs.
+
 ### Fixed
 
 - Project claims follow their sources again, checked against each repository, the thesis and the CVs on 2026-12-14. RemindrAI's 92-case evaluation is called author-written, its memory is per conversation, and its 22 sends are on the live deployment over a year rather than during the pilot. Self-Correcting RAG's load test is local, its self-correction result comes from eight answerable questions, and its hard-set note names the two modes run at k=3. The FastAPI Niche Assistant reports two live answers of 14 and 26 seconds instead of a typical range, and drops a limitation that no longer holds (the base model's per-item scores are committed). The Multi-Agent Research Team's recorded run retrieved nine sources rather than citing them, and a deploy gives running jobs about 80 seconds. The AI Workflow Assistant's request budget is 7,600 tokens.
@@ -561,7 +565,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...HEAD
+[4.1.5]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...v4.1.5
 [4.1.4]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...v4.1.4
 [4.1.3]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...v4.1.3
 [4.1.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.1...v4.1.2
