@@ -6,7 +6,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Added
 
-- An Open source paragraph in About: the fixes sent to Arize Phoenix and OpenInference, linked to their pull requests and marked as under review, not merged, and the ten pull request reviews on OpenInference.
+- An Open source paragraph in About: the fixes sent to Arize Phoenix and OpenInference, linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference (fourteen on 2026-12-14).
 
 ### Changed
 
