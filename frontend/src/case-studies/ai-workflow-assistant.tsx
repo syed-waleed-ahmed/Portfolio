@@ -92,7 +92,7 @@ export default function AiWorkflowAssistantCaseStudy() {
                 Uploads go straight to the backend with a signed five-minute ticket and are stored as Parquet. An analysis is a
                 row in Postgres that a worker claims with a conditional update, heartbeats while it runs, and re-queues once if
                 the heartbeat goes stale; progress events are written to a table the browser polls. Each run is bounded: 16 tool
-                calls, five rounds, seven minutes and an 8,000-token request budget.
+                calls, five rounds, seven minutes and a 7,600-token request budget.
               </p>
               <Figure caption="A finished report on the bundled sample dataset, with the banner confirming its figures were verified.">
                 <Screenshot image="ai-workflow-assistant" alt="A finished report on the bundled sales dataset: the question asked, a banner confirming all 16 figures were verified against computed results, a summary and key revenue metrics." />

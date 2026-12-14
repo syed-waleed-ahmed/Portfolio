@@ -4,6 +4,12 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Project claims follow their sources again, checked against each repository, the thesis and the CVs on 2026-12-14. RemindrAI's 92-case evaluation is called author-written, its memory is per conversation, and its 22 sends are on the live deployment over a year rather than during the pilot. Self-Correcting RAG's load test is local, its self-correction result comes from eight answerable questions, and its hard-set note names the two modes run at k=3. The FastAPI Niche Assistant reports two live answers of 14 and 26 seconds instead of a typical range, and drops a limitation that no longer holds (the base model's per-item scores are committed). The Multi-Agent Research Team's recorded run retrieved nine sources rather than citing them, and a deploy gives running jobs about 80 seconds. The AI Workflow Assistant's request budget is 7,600 tokens.
+- Self-Correcting RAG and LLM-as-Judge give their July 2026 rebuild in the period, like the other projects rebuilt then.
+- Experience follows the CVs: RemindrAI's retries deduplicate per channel, and the Jubilee rotation covered development, databases and security operations.
+
 ## [4.1.4] - 2026-12-11
 
 Two project claims follow their sources again: the Niche gain is given with the current scorer, and RemindrAI's card matches its case study on retries.

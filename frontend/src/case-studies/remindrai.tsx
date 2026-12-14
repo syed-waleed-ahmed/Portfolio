@@ -292,7 +292,7 @@ export default function RemindrAICaseStudy() {
                     <td>Hand-kept queries, but the claim is explicit and reviewable</td>
                   </tr>
                   <tr>
-                    <td>A three-field memory document per user</td>
+                    <td>A three-field memory document per conversation</td>
                     <td>Retrieval over past conversations</td>
                     <td>No recall of arbitrary history; what a reminder agent needs is small and structured</td>
                   </tr>
@@ -421,8 +421,8 @@ export default function RemindrAICaseStudy() {
                 <li>No metrics or tracing stack: structured logs and a failing health check are all the operator has.</li>
                 <li>One region, one database and no replicas.</li>
                 <li>
-                  One pilot consumer, H-FARM&apos;s Student Assistant, integrated through the portable adapter, and 22 sends in
-                  production during the pilot: far too few to say anything about reliability in the field.
+                  One pilot consumer, H-FARM&apos;s Student Assistant, integrated through the portable adapter, and 22 sends on
+                  the live deployment over a year: far too few to say anything about reliability in the field.
                 </li>
                 <li>An author-written evaluation set, one model provider, no user study and no penetration test.</li>
               </ul>

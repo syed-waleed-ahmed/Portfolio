@@ -66,7 +66,7 @@ export default function FastApiNicheAssistantCaseStudy() {
         },
         {
           label: "Serving",
-          value: "A 1 GB Q4_K_M model on Cloud Run CPU at about 7.6 tokens a second; a typical answer takes 14 to 26 seconds.",
+          value: "A 1 GB Q4_K_M model on Cloud Run CPU at about 7.6 tokens a second; two live answers took 14 and 26 seconds.",
         },
         {
           label: "Release discipline",
@@ -272,7 +272,7 @@ export default function FastApiNicheAssistantCaseStudy() {
             <ul>
               <li>Confidently wrong answers remain common at this size; the README says to check them.</li>
               <li>A lexical metric, an evaluation set from the same drafting process as the training data, and no human grading.</li>
-              <li>One training seed; the base model&apos;s per-item scores live in a CI artifact that expires in February 2027 and should be committed.</li>
+              <li>One training run with one seed.</li>
               <li>The failover origins are configured but have never been deployed.</li>
               <li>Next: grade a sample of answers by hand, run the code in the answers, and test whether the gain survives a second seed.</li>
             </ul>

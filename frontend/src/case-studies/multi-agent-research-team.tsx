@@ -54,7 +54,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
         },
         {
           label: "Quality",
-          value: "Not measured. A typical live run takes about a minute and cites around nine sources; that is an anecdote, not an evaluation.",
+          value: "Not measured. One recorded live run took about a minute and retrieved nine sources; that is an anecdote, not an evaluation.",
         },
       ]}
       sections={[
@@ -93,7 +93,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 Events are written to the database and streamed to the browser, and a reconnecting browser resumes from the last
                 event it saw. Jobs are persisted before they start; a heartbeat every 15 seconds and a sweep every 30 mark a job
                 that has gone silent for 90 seconds as interrupted, queued jobs are picked up after a restart, and a deploy
-                gives running jobs 20 seconds to finish.
+                gives running jobs about 80 seconds to finish.
               </p>
               <Figure caption="A completed run with each stage's timing, searches and model requests.">
                 <Screenshot image="research-team" alt="A completed research run on rate limiting a public REST API: the research, coding and manager agents each marked completed, with their timings, web searches and model requests." />
