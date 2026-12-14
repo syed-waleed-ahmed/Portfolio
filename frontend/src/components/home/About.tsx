@@ -30,7 +30,7 @@ export default function About() {
             evaluators silently ignored an input mapping; in{" "}
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
             Bedrock agent stream left early never ended its trace span. Both pull requests carry regression tests and are
-            under review, not merged. I have also reviewed fourteen OpenInference pull requests, each run locally first.
+            under review, not merged. I also review OpenInference pull requests, running each one locally first.
           </p>
         </div>
 
