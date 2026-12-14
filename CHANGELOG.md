@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- `.gitignore` also covers private keys and certificates, Claude Code's machine-local settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
+
 ## [4.1.5] - 2026-12-14
 
 Every project claim was checked again against its source: results regain their caveats, figures that moved follow their repositories, and experience follows the CVs.
