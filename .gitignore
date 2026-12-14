@@ -79,3 +79,10 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.bak
+
+# Secrets, keys and machine-local settings: never commit them (.env.example documents the variables)
+id_ed25519*
+!.env.example
+
+# Node dependencies and build output
+*.tsbuildinfo
