@@ -276,8 +276,8 @@ export default function SelfCorrectingRagCaseStudy() {
                   status at about 2.6 times the tokens and latency.
                 </li>
                 <li>
-                  On a small hard set, the two answerable hard questions failed in every mode at k=3 and passed with hybrid
-                  retrieval at k=5. Retrieval, not generation, was the bottleneck. All four unanswerable questions were
+                  On a small hard set, the two answerable hard questions failed at k=3 in both modes run there (dense baseline
+                  and self-correcting) and passed with hybrid retrieval at k=5. Retrieval, not generation, was the bottleneck. All four unanswerable questions were
                   declined.
                 </li>
                 <li>

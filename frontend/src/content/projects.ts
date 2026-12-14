@@ -50,7 +50,7 @@ export const projects: Project[] = [
     decision:
       "Identity never travels in an argument the model controls: the tenant comes from the API key and the user from the host app's session, so a prompt injection cannot reach another user's reminders.",
     evidence:
-      "A 92-case evaluation of the agent caught real regressions, among them a prompt edit that dropped one model from 17 to 12 of 18 conversation and correction runs. In a local benchmark the median claim of 100 due reminders took 7.5 ms at 1K pending and 11.1 ms at 100K.",
+      "A 92-case, author-written evaluation of the agent caught real regressions, among them a prompt edit that dropped one model from 17 to 12 of 18 conversation and correction runs. In a local benchmark the median claim of 100 due reminders took 7.5 ms at 1K pending and 11.1 ms at 100K.",
     stack: ["TypeScript", "Next.js", "Vercel AI SDK", "Mastra", "Turso / libSQL", "Upstash QStash"],
     languages: ["TypeScript"],
     source: { kind: "private", note: "Private repository, property of MemorAIz S.r.l." },
@@ -60,14 +60,14 @@ export const projects: Project[] = [
     title: "Self-Correcting RAG",
     subtitle: "hybrid retrieval with a relevance filter and a grounding check",
     context: "Independent project",
-    period: "Nov 2025; rebuilt Nov 2026",
+    period: "Nov 2025 to Jul 2026; rebuilt Nov 2026",
     summary:
       "A question-answering service that combines BM25 and vector search, drops off-topic passages with an LLM filter, and grades each answer against its sources before returning it, allowing one correction when the grade is low.",
     pipeline: ["Question", "BM25 + vector search", "Rank fusion", "Relevance filter", "Answer", "Grounding check", "One correction"],
     decision:
       "Embeddings run on ONNX instead of torch: half the peak memory (211 against 428 MB) and a quarter of the query time (3.0 against 12.3 ms), with identical vectors. The service peaks at 210 MB in a 512 MB free-tier container.",
     evidence:
-      "Load-tested to 300 simulated users with no failures (model stubbed), and hybrid search was never worse than dense on recall. On 60 author-written questions, though, its gain is two questions with an interval that includes zero, and self-correction changed no outcome at 2.6 times the tokens.",
+      "Load-tested locally to 300 simulated users with no failures (model stubbed), and hybrid search was never worse than dense on recall. On 60 author-written questions, though, its gain is two questions with an interval that includes zero, and on eight answerable questions self-correction changed no outcome at 2.6 times the tokens.",
     stack: ["Python", "FastAPI", "PostgreSQL / pgvector", "Next.js", "Prometheus"],
     languages: ["Python", "TypeScript"],
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Self-Correcting-RAG" },
@@ -78,7 +78,7 @@ export const projects: Project[] = [
     title: "LLM-as-Judge",
     subtitle: "an evaluation library for LLM outputs",
     context: "Independent project",
-    period: "Nov 2025; rebuilt Nov 2026",
+    period: "Nov 2025 to Jul 2026; rebuilt Nov 2026",
     summary:
       "A Python library, CLI, REST API and dashboard that grade LLM outputs with an LLM judge: pairwise, pointwise, reference-based, ranking, RAG faithfulness and agent trajectories.",
     pipeline: ["Outputs to compare", "Judge prompt, both orders", "Parsed scores", "Bias heuristics", "Report, API or dashboard"],

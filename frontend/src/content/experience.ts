@@ -19,7 +19,7 @@ export const experience: Role[] = [
     caseStudy: "remindrai",
     bullets: [
       "Designed and built RemindrAI, a multi-tenant reminder and messaging backend that conversational apps embed: a tool-calling agent schedules reminders from chat and delivers them by Email, WhatsApp, Telegram and Discord.",
-      "Made delivery retry-safe with atomic database claims, stale-claim recovery, per-recipient deduplication, database-held backoff, a dead-letter queue and signature-verified webhooks, with 25 failure-injection tests against real SQL.",
+      "Made delivery retry-safe with atomic database claims, stale-claim recovery, per-channel deduplication, database-held backoff, a dead-letter queue and signature-verified webhooks, with 25 failure-injection tests against real SQL.",
       "Kept user and tenant identity out of model-controlled tool arguments, so an injected prompt cannot act on another user's reminders, and built a 92-case LLM evaluation set that caught real prompt regressions.",
       "Added tenant isolation, hashed per-organization API keys, quotas, audited data export and erasure, and a Next.js operator console. H-FARM's Student Assistant integrated it as the first pilot tenant.",
       "Built the MemorAIz Onboarding Assistant, a deployed agent that interviews new clients and fills a live company profile through tool calls, with retrieval over pgvector.",
@@ -42,7 +42,7 @@ export const experience: Role[] = [
     period: "Jan 2024 - Oct 2024",
     location: "Karachi, Pakistan",
     bullets: [
-      "Rotated through development, databases, networking and security operations, building internal tools with React, ASP.NET Core, PHP and MySQL and ETL pipelines over 100K+ records.",
+      "Rotated through development, databases and security operations, building internal tools with React, ASP.NET Core, PHP and MySQL and ETL pipelines over 100K+ records.",
       "Reduced database response times by about 40% by tuning SQL queries and stored procedures, and delivered 15+ SSRS and Power BI reports.",
     ],
   },
