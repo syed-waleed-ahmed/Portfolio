@@ -1,3 +1,4 @@
+import ExternalLink from "@/components/ui/ExternalLink";
 import Section from "@/components/ui/Section";
 import { education } from "@/content/experience.ts";
 import { familiarSkills, shownSkills } from "@/content/skills.ts";
@@ -21,6 +22,15 @@ export default function About() {
             I use AI coding assistants, mostly Claude, for much of the implementation, this site included; commits written
             with one carry a co-author line, so the history shows where. What I answer for is the design, the evaluation and
             every claim on this page, and each case study says where its evidence is thin.
+          </p>
+          <h3 className="subhead">Open source</h3>
+          <p>
+            I send fixes to LLM observability tools. In{" "}
+            <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink>, code
+            evaluators silently ignored an input mapping; in{" "}
+            <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
+            Bedrock agent stream left early never ended its trace span. Both pull requests carry regression tests and are
+            under review, not merged. I have also reviewed ten OpenInference pull requests, each run locally first.
           </p>
         </div>
 

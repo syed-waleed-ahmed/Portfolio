@@ -4,8 +4,13 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- An Open source paragraph in About: the fixes sent to Arize Phoenix and OpenInference, linked to their pull requests and marked as under review, not merged, and the ten pull request reviews on OpenInference.
+
 ### Changed
 
+- The README's AI Workflow Assistant row no longer says every figure is traced: figures in the findings are checked and untraced ones are flagged, as the case study says.
 - `.gitignore` also covers private keys and certificates, Claude Code's machine-local settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
 
 ## [4.1.5] - 2026-12-14
