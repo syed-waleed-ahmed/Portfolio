@@ -19,9 +19,8 @@ export default function About() {
           </p>
           <h3 className="subhead">How I work with AI tools</h3>
           <p>
-            I use AI coding assistants, mostly Claude, for much of the implementation, this site included; commits written
-            with one carry a co-author line, so the history shows where. What I answer for is the design, the evaluation and
-            every claim on this page, and each case study says where its evidence is thin.
+            I use AI coding assistants, mostly Claude, for much of the implementation, this site included. What I answer for
+            is the design, the evaluation and every claim on this page, and each case study says where its evidence is thin.
           </p>
           <h3 className="subhead">Open source</h3>
           <p>
