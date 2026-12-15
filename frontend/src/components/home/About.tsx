@@ -25,12 +25,14 @@ export default function About() {
           </p>
           <h3 className="subhead">Open source</h3>
           <p>
-            I send fixes to LLM observability tools. In{" "}
+            I send fixes to LLM observability tools and to Google&apos;s Agent Development Kit. In{" "}
             <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink>, code
             evaluators silently ignored an input mapping; in{" "}
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
-            Bedrock agent stream left early never ended its trace span. Both pull requests carry regression tests and are
-            under review, not merged. I also review pull requests on OpenInference, Google ADK and Strands, running each one locally first.
+            Bedrock agent stream left early never ended its trace span; in{" "}
+            <ExternalLink href="https://github.com/google/adk-python/pull/8690">Google ADK</ExternalLink>, the Discovery
+            Engine search tool crashed on documents with nested fields. All three pull requests carry regression tests and
+            are under review, not merged. I also review pull requests on OpenInference, Google ADK and Strands, running each one locally first.
           </p>
         </div>
 
