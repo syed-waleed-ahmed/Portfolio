@@ -10,6 +10,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Changed
 
+- About and the README still say that much of the code is written with AI coding assistants, but no longer say that those commits carry a co-author line, which new commits do not.
 - The README's AI Workflow Assistant row no longer says every figure is traced: figures in the findings are checked and untraced ones are flagged, as the case study says.
 - `.gitignore` also covers private keys and certificates, Claude Code's machine-local settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
 

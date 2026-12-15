@@ -87,8 +87,8 @@ it passes, and each deploy is checked against the live origin. Details in [docs/
 
 ## How this was built
 
-I write much of my code with AI coding assistants, mostly Claude; commits written with one carry a
-`Co-Authored-By` line. The design, the evaluation claims and what goes on the site are mine to answer for.
+I write much of my code with AI coding assistants, mostly Claude. The design, the evaluation claims and what goes on
+the site are mine to answer for.
 
 ## Contributing and security
 
