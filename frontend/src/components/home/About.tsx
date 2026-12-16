@@ -30,10 +30,12 @@ export default function About() {
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
             Bedrock agent stream left early never ended its trace span; in{" "}
             <ExternalLink href="https://github.com/google/adk-python/pull/8690">Google ADK</ExternalLink>, the Discovery
-            Engine search tool crashed on documents with nested fields, and{" "}
+            Engine search tool crashed on documents with nested fields,{" "}
             <ExternalLink href="https://github.com/google/adk-python/pull/8698">Spanner similarity search</ExternalLink>{" "}
-            returned the least similar rows first. All four pull requests carry regression tests and are under review, not
-            merged. I also review pull requests on OpenInference, Google ADK and Strands, running each one locally first.
+            returned the least similar rows first, and{" "}
+            <ExternalLink href="https://github.com/google/adk-python/pull/8700">remote sandboxes</ExternalLink> received
+            Windows paths with backslashes. All five pull requests carry regression tests and are under review, not merged.
+            I also review pull requests on OpenInference, Google ADK and Strands, running each one locally first.
           </p>
         </div>
 
