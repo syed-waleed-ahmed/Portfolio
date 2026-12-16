@@ -73,4 +73,10 @@ export const education: Study[] = [
     institution: "NED University of Engineering and Technology, Karachi, Pakistan",
     period: "Oct 2019 - Aug 2023",
   },
+  // A course completion, not an AWS certification exam; the CVs list it the same way.
+  {
+    degree: "AWS Cloud Practitioner Essentials",
+    institution: "Online course",
+    period: "2026",
+  },
 ];
