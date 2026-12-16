@@ -7,7 +7,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Added
 
 - An Open source paragraph in About: the fixes sent to Arize Phoenix, OpenInference and Google ADK (three), linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference, Google ADK and Strands, without a count that would go stale.
-- AWS Cloud Practitioner Essentials (2026) in About's Education list, marked as an online course: a course completion, as the CVs list it, not an AWS certification exam. It fits the 87 kB home page budget with no bytes to spare.
+- AWS courses (2026) in About's Education list, as "AWS AI, Bedrock and cloud courses": the AI Practitioner learning plan, Building Generative AI Applications Using Amazon Bedrock, the ML Engineer Associate curriculum overview and Cloud Practitioner Essentials. They are course completions, as the CVs list them, not AWS certification exams. The entry fits the 87 kB home page budget with 4 bytes to spare.
 
 ### Changed
 

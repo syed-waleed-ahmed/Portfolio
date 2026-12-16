@@ -79,7 +79,7 @@ Facts live once, in `src/content/`:
 - `projects.ts`: each project's summary, pipeline, the decision worth asking
   about, and its measured result with the caveat attached.
 - `experience.ts`: roles in the words of the current CVs, and education, with the
-  AWS course the CVs list.
+  AWS courses the CVs list.
 - `skills.ts`: skills the work shows, and skills only familiar from
   coursework or a traineeship.
 
