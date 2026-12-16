@@ -7,6 +7,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Added
 
 - An Open source paragraph in About: the fixes sent to Arize Phoenix, OpenInference and Google ADK (three), linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference, Google ADK and Strands, without a count that would go stale.
+- AWS Cloud Practitioner Essentials (2026) in About's Education list, marked as an online course: a course completion, as the CVs list it, not an AWS certification exam. It fits the 87 kB home page budget with no bytes to spare.
 
 ### Changed
 
