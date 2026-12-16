@@ -73,10 +73,13 @@ export const education: Study[] = [
     institution: "NED University of Engineering and Technology, Karachi, Pakistan",
     period: "Oct 2019 - Aug 2023",
   },
-  // A course completion, not an AWS certification exam; the CVs list it the same way.
+  // Course completions, not AWS certification exams; the CVs list them the same way. They
+  // are the AI Practitioner learning plan's 8 courses, Building Generative AI Applications
+  // Using Amazon Bedrock, the ML Engineer Associate curriculum overview and Cloud
+  // Practitioner Essentials. The entry is one line because the home page has no bytes to spare.
   {
-    degree: "AWS Cloud Practitioner Essentials",
-    institution: "Online course",
+    degree: "AWS AI, Bedrock and cloud courses",
+    institution: "Online courses",
     period: "2026",
   },
 ];
