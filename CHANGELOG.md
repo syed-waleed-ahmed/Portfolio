@@ -6,7 +6,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Added
 
-- An Open source paragraph in About: the fixes sent to Arize Phoenix, OpenInference and Google ADK (two), linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference, Google ADK and Strands, without a count that would go stale.
+- An Open source paragraph in About: the fixes sent to Arize Phoenix, OpenInference and Google ADK (three), linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference, Google ADK and Strands, without a count that would go stale.
 
 ### Changed
 
