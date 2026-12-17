@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.1.6] - 2026-12-17
+
+About gains an Open source paragraph and the AWS courses, and no longer says that AI-assisted commits carry a co-author line.
+
 ### Added
 
 - An Open source paragraph in About: the fixes sent to Arize Phoenix, OpenInference and Google ADK (three), linked to their pull requests and marked as under review, not merged, and the pull request reviews on OpenInference, Google ADK and Strands, without a count that would go stale.
@@ -14,6 +18,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 - About and the README still say that much of the code is written with AI coding assistants, but no longer say that those commits carry a co-author line, which new commits do not.
 - The README's AI Workflow Assistant row no longer says every figure is traced: figures in the findings are checked and untraced ones are flagged, as the case study says.
 - `.gitignore` also covers private keys and certificates, Claude Code's machine-local settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
+- Dependencies: the frontend's development dependencies take their latest minor and patch releases, `vite` 8.4.1, `@vitejs/plugin-react` 6.3.1, `@playwright/test` 1.65.2 and `globals` 17.15.0 (#120), and CI's `actions/setup-node` moves to 7.2.0 (#119).
 
 ## [4.1.5] - 2026-12-14
 
@@ -576,7 +581,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...HEAD
+[4.1.6]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...v4.1.6
 [4.1.5]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...v4.1.5
 [4.1.4]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...v4.1.4
 [4.1.3]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.2...v4.1.3
