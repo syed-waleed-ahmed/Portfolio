@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The home page's heading gives my full name and role between the greeting and the line on what I build, in the order the social card shows them.
+
 ## [4.6.0] - 2026-12-19
 
 The contact form refuses a message unless Cloudflare Turnstile has checked that a person is sending it, so sending now needs JavaScript.

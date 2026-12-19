@@ -115,6 +115,16 @@ test.describe("every page", () => {
     }
   });
 
+  // The greeting stays the heading's first line; the full name follows it as
+  // drawn text, not text kept for search engines alone.
+  test("the home page's heading opens with the greeting and then gives the full name", async ({ page }) => {
+    await page.goto("/");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(new RegExp(`^hi, ${PERSON.shortName} here\\. ${PERSON.name}, ${PERSON.title}\\. I build `));
+    const name = heading.getByText(`${PERSON.name}, ${PERSON.title}.`, { exact: true });
+    expect((await name.boundingBox())?.height).toBeGreaterThanOrEqual(14);
+  });
+
   test("an unknown path gets the 404 page, with a 404 and noindex", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

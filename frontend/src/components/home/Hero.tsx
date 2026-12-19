@@ -5,7 +5,8 @@ import { languageList, PERSON } from "@/content/site.ts";
 // they build, and the practical facts (where, whether they need sponsorship,
 // which languages, which degree). The evidence is the next section, so the
 // hero does not restate it. The greeting stays as the opening line; the
-// heading says what the work is.
+// heading then gives the full name and role, in the social card's order, and
+// says what the work is.
 export default function Hero() {
   return (
     <section id="top" className="hero" aria-labelledby="hero-title" tabIndex={-1}>
@@ -21,8 +22,10 @@ export default function Hero() {
               hi, {PERSON.shortName} here.
               <span className="hero__caret" aria-hidden="true" />
             </span>{" "}
-            {/* The space is not drawn (the heading is a grid), but it keeps
-                the greeting and the claim apart in the heading's text. */}
+            {/* The spaces are not drawn (the heading is a grid), but they
+                keep its three lines apart in the heading's text. The name
+                line takes the heading's own size, so it needs no class. */}
+            <span>{`${PERSON.name}, ${PERSON.title}.`}</span>{" "}
             <span className="hero__claim">I build LLM applications and the backend systems that keep them reliable.</span>
           </h1>
 

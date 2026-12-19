@@ -15,7 +15,8 @@ contribution graph) were decorative. They were removed rather than restyled.
 
 Two personal touches stay: the hand-drawn crewmate favicon, and the greeting
 `hi, Waleed here.` as the first line of the page, set in the monospace with a
-blinking caret.
+blinking caret. The heading goes on as the social card does: the full name
+and role at the greeting's size, then the claim at display size.
 
 ## Colour
 

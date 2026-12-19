@@ -82,7 +82,9 @@ page prints depends on the device; the build year is fixed by Vite's
 ## Search engines
 
 Each page's `<head>` comes from `head.ts`, with its title and description
-from `metaFor` in `routes.ts`; on the home page both lead with the name. An
+from `metaFor` in `routes.ts`; on the home page both lead with the name, and
+the page's heading gives the name in full, with the role, right after the
+greeting. An
 indexable page has a canonical link to its `www` address and Open Graph tags
 with the social card (`public/images/og-card.png`, drawn by
 `scripts/gen-og-card.mjs`). The 404 page has `noindex` instead and no

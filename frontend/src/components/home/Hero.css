@@ -44,16 +44,18 @@
     background-color: var(--color-success);
   }
 
+  /* The greeting and the name line take the heading's size; the claim sets
+     its own. */
   .hero__title {
     display: grid;
     gap: var(--space-3);
+    font-size: var(--text-lg);
   }
 
   /* The greeting: the site's personal line, in the monospace and the
      accent, with a caret that blinks unless motion is reduced. */
   .hero__greeting {
     font-family: var(--font-mono);
-    font-size: var(--text-lg);
     font-weight: var(--weight-regular);
     letter-spacing: 0;
     color: var(--color-accent);
