@@ -20,6 +20,9 @@ export interface Env {
   // A sender on a domain verified with Resend, and the inbox that receives.
   EMAIL_FROM?: string;
   EMAIL_TO?: string;
+  // The secret of the Turnstile widget whose site key the form uses.
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export const mailerConfigured = (env: Env) => Boolean(env.RESEND_API_KEY && env.EMAIL_FROM && env.EMAIL_TO);
+export const turnstileConfigured = (env: Env) => Boolean(env.TURNSTILE_SECRET_KEY);

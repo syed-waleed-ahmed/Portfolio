@@ -40,10 +40,11 @@ flowchart LR
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
   structured data and the sitemap all read them.
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
-  form uses, rate-limits per client and per day with Durable Objects, and sends it through Resend. It works without
-  JavaScript too.
-- **No cookies and no tracking.** Page views are counted by Cloudflare Web Analytics, whose beacon is the only
-  request to another host, under a Content Security Policy with no inline code.
+  form uses, checks with Cloudflare Turnstile that a person sent it, rate-limits per client and per day with Durable
+  Objects, and sends it through Resend. Sending needs JavaScript, for the Turnstile check; everything else reads
+  without it.
+- **No cookies and no tracking.** Page views are counted by Cloudflare Web Analytics, and near the form Turnstile's
+  widget loads; those are the only requests to another host, under a Content Security Policy with no inline code.
 
 The reasons, the trade-offs and the alternatives are in [docs/architecture.md](docs/architecture.md).
 

@@ -8,7 +8,10 @@ no login and no cookie.
 Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
    │
    ├── POST /api/contact ──> Worker (frontend/worker) ──> Resend ──> inbox
+   │                           ├── Turnstile siteverify (is the token a person's?)
    │                           └── ContactLimiter (Durable Object, one per client)
+   │
+   ├── near the form ──> Cloudflare Turnstile widget (earns the token)
    │
    └── page view ──> Cloudflare Web Analytics (no cookie, no identifier)
 ```
@@ -67,8 +70,10 @@ within a page are ordinary
 fragment links, and once the script loads,
 `components/layout/InPageLinks.tsx` scrolls to and focuses the target without
 writing the fragment into the address, and removes one an address arrives
-with. The form itself posts natively before hydration, and the Worker answers
-such a post with a plain page.
+with. Sending the form is the one thing that needs the script: the Turnstile
+check that proves a person is sending it runs in the browser. A native post
+before hydration still reaches the Worker, which answers it with a plain page
+that says so and gives the email address.
 
 Render output must be identical at build time and in the browser. Nothing a
 page prints depends on the device; the build year is fixed by Vite's
@@ -135,7 +140,8 @@ its diagrams as data (`components/case-study/Diagram.tsx` draws them).
 
 | | |
 |---|---|
-| Body | JSON `{ name, email, subject, message, website }`, or the same fields form-encoded when the page posts before its script loads. 64 KB at most, which holds the longest message the fields allow in any script; a longer body is refused as it is read, not after. |
+| Body | JSON `{ name, email, subject, message, website, "cf-turnstile-response" }`, or the same fields form-encoded when the page posts before its script loads. 64 KB at most, which holds the longest message the fields allow in any script, with the longest token; a longer body is refused as it is read, not after. |
+| Turnstile | The token the widget earned, up to 2,048 characters, checked once with Cloudflare's siteverify with the secret and the client's address. It must pass, and name this host and the action `contact`. Cloudflare's test keys pass only on `localhost`. |
 | Rules | From `src/shared/contact.ts`, which the form imports too: every field required and trimmed; name and email up to 100 characters, subject 200, message 5,000, which the form counts under the message as it is typed. An address is refused if it holds control or invisible characters, unpaired surrogates, or the brackets, quotes and separators that could carry a display name or a second address into the reply. |
 | Rate limit | 5 per client per 15 minutes. The client is the `CF-Connecting-IP` address, or its /56 for IPv6. |
 | Daily cap | 50 messages a day from every client together, counted only when a message is about to be sent. Each address has its own five, so this is what stops a sender who has many. |
@@ -145,25 +151,34 @@ its diagrams as data (`components/case-study/Diagram.tsx` draws them).
 |---|---|
 | 200 `{ "ok": true }` | Sent, or caught by the honeypot |
 | 400 `{ ok: false, error, field? }` | Invalid input or malformed JSON |
-| 403 | An `Origin` header from another site |
+| 403 | An `Origin` header from another site, or a Turnstile token that is missing, too long or not vouched for |
 | 405, 415, 413 | Wrong method, content type, or size |
 | 429 | Over the limit, with `Retry-After` |
 | 502 | Resend refused, could not be reached, or did not answer in 10 seconds |
-| 503 | The mail secrets are not set, the rate limiter could not answer, or the day's cap is reached (with `Retry-After`) |
+| 503 | The mail or Turnstile secret is not set, siteverify or the rate limiter could not answer, or the day's cap is reached (with `Retry-After`) |
 | 500 | Anything else; no detail is returned |
 
-`GET /api/health` answers `{ status: "ok", mailer: "configured" | "missing" }`
-and is what the deploy verification reads. Any other path under `/api/`
-answers 404, with the same API headers.
+`GET /api/health` answers `{ status: "ok", mailer, turnstile }`, each
+`"configured"` or `"missing"`, and is what the deploy verification reads. Any
+other path under `/api/` answers 404, with the same API headers.
 
-The order is parse, validate, limit, honeypot, cap, send: a body that cannot
-be parsed or does not validate costs no quota, so a visitor fixing a typo is
-never locked out, and a trapped message uses none of the day's allowance. If
-the limiter cannot answer, the API answers 503 and sends nothing. The limiter
-is a Durable Object per client, and one more for everyone, each holding only
-the times of recent submissions, deleted by an alarm when the window passes.
-Logs record events (`contact.sent`, `contact.rate_limited`,
+The order is parse, validate, Turnstile, limit, honeypot, cap, send: a body
+that cannot be parsed or does not validate costs no quota and spends no token,
+so a visitor fixing a typo is never locked out; a script without a person
+behind it is refused before it uses anyone's quota; and a trapped message uses
+none of the day's allowance. If siteverify or the limiter cannot answer, the
+API answers 503 and sends nothing. The limiter is a Durable Object per client,
+and one more for everyone, each holding only the times of recent submissions,
+deleted by an alarm when the window passes. Logs record events
+(`contact.sent`, `contact.turnstile_failed`, `contact.rate_limited`,
 `contact.capped`), never what a visitor typed.
+
+On the page, `components/home/useTurnstile.ts` loads Cloudflare's script
+once the form is within 400 pixels of the screen, draws the widget above the
+send button (compact where the form is narrower than the widget), and hands
+the token to the send. Each send waits up to 8 seconds for a check still
+running, says so if the widget needs a click or could not load, and asks for
+a new token afterwards, because a token passes siteverify once.
 
 In front of the Worker, a Cloudflare rate limiting rule answers 429 to an
 address that sends more than 20 requests in 10 seconds to a path under
@@ -173,12 +188,14 @@ not the API's JSON; the form treats it as it treats any 429.
 ## Security and privacy
 
 - **Content Security Policy:** `default-src 'self'` with no inline script or
-  style anywhere, `frame-ancestors 'none'`. Beyond this origin it allows one
-  script host and one endpoint, both Cloudflare Web Analytics':
+  style anywhere, `frame-ancestors 'none'`. Beyond this origin it allows
+  Cloudflare Web Analytics' script host and endpoint,
   `static.cloudflareinsights.com` in `script-src` and `cloudflareinsights.com`
-  in `connect-src`. The invariants test fails on an inline script in
+  in `connect-src`, and Turnstile's, `challenges.cloudflare.com` in
+  `script-src` and `frame-src`. The widget draws inside its frame, so
+  `style-src 'self'` holds. The invariants test fails on an inline script in
   `index.html`, a `style` attribute in a component, or any other source in
-  `script-src`, `style-src` or `connect-src`.
+  `script-src`, `frame-src`, `style-src` or `connect-src`.
 - **Other headers** (`public/_headers`): HSTS, `nosniff`,
   `X-Frame-Options: DENY`, a strict referrer policy, `Cross-Origin-Opener-Policy`,
   and a permissions policy that denies camera, microphone and location. The
@@ -188,13 +205,15 @@ not the API's JSON; the form treats it as it treats any 429.
   bare domain to `www`, which neither of them writes, carries it as well.
 - **No tracking:** no cookie, no local storage, no identifier. Cloudflare Web
   Analytics' beacon (`head.ts`) counts a page view with its address, referrer,
-  browser, country and load timings, and keeps no state in the browser; it is
-  the only request to another host. The script is Cloudflare's and changes
-  without notice, so it carries no integrity hash; Cloudflare already serves
+  browser, country and load timings, and keeps no state in the browser. Near
+  the form, Turnstile's widget checks the visitor from signals such as the IP
+  address and browser, and Cloudflare says it reads no page input. These are
+  the only requests to another host. Both scripts are Cloudflare's and change
+  without notice, so they carry no integrity hash; Cloudflare already serves
   every byte of the site. The browser suite answers the beacon with an empty
-  module, so a run counts no view, and fails if a page sets a cookie or calls
-  any other host.
-- **Visitor data:** the page view above, and what the form sends. The Worker passes a message to
+  module, so a run counts no view, and Turnstile with a stand-in that issues
+  a token, and fails if a page sets a cookie or calls any other host.
+- **Visitor data:** the page view and the Turnstile check above, and what the form sends. The Worker passes a message to
   Resend for delivery and stores none of it. The limiter holds the times of a
   client's recent submissions for 15 minutes, and the times of the day's sent
   messages with no address beside them. The Worker's log lines carry event
@@ -205,8 +224,10 @@ not the API's JSON; the form treats it as it treats any 429.
 - **The form:** same-origin only, validated on both sides from one module,
   escaped for HTML and URL-encoded where an address becomes a `mailto:` link,
   with header fields flattened so a value cannot add a header.
-- **Secrets:** the Resend key and the mail addresses are Worker secrets, set
-  with Wrangler; none is in the repository. CI runs gitleaks over the full
+- **Secrets:** the Resend key, the mail addresses and the Turnstile secret
+  are Worker secrets, set with Wrangler; none is in the repository. The
+  Turnstile site key in `src/shared/contact.ts` is public by design and works
+  only on the site's address. CI runs gitleaks over the full
   history, with one allowance in `.gitleaks.toml` for the analytics token,
   which every page sends to its visitors anyway, and `npm audit` on
   production dependencies.
@@ -228,7 +249,8 @@ not the API's JSON; the form treats it as it treats any 429.
 | The contact API in the site's Worker | Express on Render's free tier | Render slept after 15 minutes, so the first message waited up to a minute; it also needed CORS, a guessed proxy count for rate limiting and dashboard-only settings. The Worker has none of those. The cost is a one-time secret setup and a Durable Object for exact limits. |
 | Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
 | A Durable Object for the rate limit | Cloudflare's rate-limiting binding | The binding counts per data centre over 10 or 60 seconds only. |
-| A daily cap on sends, counted in the same Durable Object class | A CAPTCHA or Turnstile | A per-client limit is multiplied by every address a sender holds. A cap needs no third-party script and no challenge for real visitors. The cost: a flood can use the day's allowance, and the form then points to the email address until a slot frees. |
+| A daily cap on sends, counted in the same Durable Object class | Per-client limits alone | A per-client limit is multiplied by every address a sender holds. The cost: a flood can use the day's allowance, and the form then points to the email address until a slot frees. |
+| Cloudflare Turnstile on the form, checked before any quota | The honeypot and the limits alone; a puzzle CAPTCHA | The honeypot stops only bots that fill every input, and the cap still let a script with many addresses use the day's allowance and shut the form for real visitors. Turnstile sets no puzzle and asks only some visitors for a click, sets no cookie on this site, and is Cloudflare's, which already serves the site. Its script loads only near the form. The cost: sending needs JavaScript, one more script and frame from another host, and a Worker secret without which the form answers 503. |
 | Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
 | Cloudflare Web Analytics, from a snippet in `head.ts` | Google Analytics behind a consent banner; no analytics at all | Google Analytics was the heaviest script on the page (179 kB), the only reason for cookies, and in the EU needs consent first, so it counts only those who accept. The beacon sets no cookie and needs no banner, and shows the pages read, where visitors came from and real load timings. Cloudflare's automatic setup does not reach pages the Worker's assets serve, hence the snippet. The cost is one script from another host, and less detail than Google's. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |

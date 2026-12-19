@@ -18,6 +18,20 @@ export type ContactValues = Record<FieldName, string>;
 // that fills it gets the same answer as a real one and is not sent.
 export const HONEYPOT = "website";
 
+// Cloudflare Turnstile proves a person is at the form: the widget in it earns
+// a token, and the API checks that token with Cloudflare before anything else
+// costs quota. The site key is public and works only on the site's address;
+// the secret is a Worker secret (docs/deployment.md).
+export const TURNSTILE_SITE_KEY = "0x4AAAAAAG3vE3VZnNulVm7W";
+// Cloudflare's published test key, which passes everywhere, for a local run.
+export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+// The field the token travels in, under the name Turnstile itself uses.
+export const TURNSTILE_FIELD = "cf-turnstile-response";
+// Named by the widget and required by the API, so a token earned elsewhere
+// is refused here. Cloudflare's own limit on a token's length.
+export const TURNSTILE_ACTION = "contact";
+export const TURNSTILE_MAX_TOKEN = 2048;
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Control characters and unpaired surrogates pass EMAIL_RE but no mailbox can
 // hold them. Brackets, quotes and separators are legal only in forms no mail

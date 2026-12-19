@@ -1,8 +1,12 @@
 # Secrets for `npm run dev:api` (wrangler dev). Copy to frontend/.dev.vars,
 # which is gitignored. Without them the contact API answers 503, which is
-# enough to work on the form. In production the same three are Worker secrets
+# enough to work on the form. In production the same four are Worker secrets
 # (docs/deployment.md).
 RESEND_API_KEY=
 # A sender Resend accepts for your account, for example Portfolio <onboarding@resend.dev>
 EMAIL_FROM=
 EMAIL_TO=
+# Cloudflare's published test secret, which passes every token. The page uses
+# the matching test site key anywhere but the site, and the API accepts such
+# a pass only on localhost.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

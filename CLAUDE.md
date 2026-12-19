@@ -11,8 +11,8 @@ public and is read as a work sample, so docs and comments are part of the produc
 
 One npm project in `frontend/`: a React 19 + TypeScript site, prerendered per page at build time, plus a Cloudflare
 Worker (`frontend/worker/`) that serves the contact API from the same origin. The root `package.json` only
-delegates, and holds `test/invariants.test.ts`; `deploy/` holds only Wrangler's manifest and lockfile. There is no database, no login, no cookie and no client router; the only script from another host is Cloudflare
-Web Analytics' beacon, which counts page views without cookies.
+delegates, and holds `test/invariants.test.ts`; `deploy/` holds only Wrangler's manifest and lockfile. There is no database, no login, no cookie and no client router; the only scripts from another host are Cloudflare
+Web Analytics' beacon, which counts page views without cookies, and Cloudflare Turnstile, loaded near the contact form.
 
 ## Commands
 
@@ -49,7 +49,8 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 - A case study is `src/case-studies/<slug>.tsx` using `components/case-study/CaseStudy.tsx`; its diagrams are
   `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry and that file; the route,
   sitemap and structured data follow.
-- The contact API (`worker/contact.ts`): parse, validate, rate-limit, honeypot, the day's cap, send, in that order.
+- The contact API (`worker/contact.ts`): parse, validate, the Turnstile check (`worker/turnstile.ts`), rate-limit,
+  honeypot, the day's cap, send, in that order. The page earns the token in `components/home/useTurnstile.ts`.
   Its rules come from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object
   (`worker/limiter.ts`), one per client and one for everyone. `worker/index.ts` may export only the handler and that
   class: the runtime refuses to start on any other export.
@@ -90,8 +91,11 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 
 ## Things that fail silently
 
-- **The Worker's secrets** (`RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`) are set with `wrangler secret put`, not in
-  the repo. Missing, the form answers 503 and `verify-deploy.mjs` fails the deploy.
+- **The Worker's secrets** (`RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, `TURNSTILE_SECRET_KEY`) are set with
+  `wrangler secret put`, not in the repo. Missing, the form answers 503 and `verify-deploy.mjs` fails the deploy.
+- **The Turnstile widget** lives in the Cloudflare dashboard, for `www.syedwaleedahmed.me` only; its site key is in
+  `src/shared/contact.ts`. Delete it or change its hostname and every send is refused with a 403 that nothing else
+  reports. Rotating its secret means setting the Worker secret again ([deployment](docs/deployment.md)).
 - **The sending domain**: Resend's DKIM, `send`, `rsend` and `_dmarc` records in the Cloudflare zone let the form
   send from `contact@syedwaleedahmed.me`; remove one and mail stops ([deployment](docs/deployment.md)).
 - **The Cloudflare zone**: "Always Use HTTPS" and the redirect rule from the bare domain to `www` live in the dashboard;

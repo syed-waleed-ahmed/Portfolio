@@ -20,7 +20,8 @@ The site's address is now https://www.syedwaleedahmed.me. Page views are counted
 
 - A Privacy link above the contact form opens a short note on what happens to a message: it reaches my inbox through Resend, the site keeps no copy, the time a network last sent one is kept for 15 minutes to prevent abuse, there are no cookies and no tracking, page views are counted without identifying anyone, and an email asks for a message to be deleted. The note opens without JavaScript, and Escape, a click outside it or its Got it button closes it. It replaces the link to the privacy page that 4.3.0 removed.
 - Under the message box, a count of the characters typed against the limit of 5,000, which the form already enforced without showing it.
-- Cloudflare Web Analytics counts page views, with no cookie and nothing that identifies a visitor. Its beacon is the one script from another host, and the Content Security Policy allows that host and the endpoint it reports to, nothing more.
+- Cloudflare Web Analytics counts page views, with no cookie and nothing that identifies a visitor. The Content Security Policy allows its beacon's host and the endpoint it reports to, nothing more.
+- The contact form checks with Cloudflare Turnstile that a person, not a bot, is sending it. The widget sits above the send button and loads only once the form is near the screen; most visitors see it pass on its own, some are asked for a click. The API checks its token with Cloudflare before anything counts against a limit, and refuses a message without one. The Privacy note says so.
 - `robots.txt` states that the pages may be used for search and for answers in AI tools.
 
 ### Fixed
@@ -30,6 +31,7 @@ The site's address is now https://www.syedwaleedahmed.me. Page views are counted
 ### Removed
 
 - The paragraph in About on the tools I write code with, and the same note in the role line of five case studies.
+- Sending the contact form without JavaScript. A post from a page without its script gets a page that says the form needs JavaScript and gives the email address.
 
 ### Security
 

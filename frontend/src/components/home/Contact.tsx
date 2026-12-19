@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
-import { LuCircleAlert, LuCircleCheck, LuCookie, LuInbox, LuMail, LuShieldCheck, LuTimer, LuTriangleAlert } from "react-icons/lu";
+import { LuBot, LuCircleAlert, LuCircleCheck, LuCookie, LuInbox, LuMail, LuShieldCheck, LuTimer, LuTriangleAlert } from "react-icons/lu";
+import { useTurnstile } from "@/components/home/useTurnstile";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Section from "@/components/ui/Section";
 import { PERSON } from "@/content/site.ts";
@@ -9,6 +10,7 @@ import {
   contactErrors,
   FIELDS,
   HONEYPOT,
+  TURNSTILE_FIELD,
   type ContactResponse,
   type ContactValues,
   type FieldErrors,
@@ -28,6 +30,13 @@ type Status = "idle" | "sending" | "sent" | "warning" | "error";
 
 const AUTOCOMPLETE: Record<FieldName, string> = { name: "name", email: "email", subject: "off", message: "off" };
 
+// Why a send went no further than the check that a person is sending it.
+const CHECK_PROBLEMS = {
+  interaction: { status: "error", feedback: "Complete the check above the button, then send again." },
+  pending: { status: "warning", feedback: "The check that a person, not a bot, is sending this has not finished. Send again in a moment." },
+  unavailable: { status: "warning", feedback: "The check that a person, not a bot, is sending this could not load." },
+} as const;
+
 export default function Contact() {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -35,6 +44,8 @@ export default function Contact() {
   const [feedback, setFeedback] = useState("");
   const [slow, setSlow] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const checkRef = useRef<HTMLDivElement>(null);
+  const turnstile = useTurnstile(formRef, checkRef);
 
   // Before the script loads the browser validates natively (required,
   // email, length caps); once it has, the form shows its own messages.
@@ -77,11 +88,18 @@ export default function Contact() {
 
     setStatus("sending");
     setFeedback("");
+    const check = await turnstile.check();
+    if (!("token" in check)) {
+      const problem = CHECK_PROBLEMS[check.problem];
+      setStatus(problem.status);
+      setFeedback(problem.feedback);
+      return;
+    }
     try {
       const response = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, [TURNSTILE_FIELD]: check.token }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       // A platform error page is HTML, not JSON: treat it as a plain failure.
@@ -103,7 +121,9 @@ export default function Contact() {
       setFeedback(
         response.status === 429
           ? "Too many messages from this network. Please try again in 15 minutes."
-          : "The message could not be sent right now."
+          : response.status === 403 && data && !data.ok
+            ? data.error
+            : "The message could not be sent right now."
       );
     } catch (error) {
       setStatus("warning");
@@ -112,6 +132,9 @@ export default function Contact() {
           ? "The server took too long to answer."
           : "The server could not be reached. Check your connection and try again."
       );
+    } finally {
+      // A token is good for one check, so the next send needs a new one.
+      turnstile.renew();
     }
   };
 
@@ -144,8 +167,9 @@ export default function Contact() {
           </ul>
         </div>
 
-        {/* method and action make it work before the script loads: the API
-            answers a plain form post as well, with a page of its own. */}
+        {/* method and action keep a send before the script loads on this
+            site, as a POST: the API answers a plain form post with a page of
+            its own, which says the form needs JavaScript and gives the address. */}
         <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit}>
           <p className="meta">
             All fields are required. <LuShieldCheck className="icon" aria-hidden="true" />{" "}
@@ -173,8 +197,15 @@ export default function Contact() {
                 <span>To prevent abuse, the site notes when your network sends a message and forgets that after 15 minutes.</span>
               </li>
               <li>
+                <LuBot className="icon" aria-hidden="true" />
+                <span>
+                  Cloudflare Turnstile checks that a person, not a bot, is sending the form, from signals such as your IP address and browser. It reads
+                  nothing you type.
+                </span>
+              </li>
+              <li>
                 <LuCookie className="icon" aria-hidden="true" />
-                <span>No cookies and no tracking across sites. Cloudflare Web Analytics counts page views without identifying you.</span>
+                <span>This site sets no cookies and does no tracking across sites. Cloudflare Web Analytics counts page views without identifying you.</span>
               </li>
               <li>
                 <LuMail className="icon" aria-hidden="true" />
@@ -240,6 +271,10 @@ export default function Contact() {
           })}
 
           <div className="contact-form__footer">
+            {/* Turnstile draws its widget here once the form is near the
+                screen. Without the script there is no widget, and the API
+                answers a plain form post with a page that says so. */}
+            <div ref={checkRef} className="contact-form__check" />
             <button type="submit" className="button" aria-disabled={sending || undefined}>
               {sending ? "Sending..." : "Send message"}
             </button>
