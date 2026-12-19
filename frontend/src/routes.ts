@@ -10,7 +10,6 @@ import { PERSON, SITE } from "./content/site.ts";
 export type Route =
   | { kind: "home" }
   | { kind: "case-study"; project: Project }
-  | { kind: "privacy" }
   | { kind: "not-found" };
 
 export const caseStudyPath = (slug: string) => `/work/${slug}/`;
@@ -21,8 +20,6 @@ export function pathFor(route: Route): string {
       return "/";
     case "case-study":
       return caseStudyPath(route.project.slug);
-    case "privacy":
-      return "/privacy/";
     case "not-found":
       return "/404";
   }
@@ -33,7 +30,6 @@ export function pathFor(route: Route): string {
 export function matchRoute(pathname: string): Route {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   if (path === "/") return { kind: "home" };
-  if (path === "/privacy/") return { kind: "privacy" };
   const slug = /^\/work\/([a-z0-9-]+)\/$/.exec(path)?.[1];
   const project = slug ? projectBySlug(slug) : undefined;
   return project ? { kind: "case-study", project } : { kind: "not-found" };
@@ -44,9 +40,13 @@ export function matchRoute(pathname: string): Route {
 export const PAGES: Route[] = [
   { kind: "home" },
   ...projects.map((project): Route => ({ kind: "case-study", project })),
-  { kind: "privacy" },
   { kind: "not-found" },
 ];
+
+// Addresses of pages the site no longer has, and where each leads now. The
+// prerender writes a permanent redirect for each, so an old link or a search
+// result does not end at the 404 page.
+export const RETIRED: Record<string, string> = { "/privacy/": "/" };
 
 export interface PageMeta {
   title: string;
@@ -73,14 +73,6 @@ export function metaFor(route: Route): PageMeta {
         description: `Case study: ${route.project.title}, ${route.project.subtitle}. Its architecture, how it was evaluated, and its limits.`,
         path: caseStudyPath(route.project.slug),
         type: "article",
-        indexable: true,
-      };
-    case "privacy":
-      return {
-        title: `Privacy · ${PERSON.name}`,
-        description: "What this site collects, which is only what you send through the contact form, and where it goes.",
-        path: "/privacy/",
-        type: "website",
         indexable: true,
       };
     case "not-found":

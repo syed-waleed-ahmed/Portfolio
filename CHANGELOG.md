@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Removed
+
+- The privacy page, with its link in the footer, its entry in search and the sentence above the contact form that pointed to it. Its address, `/privacy/`, leads to the home page.
+
 ## [4.2.0] - 2026-12-19
 
 A usability pass over the rendered pages: section headings stay in view as designed, the layout holds between tablet and laptop widths, and a case study has a contents list on a phone, readable diagrams on a small screen and a link to the study before it.

@@ -145,7 +145,7 @@ export default function Contact() {
         {/* method and action make it work before the script loads: the API
             answers a plain form post as well, with a page of its own. */}
         <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit}>
-          <p className="meta">All fields are required. What happens to your message is set out on the <a href="/privacy/">privacy page</a>.</p>
+          <p className="meta">All fields are required.</p>
 
           {/* A trap for bots that fill every input: off screen, out of the
               tab order and hidden from assistive technology. */}

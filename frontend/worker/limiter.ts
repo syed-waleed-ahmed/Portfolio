@@ -4,7 +4,7 @@
 // over 10 or 60 seconds, so a quarter-hour window lives in a Durable Object
 // instead: one small object per client address, holding nothing but the times
 // of its recent submissions. An alarm deletes them when the window has passed,
-// so nothing is kept longer than the privacy page says.
+// so an address is kept no longer than the limit needs it.
 
 export const LIMIT = 5;
 export const WINDOW_MS = 15 * 60 * 1000;

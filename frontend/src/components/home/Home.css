@@ -328,14 +328,9 @@
     color: var(--color-danger);
   }
 
-  /* ===== Standalone pages: privacy and 404 ===== */
+  /* ===== The 404 page ===== */
   .standalone {
     padding-block: clamp(var(--space-10), 6vw, var(--space-20)) var(--section-space);
-
-    & h2 {
-      font-size: var(--text-lg);
-      margin-block-start: var(--space-10);
-    }
 
     & ul {
       padding-inline-start: 1.2em;

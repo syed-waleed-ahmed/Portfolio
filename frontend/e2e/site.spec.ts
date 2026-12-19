@@ -5,8 +5,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../src/content/projects.ts";
 import { PERSON, SECTIONS } from "../src/content/site.ts";
+import { RETIRED } from "../src/routes.ts";
 
-const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`), "/privacy/"];
+const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
 
 // Console errors (a hydration mismatch is reported there), uncaught
 // exceptions and CSP violations, collected from before the first script.
@@ -68,8 +69,8 @@ test.describe("every page", () => {
   }
 
   test("each page downloads its own chunk and no other page's", async ({ page }) => {
-    const chunks = { home: /\/HomePage-/, privacy: /\/PrivacyPage-/, remindrai: /\/remindrai-/ };
-    for (const [path, own] of [["/", "home"], ["/privacy/", "privacy"], ["/work/remindrai/", "remindrai"]] as const) {
+    const chunks = { home: /\/HomePage-/, missing: /\/NotFoundPage-/, remindrai: /\/remindrai-/ };
+    for (const [path, own] of [["/", "home"], ["/no-such-page", "missing"], ["/work/remindrai/", "remindrai"]] as const) {
       const scripts: string[] = [];
       page.on("request", (request) => {
         if (request.url().endsWith(".js")) scripts.push(request.url());
@@ -88,6 +89,20 @@ test.describe("every page", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist.");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  });
+
+  test("the address of a retired page leads to where it points now, and no page links to it", async ({ page }) => {
+    for (const [from, to] of Object.entries(RETIRED)) {
+      for (const asked of [from, from.slice(0, -1)]) {
+        const response = await page.goto(asked);
+        expect(response?.status(), asked).toBe(200);
+        expect(new URL(page.url()).pathname, asked).toBe(to);
+      }
+      for (const path of PAGES) {
+        await page.goto(path);
+        await expect(page.locator(`a[href^="${from.slice(0, -1)}"]`), `${path} links to ${from}`).toHaveCount(0);
+      }
+    }
   });
 });
 

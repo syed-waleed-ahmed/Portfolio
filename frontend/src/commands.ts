@@ -78,7 +78,6 @@ export const commandGroups: CommandGroup[] = [
       { id: "linkedin", label: "LinkedIn", keywords: [], action: { kind: "open", href: PERSON.links.linkedin } },
       { id: "github", label: "GitHub", keywords: [], action: { kind: "open", href: PERSON.links.github } },
       { id: "site-source", label: "This site's source", keywords: ["repository", "code"], action: { kind: "open", href: SITE.repository } },
-      { id: "privacy", label: "Privacy", keywords: ["data", "cookies"], action: { kind: "navigate", href: "/privacy/" } },
     ],
   },
 ];

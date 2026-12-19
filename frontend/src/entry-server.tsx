@@ -3,7 +3,6 @@ import { renderToString } from "react-dom/server";
 import Page from "@/Page";
 import HomePage from "@/pages/HomePage";
 import NotFoundPage from "@/pages/NotFoundPage";
-import PrivacyPage from "@/pages/PrivacyPage";
 import { renderHead } from "@/head.ts";
 import { metaFor, PAGES, pathFor, type Route } from "@/routes.ts";
 
@@ -11,8 +10,8 @@ import { metaFor, PAGES, pathFor, type Route } from "@/routes.ts";
 // scripts/prerender.mjs writes one HTML file per page from it.
 const caseStudies = import.meta.glob<{ default: ComponentType }>("./case-studies/*.tsx", { eager: true });
 
-const pageBodies = { home: HomePage, privacy: PrivacyPage, "not-found": NotFoundPage };
-const pageModules = { home: "HomePage", privacy: "PrivacyPage", "not-found": "NotFoundPage" };
+const pageBodies = { home: HomePage, "not-found": NotFoundPage };
+const pageModules = { home: "HomePage", "not-found": "NotFoundPage" };
 
 // The source module main.tsx loads for a page, as the client build's
 // manifest names it.
@@ -38,3 +37,4 @@ export const pages = PAGES.map((route) => ({
 }));
 
 export { PERSON, SITE } from "@/content/site.ts";
+export { RETIRED } from "@/routes.ts";

@@ -68,6 +68,11 @@ const { protocol, host } = new URL(origin);
 const wrangler = readFileSync(fileURLToPath(new URL("../wrangler.jsonc", import.meta.url)), "utf8");
 const domains = [...wrangler.matchAll(/"pattern":\s*"([^"]+)",\s*"custom_domain":\s*true/g)].map((match) => match[1]);
 const sitemapPaths = [...readFileSync(path.join(DIST, "sitemap.xml"), "utf8").matchAll(/<loc>https?:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map((match) => match[1]);
+// dist/_redirects, one "from to status" rule a line.
+const redirectRules = readFileSync(path.join(DIST, "_redirects"), "utf8")
+  .split(/\r?\n/)
+  .filter(Boolean)
+  .map((line) => line.split(/\s+/));
 
 // One pass over every check, returning what is wrong.
 const check = async () => {
@@ -103,13 +108,13 @@ const check = async () => {
     if (response.status !== 200) problems.push(`${path}, in the sitemap, answered ${response.status}`);
   }
 
-  //    Asked for without its trailing slash, each of those pages redirects
-  //    permanently to it (dist/_redirects).
-  for (const path of sitemapPaths.filter((p) => p !== "/" && p.endsWith("/"))) {
-    const response = await get(path.slice(0, -1));
+  //    Every rule in dist/_redirects is in force: each of those pages asked
+  //    for without its trailing slash, and the address of a retired page.
+  for (const [from, to] of redirectRules) {
+    const response = await get(from);
     const location = response.headers.get("location") ?? "";
-    if (![301, 308].includes(response.status) || !location.endsWith(path)) {
-      problems.push(`${path.slice(0, -1)} answered ${response.status}${location ? ` to ${location}` : ""}; expected a permanent redirect to ${path}`);
+    if (![301, 308].includes(response.status) || !location || new URL(location, origin).pathname !== to) {
+      problems.push(`${from} answered ${response.status}${location ? ` to ${location}` : ""}; expected a permanent redirect to ${to}`);
     }
   }
 
@@ -160,6 +165,6 @@ if (result.problems.length) {
   process.exit(1);
 }
 console.log(
-  `verify-deploy: ${origin} serves ${entry}, applies all ${rules.length} _headers rules, answers all ${sitemapPaths.length} pages and its API, and 404s with the 404 page` +
+  `verify-deploy: ${origin} serves ${entry}, applies all ${rules.length} _headers rules and all ${redirectRules.length} _redirects rules, answers all ${sitemapPaths.length} pages and its API, and 404s with the 404 page` +
     (result.redirects ? `; ${result.redirects} redirects to it are in place.` : ".")
 );
