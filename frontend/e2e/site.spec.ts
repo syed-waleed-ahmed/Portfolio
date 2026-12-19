@@ -132,6 +132,27 @@ test.describe("every page", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   });
 
+  // rel="me" says the profile at the other end belongs to the person this
+  // site is about; a repository or someone else's page is not one.
+  test("a link to one of my own profiles carries rel=me beside noopener, and no other link does", async ({ page }) => {
+    const profiles: string[] = [PERSON.links.linkedin, PERSON.links.github, PERSON.links.huggingface];
+    let found = 0;
+    for (const path of PAGES) {
+      await page.goto(path);
+      const links = await page.locator("a[href]").evaluateAll((anchors) => anchors.map((a) => [a.getAttribute("href")!, a.getAttribute("rel") ?? ""]));
+      for (const [href, rel] of links) {
+        const tokens = rel!.split(/\s+/);
+        if (profiles.includes(href!)) {
+          found += 1;
+          expect(tokens, `${path}: ${href}`).toEqual(expect.arrayContaining(["me", "noopener", "noreferrer"]));
+        } else {
+          expect(tokens, `${path}: ${href}`).not.toContain("me");
+        }
+      }
+    }
+    expect(found, "no page links to a profile").toBeGreaterThan(0);
+  });
+
   test("the address of a retired page leads to where it points now, and no page links to it", async ({ page }) => {
     for (const [from, to] of Object.entries(RETIRED)) {
       for (const asked of [from, from.slice(0, -1)]) {

@@ -103,7 +103,9 @@ The person is one node, `/#person`, written the same on every page, so each
 page's references resolve within that page. Its `alternateName` is
 `PERSON.alternateNames` in `site.ts`, shorter forms of the name and nothing
 else; `knowsAbout` is the fields the case studies show and every skill listed
-as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles. A
+as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles, and
+every link a page draws to one of them carries `rel="me"` beside `noopener`
+and `noreferrer` (`ExternalLink` joins a `rel` it is given to its own). A
 case study's `datePublished` is `published` in `projects.ts`, the day it went
 live, and every `dateModified` is `SITE.updated`. The content tests check
 each graph's shape, that every `@id` it points to is defined on the same page,
