@@ -4,6 +4,8 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-19
+
 A usability pass over the rendered pages: section headings stay in view as designed, the layout holds between tablet and laptop widths, and a case study has a contents list on a phone, readable diagrams on a small screen and a link to the study before it.
 
 ### Added
@@ -614,7 +616,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...HEAD
+[4.2.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...v4.2.0
 [4.1.6]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...v4.1.6
 [4.1.5]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...v4.1.5
 [4.1.4]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.3...v4.1.4
