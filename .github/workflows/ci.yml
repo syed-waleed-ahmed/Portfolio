@@ -196,6 +196,6 @@ jobs:
     name: Deploy
     needs: [frontend, e2e, e2e-engines, secret-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Passes no secret: deploy.yml reads the Cloudflare token from the
+    # production environment, which only its deploy job can open.
     uses: ./.github/workflows/deploy.yml
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
