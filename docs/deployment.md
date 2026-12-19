@@ -127,9 +127,9 @@ environment secret is no exception. To replace the token, roll
 it in Cloudflare (My Profile, API Tokens) and set the new value under
 Settings, Environments, `production`.
 
-The token is in the environment of one step, the publish. Wrangler is
-installed before it, from `deploy/package-lock.json` and without install
-scripts, so every package that step runs is pinned by hash. Dependabot
+Within the deploy job, only one step, the publish, receives the token.
+Wrangler is installed before it, from `deploy/package-lock.json` and without
+install scripts, so every package that step runs is pinned by hash. Dependabot
 proposes Wrangler updates weekly, a week after each release.
 
 ## Domain

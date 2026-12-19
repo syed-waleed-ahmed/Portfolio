@@ -234,7 +234,8 @@ not the API's JSON; the form treats it as it treats any 429.
 - **Supply chain:** actions are pinned to commit SHAs, and both lockfiles
   pin every package by hash. Workflows install without running install
   scripts, Wrangler runs from its own lockfile in `deploy/`, and the
-  Cloudflare token is in the environment of the one step that publishes.
+  Cloudflare token is a secret of the `production` environment, which only a
+  deploy from `main` can open, and reaches only the step that publishes.
   Dependabot waits seven days before proposing a new release.
 - **Reporting:** `SECURITY.md`, and `/.well-known/security.txt` (RFC 9116),
   which the prerender writes so its required expiry date moves forward with
