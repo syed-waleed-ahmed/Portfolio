@@ -67,9 +67,9 @@ Rules that keep the content honest:
 
 Adding a project means an entry in `projects.ts`, a case study in
 `src/case-studies/` named by its slug, and optionally screenshots in
-`src/assets/projects/` (`<name>-480` and `<name>-960`, each `.avif` and
-`.webp`). The route, the sitemap and the structured data
-follow from the data. Moving `SITE.updated` in `site.ts` marks the content as
+`src/assets/projects/` (`<name>-480`, `-960`, `-1440` and `-1920`, each
+`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide). The route,
+the sitemap and the structured data follow from the data. Moving `SITE.updated` in `site.ts` marks the content as
 reviewed; the sitemap and the footer read it.
 
 ## Tests

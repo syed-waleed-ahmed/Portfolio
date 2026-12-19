@@ -130,7 +130,7 @@ export default function SelfCorrectingRagCaseStudy() {
                 </li>
               </ul>
               <Figure caption="The demo's Ask tab, with the answer mode and the search scope a visitor can choose.">
-                <Screenshot image="self-correcting-rag" alt="The demo's Ask tab: a question about what triggers self-correction, the answer mode and search scope, and a row of sample questions." />
+                <Screenshot image="self-correcting-rag" alt="The demo's Ask tab: a question about what triggers self-correction, the answer mode and search scope, sample questions, and the API's status with the live runs left today." />
               </Figure>
             </>
           ),

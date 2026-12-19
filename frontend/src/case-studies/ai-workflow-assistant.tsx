@@ -95,7 +95,7 @@ export default function AiWorkflowAssistantCaseStudy() {
                 calls, five rounds, seven minutes and a 7,600-token request budget.
               </p>
               <Figure caption="A finished report on the bundled sample dataset, with the banner confirming its figures were verified.">
-                <Screenshot image="ai-workflow-assistant" alt="A finished report on the bundled sales dataset: the question asked, a banner confirming all 16 figures were verified against computed results, a summary and key revenue metrics." />
+                <Screenshot image="ai-workflow-assistant" alt="A finished report on the bundled sales dataset: the question asked, a banner confirming all 18 figures were verified against computed results, a summary and key revenue metrics." />
               </Figure>
             </>
           ),
