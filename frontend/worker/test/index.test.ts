@@ -27,10 +27,14 @@ test("an unknown path under /api/ is the API's own 404, never the page", async (
   assert.deepEqual(await response.json(), { ok: false, error: "Not found." });
 });
 
-test("the health check says whether the mail settings are present, and names none", async () => {
+test("the health check says whether the mail and Turnstile settings are present, and names none", async () => {
   const health = async (with_: Partial<Env>) => (await worker.fetch(new Request("https://www.syedwaleedahmed.me/api/health"), { ...env, ...with_ })).json();
-  assert.deepEqual(await health({}), { status: "ok", mailer: "missing" });
-  assert.deepEqual(await health({ RESEND_API_KEY: "k", EMAIL_FROM: "a@example.com", EMAIL_TO: "b@example.com" }), { status: "ok", mailer: "configured" });
+  assert.deepEqual(await health({}), { status: "ok", mailer: "missing", turnstile: "missing" });
+  assert.deepEqual(await health({ RESEND_API_KEY: "k", EMAIL_FROM: "a@example.com", EMAIL_TO: "b@example.com", TURNSTILE_SECRET_KEY: "s" }), {
+    status: "ok",
+    mailer: "configured",
+    turnstile: "configured",
+  });
 });
 
 test("any other path is handed to the assets binding", async () => {

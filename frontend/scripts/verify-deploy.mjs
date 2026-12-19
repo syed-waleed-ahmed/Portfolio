@@ -118,12 +118,16 @@ const check = async () => {
     }
   }
 
-  // 4. The Worker answers its API, and has the mail settings it needs. A
-  //    deploy without them would otherwise show only as a form that fails.
+  // 4. The Worker answers its API, and has the mail and Turnstile settings it
+  //    needs. A deploy without them would otherwise show only as a form that
+  //    fails.
   const health = await get("/api/health");
   const body = health.ok ? await health.json().catch(() => null) : null;
   if (body?.status !== "ok") problems.push(`/api/health answered ${health.status}, expected 200 with status ok`);
-  else if (body.mailer !== "configured") problems.push("/api/health reports the mail secrets missing: run `wrangler secret put` for RESEND_API_KEY, EMAIL_FROM and EMAIL_TO");
+  else {
+    if (body.mailer !== "configured") problems.push("/api/health reports the mail secrets missing: run `wrangler secret put` for RESEND_API_KEY, EMAIL_FROM and EMAIL_TO");
+    if (body.turnstile !== "configured") problems.push("/api/health reports the Turnstile secret missing: run `wrangler secret put TURNSTILE_SECRET_KEY`");
+  }
   //    _headers does not reach what the Worker answers, so the API has to
   //    state HSTS itself.
   const hsts = everywhere.find(([name]) => name === "strict-transport-security")?.[1];

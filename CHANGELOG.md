@@ -4,6 +4,14 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- The contact form checks with Cloudflare Turnstile that a person, not a bot, is sending it. The widget sits above the send button and loads only once the form is near the screen; most visitors see it pass on its own, some are asked for a click. The API checks its token with Cloudflare before anything counts against a limit, and refuses a message without one. The Privacy note says so.
+
+### Removed
+
+- Sending the contact form without JavaScript. A post from a page without its script gets a page that says the form needs JavaScript and gives the email address.
+
 ## [4.5.0] - 2026-12-19
 
 The site's address is now https://www.syedwaleedahmed.me. Page views are counted with Cloudflare Web Analytics, with no cookie; search engines get fuller structured data; and a Privacy note above the contact form says what happens to a message.
