@@ -207,7 +207,9 @@ not the API's JSON; the form treats it as it treats any 429.
   with header fields flattened so a value cannot add a header.
 - **Secrets:** the Resend key and the mail addresses are Worker secrets, set
   with Wrangler; none is in the repository. CI runs gitleaks over the full
-  history and `npm audit` on production dependencies.
+  history, with one allowance in `.gitleaks.toml` for the analytics token,
+  which every page sends to its visitors anyway, and `npm audit` on
+  production dependencies.
 - **Supply chain:** actions are pinned to commit SHAs, and both lockfiles
   pin every package by hash. Workflows install without running install
   scripts, Wrangler runs from its own lockfile in `deploy/`, and the
