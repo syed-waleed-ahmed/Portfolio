@@ -121,7 +121,9 @@ The `production` environment accepts deployments from `main` only, and the
 token belongs to it rather than to the repository: a repository secret can be
 read by a workflow on any branch, an environment secret only by a job that
 declares the environment and passes its rule. The deploy job declares it and
-reads the token from it; `ci.yml` passes no secret. To replace the token, roll
+reads the token from it. `ci.yml` calls `deploy.yml` with `secrets: inherit`,
+because a called workflow sees no secret its caller does not hand on, and an
+environment secret is no exception. To replace the token, roll
 it in Cloudflare (My Profile, API Tokens) and set the new value under
 Settings, Environments, `production`.
 
