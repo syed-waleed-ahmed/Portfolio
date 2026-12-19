@@ -32,5 +32,8 @@ export default [
   },
   { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "6.5 kB" },
   { name: "The one font file", path: "dist/fonts/*.woff2", gzip: false, brotli: false, limit: "36 kB" },
-  { name: "Case study screenshots, lazy, AVIF", path: "dist/assets/*.avif", gzip: false, brotli: false, limit: "238 kB" },
+  // Six pictures at four widths. A page loads one picture at one width, and
+  // the largest file, 1920px wide for a dense screen, is about 102 kB.
+  { name: "Case study screenshots, lazy, AVIF, every width", path: "dist/assets/*.avif", gzip: false, brotli: false, limit: "920 kB" },
+  { name: "Case study screenshots at 960px, what a phone loads", path: "dist/assets/*-960-*.avif", gzip: false, brotli: false, limit: "170 kB" },
 ];

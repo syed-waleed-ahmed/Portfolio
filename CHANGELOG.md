@@ -4,6 +4,14 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Case study screenshots are sharp. Each was taken again from its project's live demo at two or three device pixels to one, and RemindrAI's was drawn again from the thesis poster; each is served up to 1920px wide. The old files were 712 to 960px wide and were stretched across a figure up to 968px wide, more so on a dense screen.
+
+### Fixed
+
+- The browser was told that a case study figure is 736px wide when it is up to 968px, so it chose a file too small for the space.
+
 ## [4.3.0] - 2026-12-19
 
 The privacy page and the search are removed. The old privacy address leads to the home page, and everything the search listed is still linked from the pages.

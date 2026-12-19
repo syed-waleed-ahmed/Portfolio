@@ -132,6 +132,9 @@ and spells out the address of each external link.
 - `frontend/public/images/og-card.png`, the social card:
   `npm i --no-save sharp fontkit wawoff2`, then `node scripts/gen-og-card.mjs`
   from the repository root. Its colours copy the light theme's tokens.
-- Case study screenshots in `src/assets/projects/` are crops of images from
-  each project's own repository (RemindrAI's is the author's thesis poster),
-  at 480 and 960px wide, and wider for a few, as AVIF and WebP.
+- Case study screenshots in `src/assets/projects/` are taken from each
+  project's live demo at two or three device pixels to one (RemindrAI's is
+  drawn from the author's thesis poster at four), framed 2:1 and saved 480,
+  960, 1440 and 1920px wide as AVIF and WebP. A figure is up to 968px wide,
+  so the widest file serves a screen with two device pixels to one; a
+  narrower master would be stretched there.
