@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-19
+
+The site's address is now https://www.syedwaleedahmed.me. Page views are counted with Cloudflare Web Analytics, with no cookie; search engines get fuller structured data; and a Privacy note above the contact form says what happens to a message.
+
 ### Changed
 
 - About's Open source paragraph names one fix in each of the four projects, DeerFlow now among them, and links to the full list of pull requests on GitHub instead of naming five.
@@ -676,7 +680,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...HEAD
+[4.5.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...v4.2.0
