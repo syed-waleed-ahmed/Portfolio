@@ -6,6 +6,19 @@ configured in `frontend/wrangler.jsonc` and published by
 
 ## How a change reaches the site
 
+```mermaid
+flowchart TD
+  pr["Pull request"] --> checks["CI: lint, types, tests, invariants, build,<br/>size budgets, audit, browser suite in three engines, gitleaks"]
+  checks -- "merged" --> main["Push to main"]
+  main --> again["The same CI jobs"]
+  again -- "all pass" --> build["deploy.yml: build behind the prebuild gate"]
+  build --> publish["wrangler deploy<br/>Wrangler from deploy/package-lock.json"]
+  publish --> verify["verify-deploy.mjs checks the live origin"]
+  verify -- "all pass" --> live["The new version is live and confirmed"]
+  verify -- "a check fails" --> failed["The run fails"]
+  again -- "a job fails" --> stopped["Nothing is published"]
+```
+
 1. A pull request runs CI (`ci.yml`): lint, type check, unit and Worker
    tests, repository invariants, a build, size budgets and `npm audit` in one
    job; the browser suite in Chromium in another, and in Firefox and WebKit in
