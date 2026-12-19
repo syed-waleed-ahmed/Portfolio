@@ -8,8 +8,8 @@ frontend/
 ├── src/
 │   ├── content/        Facts as typed data: person, projects, experience, skills
 │   ├── case-studies/   One page per project, prose and diagrams
-│   ├── components/     home/, case-study/, layout/, ui/, widgets/ (the command palette)
-│   ├── pages/          Home, privacy, 404
+│   ├── components/     home/, case-study/, layout/, ui/
+│   ├── pages/          Home, 404
 │   ├── shared/         The contact form's rules, imported by the page and the Worker
 │   ├── styles/         Tokens and global CSS; one stylesheet for every page
 │   ├── routes.ts       Every page, its URL and metadata

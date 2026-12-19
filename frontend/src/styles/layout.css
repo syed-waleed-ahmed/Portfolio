@@ -235,33 +235,14 @@
   }
 }
 
-/* In the utilities layer because they override how .button and .kbd
-   display, which the components layer sets. */
+/* In the utilities layer because it overrides how .button displays, which
+   the components layer sets. */
 @layer utilities {
-  /* On a phone the bar keeps the name, Search and the menu; the resume link
-     moves into the menu and Search shows its icon alone. */
+  /* On a phone the bar keeps the name and the menu; the resume link moves
+     into the menu. */
   @media (max-width: 39.99rem) {
     .site-header__resume {
       display: none;
-    }
-
-    .command-trigger__label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-
-  /* The shortcut hint, only where there is a keyboard to press it and the
-     bar has room for it on one line. */
-  .command-trigger__keys {
-    display: none;
-
-    @media (min-width: 72rem) and (hover: hover) and (pointer: fine) {
-      display: inline-flex;
     }
   }
 }

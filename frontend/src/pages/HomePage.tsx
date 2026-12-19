@@ -6,7 +6,7 @@ import Work from "@/components/home/Work";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 // The order here is the order of SECTIONS in content/site.ts, which the header
-// and the palette read; the content test checks the two agree.
+// reads; the browser suite checks the two agree.
 export default function HomePage() {
   return (
     <>

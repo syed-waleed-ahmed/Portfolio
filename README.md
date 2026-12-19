@@ -30,7 +30,7 @@ Browser ──> Cloudflare: prerendered pages from frontend/dist, with strict se
 - **Prerendered, then hydrated.** Every page, including each case study, is an HTML file written at build time
   from React components, so it reads fully without JavaScript. The browser hydrates the same tree.
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
-  structured data, the sitemap and the command palette all read them.
+  structured data and the sitemap all read them.
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
   form uses, rate-limits per client with a Durable Object, and sends it through Resend. It works without
   JavaScript too.
@@ -40,7 +40,7 @@ The reasons, the trade-offs and the alternatives are in [docs/architecture.md](d
 
 | | |
 |---|---|
-| Frontend | React 19, TypeScript (strict), Vite 8, plain CSS in cascade layers, `cmdk` for the palette |
+| Frontend | React 19, TypeScript (strict), Vite 8, plain CSS in cascade layers |
 | API | A Cloudflare Worker with a SQLite-backed Durable Object, Resend's REST API |
 | Quality | ESLint, `tsc`, Node's test runner, Playwright with axe-core, size budgets |
 | Delivery | GitHub Actions, Cloudflare Workers, Dependabot, gitleaks |
@@ -71,9 +71,9 @@ More in [docs/development.md](docs/development.md).
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
 text contrast in both themes, with a 4.5:1 floor for the success and accent colours on the sunk surface, a strict
 CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser suite in Chromium, Firefox and
-WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form, the palette, print and forced
-colours) and gitleaks over the full history. The site deploys only after all of
-it passes, and each deploy is checked against the live origin. Details in [docs/deployment.md](docs/deployment.md).
+WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and print) and gitleaks over the
+full history. The site deploys only after all of it passes, and each deploy is checked against the live origin.
+Details in [docs/deployment.md](docs/deployment.md).
 
 ## Documentation
 

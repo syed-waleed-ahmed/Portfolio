@@ -25,8 +25,7 @@ async function watch(page: Page) {
   return problems;
 }
 
-// React has hydrated once the palette's shortcut hint or button responds;
-// the simplest signal is the root having a React fiber key.
+// React has hydrated once the root carries a React fiber key.
 const hydrated = (page: Page) =>
   expect.poll(() => page.evaluate(() => Object.keys(document.getElementById("root")?.firstElementChild ?? {}).some((key) => key.startsWith("__react")))).toBe(true);
 
@@ -364,81 +363,6 @@ test.describe("case studies", () => {
   }
 });
 
-test.describe("command palette", () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-
-  const open = async (page: Page) => {
-    await hydrated(page);
-    await page.keyboard.press("Control+k");
-    const dialog = page.getByRole("dialog", { name: "Command menu" });
-    await expect(dialog).toBeVisible();
-    return dialog;
-  };
-
-  // The rendered order, not just the scoring function: cmdk could not find a
-  // group whose value had a space in it, so "Go to" never moved and Enter on
-  // a technology search went to a section instead of the project.
-  test("a technology search selects the project that uses it, and Enter opens it", async ({ page }) => {
-    await page.goto("/");
-    const dialog = await open(page);
-    for (const [search, expected] of [["rag", "Self-Correcting RAG"], ["pgvector", "Self-Correcting RAG"], ["langgraph", "AI Workflow Assistant"]] as const) {
-      await dialog.getByRole("combobox").fill(search);
-      await expect(dialog.locator('[cmdk-item][aria-selected="true"]')).toHaveText(expected);
-    }
-    await dialog.getByRole("combobox").fill("rag");
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/work\/self-correcting-rag\/$/);
-  });
-
-  test("copies the email address, and gives focus back on Escape", async ({ page, context, browserName }) => {
-    test.skip(browserName !== "chromium", "only Chromium lets a test grant clipboard access");
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
-    const dialog = await open(page);
-    await dialog.getByRole("combobox").fill("copy email");
-    await page.keyboard.press("Enter");
-    await expect(dialog.getByRole("status")).toHaveText("Email address copied.");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-  });
-
-  test("opens from the Search button and returns focus to it", async ({ page }) => {
-    await page.goto("/work/remindrai/");
-    await hydrated(page);
-    // From the keyboard, the case focus restoration exists for: WebKit, like
-    // Safari, does not focus a button that is clicked.
-    await page.getByRole("button", { name: "Search" }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Command menu" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
-  });
-
-  test("under a finger the key hints give way to a Close button, which closes it", async ({ browser, browserName }) => {
-    // Firefox has no mobile emulation; touch alone gives it a coarse pointer.
-    const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: browserName !== "firefox" });
-    const page = await context.newPage();
-    await page.goto("/");
-    await hydrated(page);
-    await page.getByRole("button", { name: "Search" }).tap();
-    const dialog = page.getByRole("dialog", { name: "Command menu" });
-    await expect(dialog.getByText("Esc to close")).toBeHidden();
-    const close = dialog.getByRole("button", { name: "Close" });
-    expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
-    await close.tap();
-    await expect(dialog).toBeHidden();
-    await context.close();
-  });
-
-  test("with a mouse the palette shows its key hints and no Close button", async ({ page }) => {
-    await page.goto("/");
-    const dialog = await open(page);
-    await expect(dialog.getByText("Esc to close")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Close" })).toBeHidden();
-  });
-});
-
 test.describe("contact form", () => {
   const fill = async (page: Page) => {
     await page.getByLabel("Name").fill("Jane");
@@ -546,17 +470,5 @@ test.describe("preferences", () => {
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".site-header")).toBeHidden();
     await expect(page.locator(".contact-form")).toBeHidden();
-  });
-
-  test("under forced colours the palette's selected row is still marked", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "WebKit cannot emulate forced colours");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({ forcedColors: "active" });
-    await page.goto("/");
-    await hydrated(page);
-    await page.keyboard.press("Control+k");
-    const selected = page.locator('[cmdk-item][aria-selected="true"]').first();
-    await expect(selected).toBeVisible();
-    expect(await selected.evaluate((el) => getComputedStyle(el).forcedColorAdjust)).toBe("none");
   });
 });

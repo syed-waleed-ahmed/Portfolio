@@ -7,6 +7,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Removed
 
 - The privacy page, with its link in the footer, its entry in search and the sentence above the contact form that pointed to it. Its address, `/privacy/`, leads to the home page.
+- The search: the Search button in the header, the Ctrl K shortcut and the dialog they opened. Everything it listed is still linked from the pages themselves: the sections from the header, the case studies from Work, each project's source and demo from its case study, and the contact links from Contact and the footer.
 
 ## [4.2.0] - 2026-12-19
 

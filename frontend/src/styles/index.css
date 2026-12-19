@@ -10,8 +10,7 @@
 
    Component styles are listed here, not imported by their components, so
    they are in this file for every page: a case study is a lazy chunk, and
-   styles imported there would arrive after its prerendered HTML had painted.
-   The command palette is the one exception, since it never prerenders. */
+   styles imported there would arrive after its prerendered HTML had painted. */
 @layer reset, tokens, base, layout, components, utilities;
 
 @import "./tokens.css";
