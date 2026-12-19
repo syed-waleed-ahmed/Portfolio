@@ -104,9 +104,10 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   them. Because of the CAA record, a host served from elsewhere needs its provider's
   certificate authority added first ([deployment](docs/deployment.md)).
 - **Search and analytics accounts**: Google Search Console's Domain property is verified by a
-  `google-site-verification` TXT record at the zone's apex; delete it and the account loses the site. The beacon's
-  token in `head.ts` belongs to the `www.syedwaleedahmed.me` site in Cloudflare Web Analytics; delete that site and
-  counting stops with no error ([deployment](docs/deployment.md#search-and-analytics)).
+  `google-site-verification` TXT record at the zone's apex; delete it and the account loses the site. Bing Webmaster
+  Tools holds the `www` site, imported from Search Console. The beacon's token in `head.ts` belongs to the
+  `www.syedwaleedahmed.me` site in Cloudflare Web Analytics; delete that site and counting stops with no error
+  ([deployment](docs/deployment.md#search-and-analytics)).
 - **The `main` ruleset** (repository settings) takes changes only through a pull request and requires five CI
   checks by job name. Rename a job in `ci.yml` and no pull request can merge until the ruleset names the new one.
 - **The domain** is registered at Spaceship until 2027-12-22 with auto-renew off; nothing watches the date. DNSSEC

@@ -29,7 +29,7 @@ frontend/
     styles/        Tokens, base, layout, components, print; one stylesheet
     routes.ts      Every page, its URL and its metadata
     head.ts        Each page's <head> and structured data
-  worker/          The contact API and its rate limiter, with tests
+  worker/          The contact API, its Turnstile check and rate limiter, with tests
   scripts/         prerender.mjs, verify-deploy.mjs
   test/            Content and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
@@ -113,7 +113,7 @@ spans in a grid, a space between them is not drawn but stops the heading
 reading as one run-on word. `robots.txt` allows everything, states with a
 `Content-Signal` line that the pages may be used for search and for answers
 in AI tools, and names the sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
-Google Search Console reads that sitemap for the `www` address
+Google Search Console and Bing Webmaster Tools read that sitemap for the `www` address
 ([deployment](deployment.md#search-and-analytics)).
 
 ## Content
