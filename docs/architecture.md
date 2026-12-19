@@ -35,7 +35,7 @@ frontend/
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else
 test/              Repository invariants
-scripts/           The social card generator and the release-notes formatter
+scripts/           The social cards' generator and the release-notes formatter
 docs/              This file, development, deployment, design
 ```
 
@@ -86,9 +86,13 @@ from `metaFor` in `routes.ts`; on the home page both lead with the name, and
 the page's heading gives the name in full, with the role, right after the
 greeting. An
 indexable page has a canonical link to its `www` address and Open Graph tags
-with the social card (`public/images/og-card.png`, drawn by
-`scripts/gen-og-card.mjs`). The 404 page has `noindex` instead and no
-structured data.
+with a 1200x630 social card, named by `metaFor` and drawn by
+`scripts/gen-og-card.mjs`: a case study's own,
+`public/images/og/<slug>.png`, with its title and subtitle, which its
+`TechArticle` also names as its `image`; for the other pages the site's,
+`public/images/og-card.png`. The content tests check that each card exists
+at that size and that no card is left without a case study. The 404 page has
+`noindex` instead and no structured data.
 
 The structured data is one JSON-LD `@graph` per page. It ships as a
 `<script type="application/ld+json">` element, which the browser does not

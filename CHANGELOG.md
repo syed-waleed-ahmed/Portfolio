@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- Each case study has its own share card, with its title and subtitle, so a link to one on LinkedIn or in a chat shows which project it is about instead of the home page's card.
+
 ### Changed
 
 - The home page's heading gives my full name and role between the greeting and the line on what I build, in the order the social card shows them.

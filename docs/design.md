@@ -130,9 +130,20 @@ and spells out the address of each external link.
 
 ## Generated assets
 
-- `frontend/public/images/og-card.png`, the social card:
-  `npm i --no-save sharp fontkit wawoff2`, then `node scripts/gen-og-card.mjs`
-  from the repository root. Its colours copy the light theme's tokens.
+- The social cards, 1200x630: `frontend/public/images/og-card.png`, the
+  site's, with the portrait, greeting, name, role and claim; and one per case
+  study in `frontend/public/images/og/`, named by its slug, with the label
+  "Case study", the title and subtitle as the page sets them (the subtitle
+  balanced over up to three lines), and the name, a small portrait and the
+  address below a rule. All are drawn by `scripts/gen-og-card.mjs`, which reads
+  the name and the projects from `src/content/` and the paths from `metaFor`:
+  `npm i --no-save sharp fontkit wawoff2` from the repository root, then
+  `node scripts/gen-og-card.mjs`, then delete the root `node_modules`. Run it
+  after a change to a project's title or subtitle and after adding a project;
+  the content tests fail while a case study has no card. Text is drawn as
+  paths from the site's font, the colours copy the light theme's tokens, and
+  the script stops on text that would run off a card or that the font subset
+  cannot draw.
 - Case study screenshots in `src/assets/projects/` are taken from each
   project's live demo at two or three device pixels to one (RemindrAI's is
   drawn from the author's thesis poster at four), framed 2:1 and saved 480,

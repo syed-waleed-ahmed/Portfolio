@@ -58,7 +58,14 @@ export interface PageMeta {
   // the structured data's dateModified. The home page summarises every
   // project, so it takes the review date of the whole site.
   updated: string;
+  // The 1200x630 social card a link to the page shows, and its text
+  // alternative. A case study has its own, drawn from its title and subtitle;
+  // the other pages share the site's. scripts/gen-og-card.mjs draws both.
+  image: string;
+  imageAlt: string;
 }
+
+const SITE_CARD = { image: "/images/og-card.png", imageAlt: `${PERSON.name}, ${PERSON.title}` };
 
 export function metaFor(route: Route): PageMeta {
   switch (route.kind) {
@@ -72,6 +79,7 @@ export function metaFor(route: Route): PageMeta {
         type: "profile",
         indexable: true,
         updated: SITE.updated,
+        ...SITE_CARD,
       };
     case "case-study":
       return {
@@ -81,6 +89,8 @@ export function metaFor(route: Route): PageMeta {
         type: "article",
         indexable: true,
         updated: route.project.updated,
+        image: `/images/og/${route.project.slug}.png`,
+        imageAlt: `Case study by ${PERSON.name}: ${route.project.title}, ${route.project.subtitle}`,
       };
     case "not-found":
       return {
@@ -90,6 +100,7 @@ export function metaFor(route: Route): PageMeta {
         type: "website",
         indexable: false,
         updated: SITE.updated,
+        ...SITE_CARD,
       };
   }
 }

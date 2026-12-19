@@ -131,6 +131,17 @@ test.describe("every page", () => {
     expect(lastmod).toEqual({ "/": SITE.updated, ...Object.fromEntries(projects.map((project) => [`/work/${project.slug}/`, project.updated])) });
   });
 
+  test("each page's social card is served as a PNG, and a case study's is its own", async ({ request }) => {
+    for (const path of PAGES) {
+      const html = await (await request.get(path)).text();
+      const card = new URL(html.match(/<meta property="og:image" content="([^"]+)"/)![1]!).pathname;
+      expect(card).toBe(path === "/" ? "/images/og-card.png" : `/images/og/${path.split("/")[2]}.png`);
+      const response = await request.get(card);
+      expect(response.status(), card).toBe(200);
+      expect(response.headers()["content-type"], card).toBe("image/png");
+    }
+  });
+
   test("an unknown path gets the 404 page, with a 404 and noindex", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

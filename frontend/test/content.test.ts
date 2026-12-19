@@ -212,12 +212,39 @@ test("each page's head carries valid structured data and the right indexing", ()
       const article = node("TechArticle");
       assert.ok(String(article.datePublished).startsWith(`${route.project.published}T`), `${meta.path}: datePublished is not the project's published`);
       assert.ok(String(article.dateModified).startsWith(`${route.project.updated}T`), `${meta.path}: dateModified is not the project's updated`);
+      assert.equal(article.image, `${SITE.url}${meta.image}`, `${meta.path}: the article's image is not the case study's own card`);
     }
     const defined = new Set(graph.map((node) => node["@id"]));
     for (const id of references(graph)) assert.ok(defined.has(id), `${meta.path}: ${id} is pointed to but not defined on the page`);
     people.add(JSON.stringify(graph.find((node) => node["@type"] === "Person")));
   }
   assert.equal(people.size, 1, "the person is described differently on different pages");
+});
+
+// ----- Social cards ---------------------------------------------------------
+
+const PUBLIC = new URL("../public/", import.meta.url);
+const CARDS = new URL("images/og/", PUBLIC);
+
+// scripts/gen-og-card.mjs draws the cards; the head states their size, so the
+// size is read from each PNG's header rather than taken on trust.
+test("each case study shares its own card, the other pages the site's, each a 1200x630 PNG", () => {
+  for (const route of PAGES) {
+    const meta = metaFor(route);
+    assert.equal(meta.image, route.kind === "case-study" ? `/images/og/${route.project.slug}.png` : "/images/og-card.png", meta.path);
+    const file = new URL(meta.image.slice(1), PUBLIC);
+    assert.ok(existsSync(file), `public${meta.image} is missing: run node scripts/gen-og-card.mjs`);
+    const png = readFileSync(file);
+    assert.equal(png.subarray(1, 4).toString("latin1"), "PNG", `public${meta.image} is not a PNG`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], `public${meta.image} is not 1200x630`);
+    const head = renderHead(route);
+    assert.ok(head.includes(`<meta property="og:image" content="${SITE.url}${meta.image}" />`), `${meta.path}: og:image is not its card`);
+    assert.ok(head.includes('<meta property="og:image:width" content="1200" />') && head.includes('<meta property="og:image:height" content="630" />'));
+    if (route.kind === "case-study") assert.ok(meta.imageAlt.includes(route.project.title), `${meta.path}: the card's alt text does not name the project`);
+  }
+  // A card left behind by a removed or renamed project would be published.
+  const cards = readdirSync(CARDS).map((file) => file.replace(/\.png$/, ""));
+  assert.deepEqual(cards.sort(), projects.map((project) => project.slug).sort(), "public/images/og/ holds a card for no case study, or misses one");
 });
 
 // ----- The contact form's rules ---------------------------------------------

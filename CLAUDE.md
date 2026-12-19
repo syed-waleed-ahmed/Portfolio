@@ -48,7 +48,9 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   stripping for the tests, the prerender and the Worker. The invariants test enforces it. Elsewhere use the `@/` alias.
 - A case study is `src/case-studies/<slug>.tsx` using `components/case-study/CaseStudy.tsx`; its diagrams are
   `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry, with `published` and
-  `updated` set to the day it goes live, and that file; the route, sitemap and structured data follow.
+  `updated` set to the day it goes live, that file, and its social card in `public/images/og/<slug>.png` from
+  `scripts/gen-og-card.mjs` ([design](docs/design.md), Generated assets; run it again when a title or subtitle
+  changes); the route, sitemap and structured data follow.
 - The contact API (`worker/contact.ts`): parse, validate, the Turnstile check (`worker/turnstile.ts`), rate-limit,
   honeypot, the day's cap, send, in that order. The page earns the token in `components/home/useTurnstile.ts`.
   Its rules come from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object
