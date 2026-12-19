@@ -114,15 +114,16 @@ Objects are available on the free Workers plan.
 
 | Name | Kind | Use |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Repository secret | Scoped to Workers on one account; used only by `deploy.yml` |
+| `CLOUDFLARE_API_TOKEN` | Secret of the `production` environment | Scoped to Workers on one account; used only by `deploy.yml` |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository variable | An identifier, kept out of `wrangler.jsonc` so the file is safe to publish |
 
-The `production` environment accepts deployments from `main` only. That rule
-guards a secret only if the secret belongs to the environment: a repository
-secret can be read by a workflow on any branch. The deploy job declares the
-environment, so it receives an environment secret of the same name in
-preference to the repository's: the token can be moved there without a
-change to either workflow.
+The `production` environment accepts deployments from `main` only, and the
+token belongs to it rather than to the repository: a repository secret can be
+read by a workflow on any branch, an environment secret only by a job that
+declares the environment and passes its rule. The deploy job declares it and
+reads the token from it; `ci.yml` passes no secret. To replace the token, roll
+it in Cloudflare (My Profile, API Tokens) and set the new value under
+Settings, Environments, `production`.
 
 The token is in the environment of one step, the publish. Wrangler is
 installed before it, from `deploy/package-lock.json` and without install

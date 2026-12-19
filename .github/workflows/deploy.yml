@@ -17,11 +17,6 @@ on:
         description: The commit to deploy. Defaults to the one that started the run.
         type: string
         default: ""
-    secrets:
-      # Passed by name from ci.yml. The job below declares the production
-      # environment, so a secret of this name kept there is the one it gets.
-      CLOUDFLARE_API_TOKEN:
-        required: true
   workflow_dispatch:
 
 permissions:
@@ -37,6 +32,9 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     # Recorded under the repository's Deployments, with a link to the site.
+    # The Cloudflare token is a secret of this environment, not of the
+    # repository, and the environment accepts deployments from main only, so
+    # a workflow on another branch cannot read it.
     environment:
       name: production
       url: ${{ env.SITE_URL }}
