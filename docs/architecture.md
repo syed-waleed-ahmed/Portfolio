@@ -142,8 +142,8 @@ not the API's JSON; the form treats it as it treats any 429.
   and a permissions policy that denies camera, microphone and location. The
   Worker sets its own on API responses: `no-store`, `nosniff`,
   `default-src 'none'` and the same HSTS value, which the invariants test
-  compares. The Cloudflare zone sets that value too, so the `www` redirect,
-  which neither of them writes, carries it as well.
+  compares. The Cloudflare zone sets that value too, so the redirect from the
+  bare domain to `www`, which neither of them writes, carries it as well.
 - **No tracking:** no analytics, no cookies, no third-party requests. The
   browser suite fails if a page sets a cookie or calls another host.
 - **Visitor data:** only what the form sends. The Worker passes a message to

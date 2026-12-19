@@ -7,7 +7,7 @@ import { handleContact, MAX_BODY_BYTES, type Deps } from "../contact.ts";
 import type { Env } from "../env.ts";
 import type { ContactValues } from "../../src/shared/contact.ts";
 
-const ORIGIN = "https://syedwaleedahmed.me";
+const ORIGIN = "https://www.syedwaleedahmed.me";
 const VALID = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello there, this is a test." };
 
 const configured: Env = {

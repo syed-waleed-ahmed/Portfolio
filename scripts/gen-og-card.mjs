@@ -41,7 +41,7 @@ const NAME = "Syed Waleed Ahmed";
 const ROLE = "AI Software Engineer";
 const GREETING = "hi, Waleed here.";
 const BLURB = ["I build LLM applications and the backend", "systems that keep them reliable."];
-const DOMAIN = "syedwaleedahmed.me";
+const DOMAIN = "www.syedwaleedahmed.me";
 
 // The site ships a variable WOFF2, and fontkit cannot apply variations to
 // WOFF2 (its WOFF2 glyph decoder lacks the phantom points gvar needs). It can

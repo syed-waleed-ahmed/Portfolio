@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The site's address is `https://www.syedwaleedahmed.me`. The bare domain sends every page, with its path and query, to the same page on `www`, so old links keep working; the canonical links, the sitemap, the structured data and `security.txt` name the new address.
+
 ### Added
 
 - Above the contact form, a note says what happens to a message: it reaches my inbox through Resend, the site keeps no copy, and the time a network last sent one is kept for 15 minutes to prevent abuse. It replaces the link to the privacy page that 4.3.0 removed.
@@ -12,7 +16,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 - Cloudflare refuses an address that sends more than 20 requests in 10 seconds to the contact API, before the Worker runs. The form's own limits are unchanged.
 - A CAA record limits who may issue a certificate for the domain to the authorities Cloudflare uses.
-- The redirect from `www` to the apex carries the HSTS header: the zone sets it now, with the value the pages already sent.
+- The redirect from the bare domain to `www` carries the HSTS header: the zone sets it now, with the value the pages already sent.
 - `main` takes changes only through a pull request whose tests and secret scan have passed.
 
 ## [4.4.0] - 2026-12-19

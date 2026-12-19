@@ -4,7 +4,7 @@
 // for employment facts.
 
 export const SITE = {
-  url: "https://syedwaleedahmed.me",
+  url: "https://www.syedwaleedahmed.me",
   repository: "https://github.com/syed-waleed-ahmed/Portfolio",
   // The day the content was last reviewed. The sitemap, the ProfilePage
   // structured data and the footer show it.

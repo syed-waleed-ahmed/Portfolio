@@ -3,21 +3,21 @@
 [![CI](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The source of [syedwaleedahmed.me](https://syedwaleedahmed.me/): who I am, what I have built, and a case study for
+The source of [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/): who I am, what I have built, and a case study for
 each project with its architecture, how it was evaluated, and what it does not do yet.
 
-[![The site's social card: a portrait, the greeting "hi, Waleed here.", the name, the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://syedwaleedahmed.me/)
+[![The site's social card: a portrait, the greeting "hi, Waleed here.", the name, the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
 
 ## The case studies
 
 | Project | What it shows |
 |---|---|
-| [RemindrAI](https://syedwaleedahmed.me/work/remindrai/) | My MSc thesis: a multi-tenant reminder service AI assistants embed, with retry-safe delivery, four-depth tenant isolation and a 92-case agent evaluation |
-| [Self-Correcting RAG](https://syedwaleedahmed.me/work/self-correcting-rag/) | Hybrid retrieval with a relevance filter and a grounding check, and an evaluation that found the correction loop did not pay off |
-| [LLM-as-Judge](https://syedwaleedahmed.me/work/llm-as-judge/) | An evaluation library on PyPI, and why it is not yet a validated measurement |
-| [FastAPI Niche Assistant](https://syedwaleedahmed.me/work/fastapi-niche-assistant/) | A LoRA fine-tune served on CPU, with a paired comparison against its own base model |
-| [AI Workflow Assistant](https://syedwaleedahmed.me/work/ai-workflow-assistant/) | A spreadsheet analyst where no model-written code runs, and figures in its findings are checked, with untraced ones flagged |
-| [Multi-Agent Research Team](https://syedwaleedahmed.me/work/multi-agent-research-team/) | A three-stage agent pipeline built to survive free-tier rate limits |
+| [RemindrAI](https://www.syedwaleedahmed.me/work/remindrai/) | My MSc thesis: a multi-tenant reminder service AI assistants embed, with retry-safe delivery, four-depth tenant isolation and a 92-case agent evaluation |
+| [Self-Correcting RAG](https://www.syedwaleedahmed.me/work/self-correcting-rag/) | Hybrid retrieval with a relevance filter and a grounding check, and an evaluation that found the correction loop did not pay off |
+| [LLM-as-Judge](https://www.syedwaleedahmed.me/work/llm-as-judge/) | An evaluation library on PyPI, and why it is not yet a validated measurement |
+| [FastAPI Niche Assistant](https://www.syedwaleedahmed.me/work/fastapi-niche-assistant/) | A LoRA fine-tune served on CPU, with a paired comparison against its own base model |
+| [AI Workflow Assistant](https://www.syedwaleedahmed.me/work/ai-workflow-assistant/) | A spreadsheet analyst where no model-written code runs, and figures in its findings are checked, with untraced ones flagged |
+| [Multi-Agent Research Team](https://www.syedwaleedahmed.me/work/multi-agent-research-team/) | A three-stage agent pipeline built to survive free-tier rate limits |
 
 ## How the site works
 

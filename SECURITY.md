@@ -9,14 +9,14 @@ Please report privately, not in a public issue:
 - **Preferred:** GitHub's [private vulnerability report](https://github.com/syed-waleed-ahmed/Portfolio/security/advisories/new).
 - **Or email** [syedwaleedahmed9@gmail.com](mailto:syedwaleedahmed9@gmail.com) with the subject `Security: <summary>`.
 
-The site states both at [/.well-known/security.txt](https://syedwaleedahmed.me/.well-known/security.txt) (RFC 9116), written at build time.
+The site states both at [/.well-known/security.txt](https://www.syedwaleedahmed.me/.well-known/security.txt) (RFC 9116), written at build time.
 
 Include what you found, how to reproduce it, and its impact. I will acknowledge a report within 72 hours and aim
 to fix a high-severity issue within 14 days.
 
 ## Scope
 
-In scope: the site at `https://syedwaleedahmed.me`, its contact API at `/api/contact`, and the code in this
+In scope: the site at `https://www.syedwaleedahmed.me`, its contact API at `/api/contact`, and the code in this
 repository. Out of scope: third-party services the site uses (Cloudflare, Resend, GitHub), which have their own
 programmes; findings that need access to a developer's machine; and missing hardening with no demonstrated impact.
 

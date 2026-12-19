@@ -34,7 +34,7 @@ flowchart TD
    in the sitemap, follows every rule in `_redirects` with a 301 (each of those
    pages asked for without its trailing slash, and the address of a retired
    page), answers unknown paths with the 404 page and a 404,
-   redirects HTTP and `www` to the apex, and reports the Worker healthy with
+   redirects HTTP and the bare domain to `https://www.`, and reports the Worker healthy with
    its mail secrets set and its own HSTS header. Any failure fails the run.
 
 `deploy.yml` can also be run by hand (`workflow_dispatch`) to republish `main`.
@@ -128,7 +128,8 @@ only names Cloudflare's nameservers and holds the DS record. Nothing here
 watches the expiry, so check it each December. The zone is on Cloudflare's
 free plan, in the same account as the Worker.
 
-The routes in `wrangler.jsonc` attach the apex and `www` to the Worker, and
+The site's address is `https://www.syedwaleedahmed.me`. The routes in
+`wrangler.jsonc` attach `www` and the bare domain to the Worker, and
 Cloudflare creates their DNS records and certificates. Two zone settings act
 before the Worker and are not in the repository; `verify-deploy.mjs` checks
 both after every deploy:
@@ -136,7 +137,12 @@ both after every deploy:
 | Setting | Where | Effect |
 |---|---|---|
 | Always Use HTTPS | SSL/TLS, Edge Certificates | `http://` answers 301 to `https://` |
-| Redirect rule `https://www.*` to `https://${1}` | Rules, Redirect Rules | `www` answers 301 to the apex |
+| Redirect rule "Bare domain to www": hostname equals `syedwaleedahmed.me`, to `concat("https://www.syedwaleedahmed.me", http.request.uri.path)` with the query string kept, 301 | Rules, Redirect Rules | The bare domain answers 301 to the same path on `www`, from HTTP or HTTPS, in one step |
+
+The rule sends every request for the bare domain away before the Worker
+runs, so the form and the API are only ever used on `www`. Its target and
+`SITE.url` must name the same host: if they disagree, a visitor follows the
+rule to one host while the pages name the other as canonical.
 
 Six more are set there and checked by nothing:
 
@@ -145,7 +151,7 @@ Six more are set there and checked by nothing:
 | Minimum TLS Version 1.2 | SSL/TLS, Edge Certificates | TLS 1.0 and 1.1 handshakes fail |
 | Certificate Transparency Monitoring | SSL/TLS, Edge Certificates | The account's email hears of every certificate a CA issues for the domain |
 | DNSSEC | DNS, Settings | Cloudflare signs the zone; the DS record is at Spaceship |
-| HSTS: 12 months, subdomains included, no preload | SSL/TLS, Edge Certificates | Every HTTPS answer carries the header, including the `www` redirect and the rule's 429 below, which neither `_headers` nor the Worker writes |
+| HSTS: 12 months, subdomains included, no preload | SSL/TLS, Edge Certificates | Every HTTPS answer carries the header, including the redirect from the bare domain and the rule's 429 below, which neither `_headers` nor the Worker writes |
 | CAA record `0 issue "pki.goog"` at the apex | DNS, Records | Only the authorities Cloudflare issues from may issue a certificate for the domain |
 | Rate limiting rule "Limit requests to the contact API" | Security, Security rules | An address that sends more than 20 requests in 10 seconds to a path under `/api/` is answered 429 for 10 seconds, before the Worker runs |
 

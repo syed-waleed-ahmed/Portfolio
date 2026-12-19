@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 // headers by e2e/serve.mjs. Build first: npm run build, then npm run test:e2e.
 //
 // E2E_BASE_URL points the same suite at a deployed origin instead:
-//   E2E_BASE_URL=https://syedwaleedahmed.me npm run test:e2e
+//   E2E_BASE_URL=https://www.syedwaleedahmed.me npm run test:e2e
 // That is safe against production: the suite answers the contact API itself
 // and never sends a real message.
 const PORT = 4174;
