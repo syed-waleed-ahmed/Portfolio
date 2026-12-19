@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-20
+
+Each case study has its own share card, the home page's heading gives my full name and role, and search engines see when each page last changed.
+
 ### Added
 
 - Each case study has its own share card, with its title and subtitle, so a link to one on LinkedIn or in a chat shows which project it is about instead of the home page's card.
@@ -11,6 +15,11 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Changed
 
 - The home page's heading gives my full name and role between the greeting and the line on what I build, in the order the social card shows them.
+- Each case study tells search engines the day its own content last changed, in the sitemap and in its structured data, instead of the whole site's review date. The links to my LinkedIn and GitHub profiles carry `rel="me"`.
+
+### Security
+
+- The Cloudflare deploy token is a secret of the GitHub `production` environment, which only a deploy from `main` can open, instead of a repository secret that a workflow on any branch could read. It was rolled when it moved.
 
 ## [4.6.0] - 2026-12-19
 
@@ -700,7 +709,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...v4.4.0
