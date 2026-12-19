@@ -25,4 +25,5 @@ frontend/
 └── .size-limit.js      Size budgets, read from the built pages
 ```
 
-Commands are listed in [docs/development.md](../docs/development.md).
+Wrangler is not a dependency here: it is installed from [`../deploy/`](../deploy/), which holds its manifest and
+lockfile and nothing else. Commands are listed in [docs/development.md](../docs/development.md).

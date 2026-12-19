@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-19
+
+Sharp case study screenshots, and the fixes from a security audit of the site, its contact API and its delivery pipeline. The audit found nothing of high or medium severity.
+
 ### Changed
 
 - Case study screenshots are sharp. Each was taken again from its project's live demo at two or three device pixels to one, and RemindrAI's was drawn again from the thesis poster; each is served up to 1920px wide. The old files were 712 to 960px wide and were stretched across a figure up to 968px wide, more so on a dense screen.
@@ -642,7 +646,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...v4.2.0
 [4.1.6]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...v4.1.6

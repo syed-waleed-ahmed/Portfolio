@@ -39,12 +39,9 @@
 *.pdf    binary
 
 # GitHub linguist hints - generated files stay out of language stats, and their
-# diffs start collapsed in pull requests
+# diffs start collapsed in pull requests. Matches both lockfiles, in frontend/
+# and in deploy/.
 package-lock.json linguist-generated=true
-frontend/src/data/github-activity.json linguist-generated=true
-frontend/src/assets/skill-icons.svg linguist-generated=true
 
 # Docs count as documentation, not as part of the project's language mix.
-# (Postman JSON is deliberately not marked generated - collection diffs need
-# to stay visible in review.)
 docs/**           linguist-documentation=true

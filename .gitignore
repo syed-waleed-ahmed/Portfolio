@@ -1,6 +1,6 @@
 # === Dependencies ===
-# frontend/ keeps its own. The root can get one too, from the
-# `npm i --no-save` that scripts/gen-og-card.mjs needs.
+# frontend/ and deploy/ each keep their own. The root can get one too, from
+# the `npm i --no-save` that scripts/gen-og-card.mjs needs.
 node_modules/
 # The root package.json only holds delegating scripts and has no dependencies,
 # so a lockfile here can only come from a stray `npm install`.
@@ -16,6 +16,7 @@ dist-server/
 .vite/
 .eslintcache
 .cache/
+*.tsbuildinfo
 # lychee's cookie jar (cookie_jar in lychee.toml), written by a local link check
 .lychee-cookies.json
 
@@ -23,6 +24,8 @@ dist-server/
 # No slash, so these match at any depth.
 .env
 .env.*
+# A template that names the variables and holds no values stays trackable.
+!.env.example
 # Local secrets for wrangler dev; the .example template is tracked.
 .dev.vars
 
@@ -60,6 +63,7 @@ graphify-out/
 *.keystore
 id_rsa
 id_rsa.*
+id_ed25519*
 secrets.json
 .secrets/
 
@@ -79,10 +83,3 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.bak
-
-# Secrets, keys and machine-local settings: never commit them (.env.example documents the variables)
-id_ed25519*
-!.env.example
-
-# Node dependencies and build output
-*.tsbuildinfo

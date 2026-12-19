@@ -21,10 +21,18 @@ each project with its architecture, how it was evaluated, and what it does not d
 
 ## How the site works
 
-```text
-Browser ──> Cloudflare: prerendered pages from frontend/dist, with strict security headers
-   └── POST /api/contact ──> Worker ──> Resend ──> inbox
-                               └── rate limits: a Durable Object per client, and one for the day's total
+```mermaid
+flowchart LR
+  browser["Browser"]
+  pages["Cloudflare<br/>prerendered pages from frontend/dist,<br/>strict security headers"]
+  worker["Worker<br/>validate, limit, send"]
+  limits[("Durable Objects<br/>one per client,<br/>one for the day's total")]
+  resend["Resend"]
+  inbox["Inbox"]
+  browser -- "a page" --> pages
+  browser -- "POST /api/contact" --> worker
+  worker --> limits
+  worker --> resend --> inbox
 ```
 
 - **Prerendered, then hydrated.** Every page, including each case study, is an HTML file written at build time
