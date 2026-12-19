@@ -27,7 +27,7 @@ is near-black with a soft orange accent. Components use roles, never values:
 |---|---|---|---|
 | `--color-bg` | `#f7f6f2` | `#111214` | The page |
 | `--color-surface` | `#ffffff` | `#18191c` | Panels: the feature card, the form, tables |
-| `--color-sunk` | `#efede6` | `#0c0d0e` | Wells: tags, the palette's selected row |
+| `--color-sunk` | `#efede6` | `#0c0d0e` | Wells: tags |
 | `--color-ink-strong` to `--color-ink-muted` | four steps | four steps | Headings, body, secondary text, metadata |
 | `--color-accent` | `#92290a` | `#ff9466` | Links, the primary button, focus, section numbers |
 | `--color-rule`, `-strong`, `--color-field` | | | Hairlines, control outlines, form fields |
@@ -96,11 +96,6 @@ proportions.
   from a small spec of boxes and edges, drawn as SVG with the theme's colours,
   with a title and a full text description. Each case study's diagrams are
   derived from that project's code and documentation.
-- **Command palette** (`components/widgets/`): Ctrl or Cmd K, a native modal
-  dialog with cmdk for keyboard selection. It is a lazy chunk with its own
-  stylesheet, the only one. Where the pointer is a finger, the row of key
-  hints gives way to a Close button beside the search field, where an
-  on-screen keyboard does not cover it.
 
 ## Accessibility
 
@@ -110,8 +105,7 @@ results in a live region, focuses the first invalid field and keeps what was
 typed on failure; controls, and the links that stand alone in the header,
 the footer and the link rows, are at least 44px tall, and on a touch screen
 48px tall with icon-only buttons as wide; reduced motion
-stops the caret and smooth scrolling; forced-colours mode keeps the palette's
-selection visible; a table or diagram that scrolls sideways is a named
+stops the caret and smooth scrolling; a table or diagram that scrolls sideways is a named
 region the keyboard can reach. axe (WCAG 2.2 A and AA, and best practice) runs
 on every page in both themes, and on each case study at phone width, in
 Chromium, Firefox and WebKit in CI.

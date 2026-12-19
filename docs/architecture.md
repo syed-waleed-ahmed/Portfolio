@@ -18,13 +18,12 @@ frontend/
   src/
     content/       Facts as typed data: person, projects, experience, skills
     case-studies/  One TSX file per project, the long-form page
-    components/    home/, case-study/, layout/, ui/, widgets/
+    components/    home/, case-study/, layout/, ui/
     pages/         Home, 404
     shared/        Code the page and the Worker both import (the form's rules)
     styles/        Tokens, base, layout, components, print; one stylesheet
     routes.ts      Every page, its URL and its metadata
     head.ts        Each page's <head> and structured data
-    commands.ts    The command palette's entries and ranking
   worker/          The contact API and its rate limiter, with tests
   scripts/         prerender.mjs, verify-deploy.mjs
   test/            Content and logic tests (Node's runner)
@@ -58,7 +57,7 @@ preloaded the wait costs no extra round trip. Navigation between pages is
 ordinary links: there is no client-side router, because every page is already
 a file.
 
-Everything is readable without JavaScript. Scripts add the command palette,
+Everything is readable without JavaScript. Scripts add
 the form's inline validation and status messages, closing the phone menu and
 a case study's contents list after a choice, and a clean address bar: links
 within a page are ordinary
@@ -161,7 +160,6 @@ visitor typed.
 | Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
 | A Durable Object for the rate limit | Cloudflare's rate-limiting binding | The binding counts per data centre over 10 or 60 seconds only. |
 | No analytics | Google Analytics behind a consent banner | It was the heaviest script on the page (179 kB) and the only reason for cookies. Cloudflare's own request statistics remain. |
-| Keep the command palette, rank results in code | Removing it, or cmdk's built-in filter | It is the fastest way across six case studies. cmdk 1.1.1 cannot reorder its groups, so it only moves the selection. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |
 | Remove the globe, the contribution graph and the reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. |

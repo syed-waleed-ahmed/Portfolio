@@ -43,8 +43,8 @@ export const PERSON = {
 
 export const languageList = PERSON.languages.map(({ name, level }) => `${name} (${level})`).join(", ");
 
-// The sections of the home page, in order. The header, the command palette
-// and the page itself read this list.
+// The sections of the home page, in order. The header and the page itself
+// read this list.
 export const SECTIONS = [
   { id: "work", label: "Work" },
   { id: "experience", label: "Experience" },

@@ -4,10 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { commandGroups, rankCommands, scoreCommand } from "../src/commands.ts";
 import { experience, education } from "../src/content/experience.ts";
 import { projects } from "../src/content/projects.ts";
-import { PERSON, SECTIONS, SITE } from "../src/content/site.ts";
+import { PERSON, SITE } from "../src/content/site.ts";
 import { familiarSkills, shownSkills } from "../src/content/skills.ts";
 import { renderHead } from "../src/head.ts";
 import { matchRoute, metaFor, PAGES, pathFor, RETIRED } from "../src/routes.ts";
@@ -153,35 +152,6 @@ test("each page's head carries valid structured data and the right indexing", ()
     }
     if (route.kind === "case-study") assert.equal(blocks[0]["@type"], "TechArticle");
   }
-});
-
-// ----- Command palette ------------------------------------------------------
-
-const best = (search: string) => rankCommands(search)[0]?.items[0]?.id;
-
-// Each of these selected the wrong entry, or matched at all, under cmdk's
-// default fuzzy score, or under a group sort that could not find "Go to".
-test("a search selects what was asked for", () => {
-  assert.equal(best("rag"), "case-self-correcting-rag");
-  assert.equal(best("pgvector"), "case-self-correcting-rag");
-  assert.equal(best("langgraph"), "case-ai-workflow-assistant");
-  assert.equal(best("judge"), "case-llm-as-judge");
-  assert.equal(best("fruugle"), "go-experience");
-  assert.equal(best("copy email"), "copy-email");
-  assert.equal(best("rag demo"), "demo-self-correcting-rag");
-  assert.equal(rankCommands("zzzzqq").length, 0);
-});
-
-test("palette groups have slug ids and every entry is unique", () => {
-  for (const group of commandGroups) assert.match(group.id, /^[a-z-]+$/, `group "${group.heading}" needs a slug id`);
-  const ids = commandGroups.flatMap((group) => group.items.map((item) => item.id));
-  assert.equal(new Set(ids).size, ids.length, "duplicate command id");
-  for (const item of commandGroups.flatMap((group) => group.items)) {
-    const action = item.action;
-    if (action.kind !== "section") continue;
-    assert.ok(action.id === "top" || SECTIONS.some((section) => section.id === action.id), item.label);
-  }
-  assert.equal(scoreCommand("Anything", ""), 1, "an empty search shows everything");
 });
 
 // ----- The contact form's rules ---------------------------------------------

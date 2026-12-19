@@ -32,7 +32,7 @@ From the repository root:
 |---|---|
 | `npm run lint` | ESLint over the app, the Worker, the scripts and the tests |
 | `npm run typecheck` | `tsc --noEmit` with strict settings |
-| `npm test` | Content, routing, palette and Worker tests, then the repository invariants |
+| `npm test` | Content, routing and Worker tests, then the repository invariants |
 | `npm run build` | The prebuild gate (lint, types, tests, invariants), then client build, SSR build and prerender into `frontend/dist` |
 | `npm run test:e2e` | Playwright and axe against `frontend/dist` (needs a build) |
 
@@ -68,7 +68,7 @@ Rules that keep the content honest:
 Adding a project means an entry in `projects.ts`, a case study in
 `src/case-studies/` named by its slug, and optionally screenshots in
 `src/assets/projects/` (`<name>-480` and `<name>-960`, each `.avif` and
-`.webp`). The route, the sitemap, the structured data and the palette entry
+`.webp`). The route, the sitemap and the structured data
 follow from the data. Moving `SITE.updated` in `site.ts` marks the content as
 reviewed; the sitemap and the footer read it.
 
@@ -76,10 +76,10 @@ reviewed; the sitemap and the footer read it.
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, structured data per page, the palette's ranking, the form's rules |
+| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, structured data per page, the form's rules |
 | Worker | `frontend/worker/test/` | Every status the API returns, the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping |
 | Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, the Wrangler config, the Node pin, versions, no em dashes |
-| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no third-party requests, no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a retired address leading on with no link left to it, links within a page leaving the address clean, the palette as rendered and under a finger, every state of the form, a stylesheet that arrives late, reduced motion, print, forced colours |
+| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no third-party requests, no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form, a stylesheet that arrives late, reduced motion, print |
 
 CI runs the browser suite in Chromium, Firefox and WebKit, one job each. To run
 one engine locally:
@@ -92,9 +92,7 @@ E2E_NO_UPGRADE=1 npx playwright test --project=webkit
 
 WebKit needs `E2E_NO_UPGRADE=1` because Playwright's WebKit applies the CSP's
 `upgrade-insecure-requests` to `http://127.0.0.1` and then loads nothing; the
-test server drops that directive when asked. A test that needs a permission
-only Chromium can grant, or a forced-colours emulation WebKit lacks, skips
-itself there.
+test server drops that directive when asked.
 
 What is not tested automatically: real delivery through Resend (the Worker
 tests replace the mailer, and the live check reads only whether the secrets

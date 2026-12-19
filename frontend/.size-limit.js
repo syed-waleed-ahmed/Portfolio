@@ -31,7 +31,6 @@ export default [
     limit: "8 kB",
   },
   { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "6.5 kB" },
-  { name: "Command palette (cmdk), fetched on intent", path: ["dist/assets/CommandPalette-*.js", "dist/assets/CommandPalette-*.css"], gzip: true, limit: "20 kB" },
   { name: "The one font file", path: "dist/fonts/*.woff2", gzip: false, brotli: false, limit: "36 kB" },
   { name: "Case study screenshots, lazy, AVIF", path: "dist/assets/*.avif", gzip: false, brotli: false, limit: "238 kB" },
 ];

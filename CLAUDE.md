@@ -22,13 +22,13 @@ npm run install:all   # npm ci in frontend/
 npm run dev           # Vite on :5173 (client render only)
 npm run dev:api       # wrangler dev on :8787; Vite proxies /api to it
 npm run lint && npm run typecheck
-npm test              # content, routing, palette and Worker tests, then invariants
+npm test              # content, routing and Worker tests, then invariants
 npm run build         # prebuild gate, then client build, SSR build, prerender
 npm run test:e2e      # Playwright + axe against frontend/dist (build first)
 ```
 
 In `frontend/`: `npm run size` (budgets in `.size-limit.js`), `npx playwright test --project=firefox`, and
-`E2E_NO_UPGRADE=1 npx playwright test --project=webkit`. Single test: `node --test --test-name-pattern="palette"
+`E2E_NO_UPGRADE=1 npx playwright test --project=webkit`. Single test: `node --test --test-name-pattern="structured data"
 "test/**/*.test.ts"`, or `npx playwright test -g "contact form"`.
 
 Which checks apply: any change needs lint, typecheck and `npm test`; anything rendered needs a build and the browser
@@ -43,17 +43,14 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   build time and in the browser: read `window`, dates or randomness in effects. In-page links stay
   plain fragment links; `components/layout/InPageLinks.tsx` keeps the fragment out of the address bar.
 - Facts live once in `src/content/` (`site.ts`, `projects.ts`, `experience.ts`, `skills.ts`). These, `routes.ts`,
-  `head.ts`, `commands.ts` and `src/shared/` use relative `.ts` imports and no JSX, because Node loads them with type
+  `head.ts` and `src/shared/` use relative `.ts` imports and no JSX, because Node loads them with type
   stripping for the tests, the prerender and the Worker. The invariants test enforces it. Elsewhere use the `@/` alias.
 - A case study is `src/case-studies/<slug>.tsx` using `components/case-study/CaseStudy.tsx`; its diagrams are
   `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry and that file; the route,
-  sitemap, structured data and palette entry follow.
+  sitemap and structured data follow.
 - The contact API (`worker/contact.ts`): parse, validate, rate-limit, honeypot, send, in that order. Its rules come
   from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object (`worker/limiter.ts`).
   Logs carry event names only, never what a visitor typed.
-- The command palette ranks entries with `rankCommands` in `src/commands.ts` and renders them in that order with
-  cmdk's filtering off: cmdk 1.1.1 keys groups by an internal id but looks them up by value, so its own sort never
-  moves a group.
 
 ## Content rules
 
@@ -79,8 +76,7 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   may write a colour (print token values excepted).
 - No text under 14px. No `style` attributes in components and no inline scripts: the CSP allows neither, and the
   invariants test fails on both.
-- All component CSS is `@import`ed by `src/styles/index.css`, so every prerendered page links one stylesheet; the
-  command palette's CSS is the only per-chunk stylesheet.
+- All component CSS is `@import`ed by `src/styles/index.css`, so every prerendered page links one stylesheet.
 - No CSS framework, animation library or UI kit. Motion is limited to hover and focus transitions and the caret.
   Declare a transition on the `:hover` state, never on the element at rest: at rest it also runs when the stylesheet
   arrives late, for anything inside a size container in Chromium ([design](docs/design.md), Motion).

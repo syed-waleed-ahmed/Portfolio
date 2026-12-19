@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { LuFileText, LuMenu } from "react-icons/lu";
 import ExternalLink from "@/components/ui/ExternalLink";
-import CommandMenu from "@/components/widgets/CommandMenu";
 import { PERSON, SECTIONS } from "@/content/site.ts";
 
 // Text links, not icons: every destination says what it is. On the home page
@@ -34,7 +33,6 @@ export default function SiteHeader({ onHome }: { onHome: boolean }) {
             <LuFileText className="icon" aria-hidden="true" />
             Resume
           </ExternalLink>
-          <CommandMenu onHome={onHome} />
           <details className="site-menu" ref={menu}>
             <summary className="button button--quiet button--compact" aria-label="Menu">
               <LuMenu className="icon" aria-hidden="true" />

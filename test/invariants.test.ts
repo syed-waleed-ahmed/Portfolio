@@ -51,8 +51,8 @@ for (const [theme, css] of [["light", LIGHT], ["dark", DARK]] as const) {
     for (const ink of TEXT) {
       for (const surface of SURFACES) {
         const ratio = contrast(get(ink), get(surface));
-        // The sunk surface holds tags and the palette's selected row, never
-        // status messages or links, so those three only need to clear it at AA.
+        // The sunk surface holds tags, never status messages or links, so
+        // those two only need to clear it at AA.
         const floor = surface === "--color-sunk" && ["--color-success", "--color-accent"].includes(ink) ? 4.5 : 7;
         assert.ok(ratio >= floor, `${theme}: ${ink} on ${surface} is ${ratio.toFixed(2)}:1, under ${floor}:1`);
       }
@@ -93,8 +93,7 @@ test("the theme-color metas match each theme's page colour", () => {
 
 // Imported nowhere, a stylesheet never loads; imported twice, it ships twice.
 // Component styles are @imported by styles/index.css so they are in the one
-// stylesheet every prerendered page links; only the palette, which never
-// prerenders, imports its own.
+// stylesheet every prerendered page links.
 test("every stylesheet is loaded exactly once", () => {
   const sheets = walk("frontend/src", (path) => extname(path) === ".css");
   const loads = new Map(sheets.map((path) => [path, 0]));
@@ -205,7 +204,6 @@ test("the shared modules import only relative .ts files", () => {
     ...walk("frontend/src/shared", (path) => path.endsWith(".ts")),
     "frontend/src/routes.ts",
     "frontend/src/head.ts",
-    "frontend/src/commands.ts",
   ];
   for (const path of modules) {
     for (const [, spec] of read(path).matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)"/gm)) {

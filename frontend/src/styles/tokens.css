@@ -6,8 +6,7 @@
    borders that mark a control hold 3:1. test/invariants.test.ts computes both
    from this file, so a value that breaks either fails the build. */
 @layer tokens {
-  :root,
-  ::backdrop {
+  :root {
     color-scheme: light dark;
 
     /* Surfaces: the page, a panel on it, and a well cut into a panel. */
@@ -37,7 +36,6 @@
     --color-warning: #6b4600;
     --color-danger: #8e1c1c;
 
-    --color-scrim: rgb(18 20 23 / 0.45);
     --shadow-pop: 0 12px 32px rgb(18 20 23 / 0.14);
 
     /* Typography. Hanken Grotesk is self-hosted; the monospace is the
@@ -96,8 +94,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root,
-    ::backdrop {
+    :root {
       --color-bg: #111214;
       --color-surface: #18191c;
       --color-sunk: #0c0d0e;
@@ -119,7 +116,6 @@
       --color-warning: #f0c674;
       --color-danger: #ffa3a3;
 
-      --color-scrim: rgb(0 0 0 / 0.6);
       --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
     }
   }
