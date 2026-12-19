@@ -90,6 +90,16 @@ export default function CommandPalette({ onHome, onClose }: { onHome: boolean; o
             value={search}
             onValueChange={setSearch}
           />
+          {/* Shown where there is no Escape key to press. A key pressed on it
+              is its own: cmdk would take Enter for the selected entry. */}
+          <button
+            type="button"
+            className="button button--quiet button--compact palette__close"
+            onClick={close}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            Close
+          </button>
         </div>
         <CommandList className="palette__list">
           <CommandEmpty className="palette__empty">No results.</CommandEmpty>

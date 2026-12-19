@@ -5,8 +5,9 @@ import CommandMenu from "@/components/widgets/CommandMenu";
 import { PERSON, SECTIONS } from "@/content/site.ts";
 
 // Text links, not icons: every destination says what it is. On the home page
-// they jump within the page; elsewhere they lead back to it. Below 56rem they
-// fold into a disclosure that works without JavaScript.
+// they jump within the page; elsewhere they lead back to it. Below 64rem they
+// fold into a disclosure that works without JavaScript; a tap outside the
+// open list closes it, which is the stylesheet's doing (styles/layout.css).
 export default function SiteHeader({ onHome }: { onHome: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const hrefFor = (id: string) => (onHome ? `#${id}` : `/#${id}`);

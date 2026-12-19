@@ -81,6 +81,10 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 - All component CSS is `@import`ed by `src/styles/index.css`, so every prerendered page links one stylesheet; the
   command palette's CSS is the only per-chunk stylesheet.
 - No CSS framework, animation library or UI kit. Motion is limited to hover and focus transitions and the caret.
+  Declare a transition on the `:hover` state, never on the element at rest: at rest it also runs when the stylesheet
+  arrives late, for anything inside a size container in Chromium ([design](docs/design.md), Motion).
+- Section content lays itself out with container queries on its column (`.section__body`), not media queries: the
+  column is 20rem narrower than the page once the section head sits beside it.
 - Keep the personal touches: the hand-drawn crewmate favicon and the `hi, Waleed here.` greeting as the page's first
   line.
 

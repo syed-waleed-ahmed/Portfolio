@@ -92,7 +92,10 @@ test.describe("every page", () => {
 });
 
 test.describe("layout", () => {
-  for (const width of [320, 390, 768, 1024, 1440, 1920, 2560]) {
+  // 900 and 1152 sit just above a breakpoint: the header's links appear at
+  // 1024 and the section heads move beside their content at 1152, and each
+  // once ran out of room a little above where it switched.
+  for (const width of [320, 390, 768, 900, 1024, 1152, 1440, 1920, 2560]) {
     test(`nothing scrolls sideways at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       for (const path of ["/", "/work/remindrai/", "/work/self-correcting-rag/"]) {
@@ -152,6 +155,72 @@ test.describe("layout", () => {
     }
   });
 
+  test("the header's contents fit inside it at every width", async ({ page }) => {
+    for (const width of [320, 390, 768, 900, 1023, 1024, 1100, 1152, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const spill = await page.locator(".site-header__inner").evaluate((bar) => bar.scrollWidth - bar.clientWidth);
+      expect(spill, `at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("a section's heading stays in view beside its content on a desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const head = page.locator("#work .section__head");
+    const top = () => head.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await page.evaluate(() => window.scrollTo({ top: document.getElementById("work")!.offsetTop + 400, behavior: "instant" }));
+    const pinned = await top();
+    await page.evaluate(() => window.scrollBy({ top: 600, behavior: "instant" }));
+    expect(await top()).toBe(pinned);
+    await expect(head).toBeInViewport();
+  });
+
+  test("text lines stay near 75 characters", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/work/remindrai/");
+    // The longest rendered line of each paragraph, counted glyph by glyph.
+    const longest = await page.locator(".case__section > p").evaluateAll((paragraphs) =>
+      Math.max(
+        ...paragraphs.map((paragraph) => {
+          const lines = new Map<number, number>();
+          const range = document.createRange();
+          const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (let i = 0; i < node.textContent!.length; i += 1) {
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              const rect = range.getClientRects()[0];
+              if (rect) lines.set(Math.round(rect.top), (lines.get(Math.round(rect.top)) ?? 0) + 1);
+            }
+          }
+          return Math.max(0, ...lines.values());
+        })
+      )
+    );
+    expect(longest).toBeGreaterThan(55);
+    expect(longest).toBeLessThanOrEqual(80);
+  });
+
+  test("a project's name leads to its case study, and its other links still lead to theirs", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const row = page.locator(".project").first();
+    await row.scrollIntoViewIfNeeded();
+    // What a click at each point would reach.
+    const linkAt = (selector: string) =>
+      row.locator(selector).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest("a")?.getAttribute("href") ?? null;
+      });
+    const second = projects[1]!;
+    expect(await linkAt(".project__title")).toBe(`/work/${second.slug}/`);
+    expect(await linkAt(".link-row li:nth-child(2) a")).toBe(second.source.kind === "public" ? second.source.repository : null);
+    expect(await linkAt(".project__body")).toBeNull();
+    // One link to the case study in the row, not one on the name and another below it.
+    await expect(row.locator(`a[href="/work/${second.slug}/"]`)).toHaveCount(1);
+  });
+
   test("the resume is linked from the header only", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
@@ -169,6 +238,9 @@ test.describe("layout", () => {
     await expect(page.locator(".site-menu").getByRole("link", { name: /Resume/ })).toBeVisible();
     // Every project and every case study are in the HTML before any script.
     await expect(page.locator(".project")).toHaveCount(projects.length - 1);
+    // A tap anywhere else closes the menu, still without a script.
+    await page.mouse.click(40, 700);
+    await expect(page.locator(".site-menu")).not.toHaveAttribute("open");
     await context.close();
   });
 });
@@ -188,6 +260,65 @@ test.describe("case studies", () => {
       expect(JSON.parse(ld!)["@type"]).toBe("TechArticle");
     });
   }
+
+  test("on a phone the contents fold above the article, and choosing a section goes there", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/work/remindrai/");
+    await hydrated(page);
+    await expect(page.locator(".case__toc")).toBeHidden();
+    const contents = page.locator(".case__jump details");
+    await contents.locator("summary").click();
+    const last = contents.getByRole("link").last();
+    await expect(contents.getByRole("link")).toHaveCount(await page.locator(".case__section").count());
+    const target = (await last.getAttribute("href"))!;
+    await last.click();
+    await expect(contents).not.toHaveAttribute("open");
+    await expect(page.locator(target)).toBeInViewport();
+    await expect(page.locator(target)).toBeFocused();
+    expect(new URL(page.url()).hash).toBe("");
+  });
+
+  test("previous and next lead round every case study", async ({ page }) => {
+    const paths = projects.map((project) => `/work/${project.slug}/`);
+    await page.goto(paths[0]!);
+    for (let index = 0; index < paths.length; index += 1) {
+      const links = page.getByRole("navigation", { name: "Other case studies" }).getByRole("link");
+      const next = paths[(index + 1) % paths.length]!;
+      await expect(links).toHaveCount(2);
+      await expect(links.first()).toHaveAttribute("href", paths[(index + paths.length - 1) % paths.length]!);
+      await expect(links.last()).toHaveAttribute("href", next);
+      await links.last().click();
+      await expect(page).toHaveURL(new RegExp(`${next}$`));
+    }
+  });
+
+  test("on a phone a wide table's caption stays in its frame, and a diagram's labels stay legible", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/work/fastapi-niche-assistant/");
+    const frame = page.locator(".table-scroll").first();
+    const overhang = () =>
+      frame.evaluate((element) => {
+        const caption = element.querySelector("caption")!.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return Math.max(box.left - caption.left, caption.right - box.right);
+      });
+    expect(await frame.evaluate((element) => element.scrollWidth - element.clientWidth), "the table is wider than a phone").toBeGreaterThan(100);
+    expect(await overhang()).toBeLessThanOrEqual(1);
+    await frame.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: "instant" }));
+    expect(await overhang()).toBeLessThanOrEqual(1);
+
+    // The widest drawing on the site, so the one scaled down the most.
+    await page.goto("/work/remindrai/");
+    const smallest = await page.locator("svg.diagram").evaluateAll((diagrams) =>
+      Math.min(
+        ...(diagrams as SVGSVGElement[]).flatMap((svg) => {
+          const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+          return [...svg.querySelectorAll("text")].map((text) => parseFloat(getComputedStyle(text).fontSize) * scale);
+        })
+      )
+    );
+    expect(smallest).toBeGreaterThanOrEqual(9.5);
+  });
 
   for (const project of projects) {
     test(`${project.title} on a phone: what scrolls sideways is a named tab stop, and axe passes`, async ({ page }) => {
@@ -262,6 +393,30 @@ test.describe("command palette", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
   });
+
+  test("under a finger the key hints give way to a Close button, which closes it", async ({ browser, browserName }) => {
+    // Firefox has no mobile emulation; touch alone gives it a coarse pointer.
+    const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: browserName !== "firefox" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await hydrated(page);
+    await page.getByRole("button", { name: "Search" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Command menu" });
+    await expect(dialog.getByText("Esc to close")).toBeHidden();
+    const close = dialog.getByRole("button", { name: "Close" });
+    expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    await close.tap();
+    await expect(dialog).toBeHidden();
+    await context.close();
+  });
+
+  test("with a mouse the palette shows its key hints and no Close button", async ({ page }) => {
+    await page.goto("/");
+    const dialog = await open(page);
+    await expect(dialog.getByText("Esc to close")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeHidden();
+  });
 });
 
 test.describe("contact form", () => {
@@ -330,6 +485,35 @@ test.describe("contact form", () => {
 });
 
 test.describe("preferences", () => {
+  // Inside a size container, Chromium takes a stylesheet that arrives after
+  // the page for a change of style: a transition declared on a link at rest
+  // then ran from the browser's own blue, and a button's from its grey.
+  test("a stylesheet that arrives late does not fade colours in", async ({ page }) => {
+    await page.route(/\/assets\/index-[^/]+\.css$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { seen });
+      const frame = () => {
+        const link = document.querySelector(".project .link-row a");
+        const button = document.querySelector('button[type="submit"]');
+        // Only once the stylesheet is in: an earlier reading would itself be
+        // a style to animate from.
+        if (document.styleSheets.length && link && button) seen.add(`${getComputedStyle(link).color} ${getComputedStyle(button).backgroundColor}`);
+        if (performance.now() < 3000) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    await page.goto("/");
+    const seen = () => page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+    await expect.poll(async () => (await seen()).length).toBeGreaterThan(0);
+    // Longer than the transition this guards against.
+    await page.waitForFunction(() => performance.now() > 1500);
+    expect(await seen()).toHaveLength(1);
+  });
+
   test("reduced motion stops the caret", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");

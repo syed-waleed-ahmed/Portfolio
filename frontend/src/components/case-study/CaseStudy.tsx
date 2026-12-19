@@ -22,12 +22,29 @@ interface Props {
 }
 
 // The layout every case study shares: a header with the facts a reviewer
-// checks first, a contents list that stays in view on a desktop, then the
-// sections. The order of sections is the case study's own, but each has a
-// problem, the architecture, decisions, evaluation and limitations.
+// checks first, a contents list, then the sections. The order of sections is
+// the case study's own, but each has a problem, the architecture, decisions,
+// evaluation and limitations.
+//
+// The contents list is rendered twice and shown once: beside the article and
+// in view on a desktop, and folded into a disclosure above it on a narrower
+// screen, where a page this long otherwise has no way to its later sections.
 export default function CaseStudy({ project, glance, role, sections }: Props) {
+  // The studies form a ring, so every page ends with one link each way and a
+  // reader can go through all of them without returning to the home page.
   const index = projects.findIndex((p) => p.slug === project.slug);
+  const previous = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
+
+  const contents = (
+    <ol>
+      {[{ id: "at-a-glance", title: "At a glance" }, ...sections].map((section) => (
+        <li key={section.id}>
+          <a href={`#${section.id}`}>{section.title}</a>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
     <article className="case" aria-labelledby="case-title">
@@ -90,16 +107,20 @@ export default function CaseStudy({ project, glance, role, sections }: Props) {
       <div className="container case__layout">
         <nav className="case__toc" aria-label="On this page">
           <p className="meta">On this page</p>
-          <ol>
-            <li>
-              <a href="#at-a-glance">At a glance</a>
-            </li>
-            {sections.map((section) => (
-              <li key={section.id}>
-                <a href={`#${section.id}`}>{section.title}</a>
-              </li>
-            ))}
-          </ol>
+          {contents}
+        </nav>
+
+        {/* Opens and closes without the script; with it, choosing a section
+            folds the list away again. */}
+        <nav className="case__jump" aria-label="On this page">
+          <details
+            onClick={(event) => {
+              if (event.target instanceof HTMLAnchorElement) event.currentTarget.removeAttribute("open");
+            }}
+          >
+            <summary>On this page</summary>
+            {contents}
+          </details>
         </nav>
 
         <div className="case__body">
@@ -122,14 +143,25 @@ export default function CaseStudy({ project, glance, role, sections }: Props) {
             </section>
           ))}
 
-          {next && next.slug !== project.slug && (
-            <p className="case__next">
-              <span className="meta">Next case study</span>
-              <a href={caseStudyPath(next.slug)}>
-                {next.title}: {next.subtitle}
-                <LuArrowRight className="icon" aria-hidden="true" />
-              </a>
-            </p>
+          {previous && next && next.slug !== project.slug && (
+            <nav className="case__next" aria-label="Other case studies">
+              <p>
+                <span className="meta">
+                  <LuArrowLeft className="icon" aria-hidden="true" /> Previous case study
+                </span>
+                <a href={caseStudyPath(previous.slug)} rel="prev">
+                  {previous.title}: {previous.subtitle}
+                </a>
+              </p>
+              <p>
+                <span className="meta">
+                  Next case study <LuArrowRight className="icon" aria-hidden="true" />
+                </span>
+                <a href={caseStudyPath(next.slug)} rel="next">
+                  {next.title}: {next.subtitle}
+                </a>
+              </p>
+            </nav>
           )}
         </div>
       </div>

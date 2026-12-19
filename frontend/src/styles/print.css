@@ -21,6 +21,7 @@
     .skip-link,
     .contact-form,
     .case__toc,
+    .case__jump,
     .hero__caret {
       display: none;
     }

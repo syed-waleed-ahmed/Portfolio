@@ -43,47 +43,72 @@ the rendered pages with axe's enhanced-contrast rule.
 
 One self-hosted variable font, Hanken Grotesk (latin subset, 35 KB, preloaded,
 with a metric-matched fallback so the swap moves nothing), and the system's
-monospace for metadata, figures and code. No text is smaller than 14px; the
+monospace for metadata, figures and code: labels, dates, names and steps. A
+note that is a sentence is set in the text face. No text is smaller than 14px; the
 browser suite checks it. Display sizes are fluid with `clamp()`, and above
 1920px the root font scales with the viewport so a large monitor keeps the
 proportions.
 
 ## Layout
 
-- The container stops at 80rem. On a desktop each home section puts its
+- The container stops at 80rem. From 72rem each home section puts its
   number, title and summary in a sticky left column and the content beside
-  it, so the page uses the width without stretching lines; text keeps a
-  68-character measure.
+  it, so the page uses the width without stretching lines. Running text keeps
+  a measure of `58ch`, which this face fills with about 75 characters.
+- What sits in a section's content column (project and role rows, the About
+  and Contact splits, the skills and notes grids) lays itself out by that
+  column's width with container queries, not by the screen's. The column is
+  20rem narrower than the page when the section head is beside it, so one
+  screen width can mean two very different amounts of room.
 - Projects are rows rather than cards: name, period and links on the left;
   summary, pipeline strip and result on the right. The thesis project is a
-  panel above them.
-- Case studies put a sticky contents list beside the article. Text keeps the
-  measure; diagrams and tables take the full column and scroll sideways on a
-  phone rather than shrinking their text, with a shadow at the edge that has
-  more to show.
-- The header is sticky with text links. Below 56rem the links fold into a
-  `<details>` menu that works without JavaScript. A link to a section scrolls
-  there and leaves the address as it was, so it never ends in `#contact`.
+  panel above them. A project's name is a click target for its case study:
+  the "Case study" link stretches over it, so there is still one link per
+  project for a keyboard or a screen reader.
+- Case studies put a sticky contents list beside the article from 64rem, and
+  the same list in a `<details>` above the article below that. Text keeps the
+  measure; diagrams and tables take the full column and scroll sideways
+  rather than shrinking their text, with a shadow at the edge that has more
+  to show. A diagram is never drawn narrower than 50rem, which keeps its
+  smallest labels near 10px and still fits a 1280px laptop whole; a table's
+  caption wraps to the frame and stays in it while the columns scroll.
+- Each case study ends with links to the previous and the next one, side by
+  side from 48rem. The studies form a ring, so a reader can go through all of
+  them without returning to the home page.
+- The header is sticky and opaque, with text links. Below 64rem, the
+  narrowest bar that holds them on one line, the links fold into a
+  `<details>` menu that works without JavaScript; a tap outside the open list
+  closes it. A link to a section scrolls there and leaves the address as it
+  was, so it never ends in `#contact`.
+- Where the browser supports CSS scroll target groups (`:target-current`,
+  Chromium 140 and later when this was written), the header marks the section
+  being read and a case study's contents list marks the current heading, with
+  no script. Other browsers show the lists unmarked.
 
 ## Components worth knowing
 
 - **Pipeline strip** (`components/ui/Pipeline.tsx`): a project's core flow as
-  an ordered list drawn as connected steps. It is a real list, so a screen
-  reader hears the steps and their count.
+  an ordered list drawn as connected steps, in a row that wraps on a wide
+  screen and down the page on a phone. It is a real list, so a screen reader
+  hears the steps and their count.
 - **Diagram** (`components/case-study/Diagram.tsx`): an architecture diagram
   from a small spec of boxes and edges, drawn as SVG with the theme's colours,
   with a title and a full text description. Each case study's diagrams are
   derived from that project's code and documentation.
 - **Command palette** (`components/widgets/`): Ctrl or Cmd K, a native modal
   dialog with cmdk for keyboard selection. It is a lazy chunk with its own
-  stylesheet, the only one.
+  stylesheet, the only one. Where the pointer is a finger, the row of key
+  hints gives way to a Close button beside the search field, where an
+  on-screen keyboard does not cover it.
 
 ## Accessibility
 
 Landmarks and one `h1` per page; a skip link; one visible focus style;
 sections and case study headings take focus after a jump; the form announces
 results in a live region, focuses the first invalid field and keeps what was
-typed on failure; controls are at least 44px tall on touch screens; reduced motion
+typed on failure; controls, and the links that stand alone in the header,
+the footer and the link rows, are at least 44px tall, and on a touch screen
+48px tall with icon-only buttons as wide; reduced motion
 stops the caret and smooth scrolling; forced-colours mode keeps the palette's
 selection visible; a table or diagram that scrolls sideways is a named
 region the keyboard can reach. axe (WCAG 2.2 A and AA, and best practice) runs
@@ -94,6 +119,13 @@ Chromium, Firefox and WebKit in CI.
 
 Only colour and border transitions on hover and focus, and the caret. Nothing
 moves on scroll.
+
+A transition is declared on the `:hover` state, not on the element at rest:
+a colour eases in under the pointer and returns at once. Declared at rest it
+also runs when the stylesheet arrives after the page, because Chromium treats
+that as a change of style for anything inside a size container, and every
+link there faded in from the browser's blue. The browser suite holds the
+stylesheet back to check for it.
 
 ## Print
 
