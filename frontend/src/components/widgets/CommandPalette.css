@@ -37,7 +37,10 @@
     border: 0;
     background: transparent;
     color: var(--color-ink-strong);
+    /* Narrower than a text field's default, so the row holds on a phone. */
+    min-width: 0;
     font-size: var(--text-md);
+    caret-color: var(--color-accent);
 
     &:focus {
       outline: none;
@@ -95,6 +98,23 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--color-ink-muted);
+  }
+
+  /* The hints name keys, and a touch screen has none: under a finger they
+     give way to a Close button beside the field, where an on-screen keyboard
+     cannot cover it. */
+  .palette__close {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .palette__hint {
+      display: none;
+    }
+
+    .palette__close {
+      display: inline-flex;
+    }
   }
 
   /* A contrast theme repaints with system colours; the selected row keeps an

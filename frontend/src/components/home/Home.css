@@ -34,8 +34,9 @@
       border-block-start: 0;
     }
 
-    @media (min-width: 56rem) {
-      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    /* The same split as a project row, so the two sections share a column. */
+    @container (min-width: 48rem) {
+      grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
     }
   }
 
@@ -58,6 +59,16 @@
     display: grid;
     gap: var(--space-4);
     max-width: var(--measure);
+
+    /* The link to the role's case study, sized like a link row's. */
+    & > p > a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--tap-target);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+    }
   }
 
   .role__bullets {
@@ -75,7 +86,7 @@
     display: grid;
     gap: var(--space-10);
 
-    @media (min-width: 72rem) {
+    @container (min-width: 48rem) {
       grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
       gap: var(--space-16);
     }
@@ -122,7 +133,7 @@
     display: grid;
     gap: var(--space-6) var(--space-10);
 
-    @media (min-width: 56rem) {
+    @container (min-width: 44rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -142,6 +153,14 @@
       gap: var(--space-2);
       align-content: start;
     }
+  }
+
+  /* The monospace is for labels, dates and names. A note that is a sentence
+     reads in the text face. */
+  .skills__group .meta,
+  .contact-form > .meta {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
   }
 
   .skills__group--familiar .tags li {
@@ -177,7 +196,7 @@
     display: grid;
     gap: var(--space-10);
 
-    @media (min-width: 72rem) {
+    @container (min-width: 48rem) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
       gap: var(--space-16);
     }
@@ -253,6 +272,8 @@
     background-color: var(--color-bg);
     color: var(--color-ink-strong);
     line-height: var(--leading-snug);
+    /* The greeting's caret, where the visitor types. */
+    caret-color: var(--color-accent);
 
     &:hover {
       border-color: var(--color-ink-muted);

@@ -15,6 +15,7 @@
     gap: var(--space-1);
     font-size: var(--text-xl);
     line-height: var(--leading-tight);
+    anchor-name: --feature-title;
   }
 
   .feature__subtitle {
@@ -29,14 +30,14 @@
     font-size: var(--text-md);
   }
 
-  /* Labelled notes in two columns from a tablet up. */
+  /* Labelled notes, in two columns where the section's column has room. */
   .notes {
     display: grid;
     gap: var(--space-5) var(--space-8);
     padding-block-start: var(--space-5);
     border-block-start: 1px solid var(--color-rule);
 
-    @media (min-width: 48rem) {
+    @container (min-width: 44rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -62,7 +63,8 @@
 
   /* ===== The other five =====
      Rows, not cards: title, period and links on the left, what it is, how it
-     flows and what was measured on the right. */
+     flows and what was measured on the right, where the section's column is
+     wide enough for both; one under the other where it is not. */
   .projects {
     list-style: none;
     margin-block-start: var(--space-10);
@@ -78,15 +80,44 @@
       padding-block-end: 0;
     }
 
-    @media (min-width: 56rem) {
-      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    @container (min-width: 48rem) {
+      grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
     }
   }
 
+  /* Its own height, so the link stretched over it below ends where the
+     links do and not at the foot of the row. */
   .project__head {
+    position: relative;
     display: grid;
     gap: var(--space-2);
-    align-content: start;
+    align-self: start;
+  }
+
+  /* A project's name is the natural thing to click. The link to its case
+     study, the first in the row of links, stretches over the name: one link
+     for a keyboard or a screen reader, a larger target for a pointer. In a
+     row it covers the head; on the thesis panel it is anchored to the title,
+     where the browser can do that. The other links stay above it. */
+  .project__head .link-row li:first-child a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .feature .link-row li:first-child a::after {
+    content: "";
+    position: absolute;
+    position-anchor: --feature-title;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  }
+
+  .project__head .link-row li + li a {
+    position: relative;
+  }
+
+  :is(.project__head, .feature):has(.link-row li:first-child a:hover) h3 {
+    color: var(--color-accent);
   }
 
   .project__title {

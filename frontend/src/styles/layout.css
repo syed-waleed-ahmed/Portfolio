@@ -23,10 +23,11 @@
 
   .section__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
 
-    @media (min-width: 64rem) {
-      grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+    @media (min-width: 72rem) {
+      grid-template-columns: 17rem minmax(0, 1fr);
       column-gap: clamp(var(--space-10), 5vw, var(--space-20));
     }
   }
@@ -36,9 +37,12 @@
     gap: var(--space-3);
     align-content: start;
 
-    @media (min-width: 64rem) {
+    /* align-self keeps the head its own height: stretched to the row, as a
+       grid item is by default, it would have no room to stick in. */
+    @media (min-width: 72rem) {
       position: sticky;
       top: calc(var(--header-height) + var(--space-8));
+      align-self: start;
     }
 
     /* The number is decoration: empty alternative text, so a screen reader
@@ -63,13 +67,19 @@
     color: var(--color-ink-soft);
   }
 
-  /* ===== Header ===== */
+  /* What is inside lays itself out by the width of this column, not the
+     screen's: beside the sticky head it is 20rem narrower than the page. */
+  .section__body {
+    container-type: inline-size;
+  }
+
+  /* ===== Header =====
+     Opaque: text scrolling under a translucent bar showed through as a smear. */
   .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background-color: color-mix(in srgb, var(--color-bg) 92%, transparent);
-    backdrop-filter: blur(10px);
+    background-color: var(--color-bg);
     border-block-end: 1px solid var(--color-rule);
   }
 
@@ -82,6 +92,8 @@
 
   .site-header__home {
     margin-inline-end: auto;
+    /* The line is the tap target's height. */
+    line-height: var(--tap-target);
     font-weight: var(--weight-semibold);
     color: var(--color-ink-strong);
     text-decoration: none;
@@ -105,10 +117,15 @@
     }
   }
 
+  /* Shown from 64rem, the narrowest bar that holds the name, the role, four
+     links and both buttons on one line. A scroll target group: where the
+     browser supports it, the link to the section being read matches
+     :target-current, with no script. */
   .site-nav {
     display: none;
+    scroll-target-group: auto;
 
-    @media (min-width: 56rem) {
+    @media (min-width: 64rem) {
       display: flex;
       gap: var(--space-1);
     }
@@ -132,8 +149,10 @@
       background-color: var(--color-sunk);
     }
 
-    &[aria-current] {
+    /* Marked by a line as well as the colour. */
+    &:target-current {
       color: var(--color-accent);
+      box-shadow: inset 0 -2px 0 var(--color-accent);
     }
   }
 
@@ -143,13 +162,12 @@
     gap: var(--space-2);
   }
 
-
-  /* Below 56rem the links fold into a disclosure, which opens and closes
+  /* Below 64rem the links fold into a disclosure, which opens and closes
      without JavaScript. */
   .site-menu {
     position: relative;
 
-    @media (min-width: 56rem) {
+    @media (min-width: 64rem) {
       display: none;
     }
 
@@ -159,6 +177,14 @@
       &::-webkit-details-marker {
         display: none;
       }
+    }
+
+    /* While it is open the button also covers the screen behind the list,
+       so a tap anywhere else closes it. */
+    &[open] > summary::before {
+      content: "";
+      position: fixed;
+      inset: 0;
     }
 
     & ul {
@@ -198,8 +224,14 @@
   .site-footer__links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
+    gap: 0 var(--space-6);
     list-style: none;
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap-target);
+    }
   }
 }
 
@@ -223,11 +255,12 @@
     }
   }
 
-  /* The shortcut hint, only where there is a keyboard to press it. */
+  /* The shortcut hint, only where there is a keyboard to press it and the
+     bar has room for it on one line. */
   .command-trigger__keys {
     display: none;
 
-    @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+    @media (min-width: 72rem) and (hover: hover) and (pointer: fine) {
       display: inline-flex;
     }
   }

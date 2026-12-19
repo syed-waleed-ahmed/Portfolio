@@ -4,6 +4,39 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+A usability pass over the rendered pages: section headings stay in view as designed, the layout holds between tablet and laptop widths, and a case study has a contents list on a phone, readable diagrams on a small screen and a link to the study before it.
+
+### Added
+
+- Each case study ends with links to the previous and the next one, side by side on a wide screen. It had a link to the next only.
+- On a touch screen the search dialog has a Close button beside its field. The only visible instruction was "Esc to close", on devices with no Escape key; a tap outside the dialog still closes it too.
+- On a phone or tablet a case study opens with its contents in a fold-out list above the article. Below 1024px the list beside the article was hidden and nothing replaced it, on pages ten or more screens long on a phone.
+- A project's name is a click target for its case study: the "Case study" link stretches over it, so each project still has one link for a keyboard or a screen reader.
+- In browsers with CSS scroll target groups (Chromium 140 and later), the header marks the section being read and a case study's contents list marks the current heading, with no script. Other browsers show both unmarked, as before.
+- A tap outside the open phone menu closes it, without a script.
+
+### Changed
+
+- Running text keeps a measure of 70 to 80 characters. `--measure` was `68ch`, which this typeface fills with 82 to 91 characters on a case study.
+- Project and role rows, the About and Contact splits and the skills grid lay themselves out by the width of their section's column, with container queries, not by the screen's. Section headings move beside their content from 1152px, not 1024px, and the header's links appear from 1024px, not 896px.
+- On a phone a pipeline strip runs down the page, one step per line, where it wrapped into a staircase of one and two steps.
+- Notes that are sentences (under each skill group, and above the contact form) are set in the text face, not the monospace, which is kept for labels, dates, names and steps.
+- A case study's callout is marked by the same accent rule in the margin as a project's result on the home page, where it was a white box with one coloured edge.
+- The header is opaque. Text scrolling under the translucent, blurred bar showed through as a smear.
+- Buttons darken their outline while pressed, form fields and the palette's search show the accent colour's caret, and wrapped link rows sit closer together.
+- A link's or a button's hover colour eases in and returns at once when the pointer leaves; it faded both ways. The transition is now declared on the hover state, because one declared at rest runs in Chromium when the stylesheet arrives after the page and the element is inside a size container, which the new container queries would have turned into links fading in from the browser's blue on a slow connection.
+- A diagram is never drawn narrower than 800px (50rem), so its smallest labels stay near 10px. At 1024px and below it was scaled to the column or to 608px, which put those labels at 7 to 9px; it now scrolls sideways in its frame there, as it already did on a phone.
+- On a touch screen the search dialog no longer shows its row of keyboard hints, which took two lines of a small phone.
+
+### Fixed
+
+- Section headings on the home page stay in view beside their content on a desktop, as `docs/design.md` has always described. Each was stretched to its row's height, so it had no room to stick and scrolled away with the first screen.
+- Between 1024px and about 1200px a project's summary, pipeline and result shared a column 287px wide beside two others, about 30 characters to a line.
+- Between 896px and about 975px the header's contents were wider than the header: Search sat in the page's margin, and at 900px the page scrolled sideways.
+- The shortcut hint in the Search button no longer wraps onto two lines at 1024px.
+- On a phone the caption of a table wider than the screen wraps to the frame and stays in view. It was as wide as the table, so its first line ran off the edge and had to be scrolled to.
+- Tap targets under 44px on a phone: the name in the header (28px tall), the Search and menu buttons (41px wide), the footer's links (20px tall) and the case study link under a role (22px tall).
+
 ## [4.1.6] - 2026-12-17
 
 About gains an Open source paragraph and the AWS courses, and no longer says that AI-assisted commits carry a co-author line.

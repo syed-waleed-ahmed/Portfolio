@@ -131,12 +131,26 @@
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-    transition: color var(--duration) var(--ease);
 
+    /* The transition belongs to the hover, not to the link at rest: a
+       colour eases in under the pointer and returns at once. Declared on the
+       link, it also ran when the stylesheet arrived after the page: inside a
+       size container Chromium then faded every link in from its own blue. */
     &:hover {
       color: var(--color-accent-hover);
       text-decoration-thickness: 2px;
+      transition: color var(--duration) var(--ease);
     }
+  }
+
+  /* A second tap on a control is a second tap, never a zoom. */
+  a,
+  button,
+  summary,
+  label,
+  input,
+  textarea {
+    touch-action: manipulation;
   }
 
   strong,
