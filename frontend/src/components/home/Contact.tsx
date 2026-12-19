@@ -145,7 +145,13 @@ export default function Contact() {
         {/* method and action make it work before the script loads: the API
             answers a plain form post as well, with a page of its own. */}
         <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit}>
-          <p className="meta">All fields are required.</p>
+          {/* What happens to a message, said where it is written. Keep it in
+              step with the Worker: docs/architecture.md, Visitor data. */}
+          <p className="meta">
+            All fields are required. Your message goes to my inbox through Resend, an email delivery service, and this site
+            keeps no copy. To prevent abuse, it notes when your network sends a message and forgets that after 15 minutes.
+            Email me to have a message deleted.
+          </p>
 
           {/* A trap for bots that fill every input: off screen, out of the
               tab order and hidden from assistive technology. */}

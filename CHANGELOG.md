@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- Above the contact form, a note says what happens to a message: it reaches my inbox through Resend, the site keeps no copy, and the time a network last sent one is kept for 15 minutes to prevent abuse. It replaces the link to the privacy page that 4.3.0 removed.
+
 ### Security
 
 - Cloudflare refuses an address that sends more than 20 requests in 10 seconds to the contact API, before the Worker runs. The form's own limits are unchanged.
