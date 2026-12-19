@@ -20,6 +20,11 @@ const HOME = `${SITE.url}/`;
 const PERSON_ID = `${SITE.url}/#person`;
 const WEBSITE_ID = `${SITE.url}/#website`;
 const OG_IMAGE = `${SITE.url}/images/og-card.png`;
+// Cloudflare Web Analytics counts page views with no cookie, no stored state
+// and no fingerprint. The token is public: it names the www site in the
+// Cloudflare account. The CSP allows the beacon's host and the one it reports
+// to, and nothing else beyond this origin.
+const ANALYTICS_BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7cc3cc615a7a4deb92c4ea97668101db"}'></script>`;
 // Google's profile-page markup requires a full date-time; every date uses
 // the same form.
 const dateTime = (day: string) => `${day}T00:00:00+01:00`;
@@ -169,5 +174,6 @@ export function renderHead(route: Route): string {
   }
   const nodes = structuredData(route);
   if (nodes.length) tags.push(jsonLd(nodes));
+  tags.push(ANALYTICS_BEACON);
   return tags.join("\n    ");
 }

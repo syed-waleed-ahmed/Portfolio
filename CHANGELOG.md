@@ -14,8 +14,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Added
 
-- A Privacy link above the contact form opens a short note on what happens to a message: it reaches my inbox through Resend, the site keeps no copy, the time a network last sent one is kept for 15 minutes to prevent abuse, there are no cookies, analytics or tracking, and an email asks for a message to be deleted. The note opens without JavaScript, and Escape, a click outside it or its Got it button closes it. It replaces the link to the privacy page that 4.3.0 removed.
+- A Privacy link above the contact form opens a short note on what happens to a message: it reaches my inbox through Resend, the site keeps no copy, the time a network last sent one is kept for 15 minutes to prevent abuse, there are no cookies and no tracking, page views are counted without identifying anyone, and an email asks for a message to be deleted. The note opens without JavaScript, and Escape, a click outside it or its Got it button closes it. It replaces the link to the privacy page that 4.3.0 removed.
 - Under the message box, a count of the characters typed against the limit of 5,000, which the form already enforced without showing it.
+- Cloudflare Web Analytics counts page views, with no cookie and nothing that identifies a visitor. Its beacon is the one script from another host, and the Content Security Policy allows that host and the endpoint it reports to, nothing more.
+- `robots.txt` states that the pages may be used for search and for answers in AI tools.
 
 ### Fixed
 
@@ -30,6 +32,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 - Cloudflare refuses an address that sends more than 20 requests in 10 seconds to the contact API, before the Worker runs. The form's own limits are unchanged.
 - A CAA record limits who may issue a certificate for the domain to the authorities Cloudflare uses.
 - The redirect from the bare domain to `www` carries the HSTS header: the zone sets it now, with the value the pages already sent.
+- Browsers no longer send network error reports to Cloudflare, and Cloudflare no longer has leave to rewrite the email address in a page.
 - `main` takes changes only through a pull request whose tests and secret scan have passed.
 
 ## [4.4.0] - 2026-12-19

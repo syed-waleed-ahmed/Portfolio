@@ -2,13 +2,15 @@
 
 The site is a set of prerendered pages served as static files by Cloudflare,
 plus one small Worker that receives the contact form. There is no database,
-no login and no analytics.
+no login and no cookie.
 
 ```text
 Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
    │
-   └── POST /api/contact ──> Worker (frontend/worker) ──> Resend ──> inbox
-                               └── ContactLimiter (Durable Object, one per client)
+   ├── POST /api/contact ──> Worker (frontend/worker) ──> Resend ──> inbox
+   │                           └── ContactLimiter (Durable Object, one per client)
+   │
+   └── page view ──> Cloudflare Web Analytics (no cookie, no identifier)
 ```
 
 ## Repository layout
@@ -103,8 +105,11 @@ words of the name.
 
 Headings keep their parts apart as text: where a title and its subtitle are
 spans in a grid, a space between them is not drawn but stops the heading
-reading as one run-on word. `robots.txt` allows everything and names the
-sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
+reading as one run-on word. `robots.txt` allows everything, states with a
+`Content-Signal` line that the pages may be used for search and for answers
+in AI tools, and names the sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
+Google Search Console reads that sitemap for the `www` address
+([deployment](deployment.md#search-and-analytics)).
 
 ## Content
 
@@ -168,9 +173,12 @@ not the API's JSON; the form treats it as it treats any 429.
 ## Security and privacy
 
 - **Content Security Policy:** `default-src 'self'` with no inline script or
-  style anywhere, `connect-src 'self'`, `frame-ancestors 'none'`. The
-  invariants test fails on an inline script in `index.html`, a `style`
-  attribute in a component, or a widened `script-src`.
+  style anywhere, `frame-ancestors 'none'`. Beyond this origin it allows one
+  script host and one endpoint, both Cloudflare Web Analytics':
+  `static.cloudflareinsights.com` in `script-src` and `cloudflareinsights.com`
+  in `connect-src`. The invariants test fails on an inline script in
+  `index.html`, a `style` attribute in a component, or any other source in
+  `script-src`, `style-src` or `connect-src`.
 - **Other headers** (`public/_headers`): HSTS, `nosniff`,
   `X-Frame-Options: DENY`, a strict referrer policy, `Cross-Origin-Opener-Policy`,
   and a permissions policy that denies camera, microphone and location. The
@@ -178,9 +186,15 @@ not the API's JSON; the form treats it as it treats any 429.
   `default-src 'none'` and the same HSTS value, which the invariants test
   compares. The Cloudflare zone sets that value too, so the redirect from the
   bare domain to `www`, which neither of them writes, carries it as well.
-- **No tracking:** no analytics, no cookies, no third-party requests. The
-  browser suite fails if a page sets a cookie or calls another host.
-- **Visitor data:** only what the form sends. The Worker passes a message to
+- **No tracking:** no cookie, no local storage, no identifier. Cloudflare Web
+  Analytics' beacon (`head.ts`) counts a page view with its address, referrer,
+  browser, country and load timings, and keeps no state in the browser; it is
+  the only request to another host. The script is Cloudflare's and changes
+  without notice, so it carries no integrity hash; Cloudflare already serves
+  every byte of the site. The browser suite answers the beacon with an empty
+  module, so a run counts no view, and fails if a page sets a cookie or calls
+  any other host.
+- **Visitor data:** the page view above, and what the form sends. The Worker passes a message to
   Resend for delivery and stores none of it. The limiter holds the times of a
   client's recent submissions for 15 minutes, and the times of the day's sent
   messages with no address beside them. The Worker's log lines carry event
@@ -214,7 +228,7 @@ not the API's JSON; the form treats it as it treats any 429.
 | A Durable Object for the rate limit | Cloudflare's rate-limiting binding | The binding counts per data centre over 10 or 60 seconds only. |
 | A daily cap on sends, counted in the same Durable Object class | A CAPTCHA or Turnstile | A per-client limit is multiplied by every address a sender holds. A cap needs no third-party script and no challenge for real visitors. The cost: a flood can use the day's allowance, and the form then points to the email address until a slot frees. |
 | Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
-| No analytics | Google Analytics behind a consent banner | It was the heaviest script on the page (179 kB) and the only reason for cookies. Cloudflare's own request statistics remain. |
+| Cloudflare Web Analytics, from a snippet in `head.ts` | Google Analytics behind a consent banner; no analytics at all | Google Analytics was the heaviest script on the page (179 kB), the only reason for cookies, and in the EU needs consent first, so it counts only those who accept. The beacon sets no cookie and needs no banner, and shows the pages read, where visitors came from and real load timings. Cloudflare's automatic setup does not reach pages the Worker's assets serve, hence the snippet. The cost is one script from another host, and less detail than Google's. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |
 | Remove the globe, the contribution graph and the reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. |

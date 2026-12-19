@@ -16,8 +16,8 @@
  * After it runs once per device, the SW is gone forever and the browser
  * treats the site as a normal (cache-friendly) static page.
  *
- * The site has no analytics, so nothing can say when the last such browser
- * has been back. The file stays: it costs one small request, and removing
+ * Nothing records which browsers still run the old worker, so nothing can
+ * say when the last of them has been back. The file stays: it costs one small request, and removing
  * it would leave any remaining old SW running.
  */
 

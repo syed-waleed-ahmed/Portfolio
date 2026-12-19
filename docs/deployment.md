@@ -144,11 +144,14 @@ runs, so the form and the API are only ever used on `www`. Its target and
 `SITE.url` must name the same host: if they disagree, a visitor follows the
 rule to one host while the pages name the other as canonical.
 
-Six more are set there and checked by nothing:
+Nine more are set there and checked by nothing:
 
 | Setting | Where | Effect |
 |---|---|---|
 | Minimum TLS Version 1.2 | SSL/TLS, Edge Certificates | TLS 1.0 and 1.1 handshakes fail |
+| Browser Cache TTL: Respect Existing Headers | Caching, Configuration | `_headers` alone decides how long a browser keeps a file |
+| Email Address Obfuscation off | Security, Settings | Cloudflare never rewrites the address in a page, which would differ from what React renders and add a script |
+| Network Error Logging off | Network | Browsers send no reports to Cloudflare, so the analytics beacon stays the only other host a visit reaches |
 | Certificate Transparency Monitoring | SSL/TLS, Edge Certificates | The account's email hears of every certificate a CA issues for the domain |
 | DNSSEC | DNS, Settings | Cloudflare signs the zone; the DS record is at Spaceship |
 | HSTS: 12 months, subdomains included, no preload | SSL/TLS, Edge Certificates | Every HTTPS answer carries the header, including the redirect from the bare domain and the rule's 429 below, which neither `_headers` nor the Worker writes |
@@ -181,6 +184,25 @@ domain.
 The canonical origin is `SITE.url` in `frontend/src/content/site.ts`; the
 first route and `SITE_URL` in `deploy.yml` must match it, which the
 invariants test checks.
+
+## Search and analytics
+
+Both live in accounts, not in the repository:
+
+| Service | What is set up | Kept by |
+|---|---|---|
+| Google Search Console | A Domain property, `syedwaleedahmed.me`, which covers every host and protocol, and a property for `https://www.syedwaleedahmed.me/`; the sitemap is submitted to both | A `google-site-verification` TXT record at the zone's apex verifies the Domain property, and through it the other. Delete the record and the account loses the site |
+| Cloudflare Web Analytics | The site `www.syedwaleedahmed.me`, installed as a JS snippet | The token in `head.ts`. Delete the site in the dashboard and the beacon still loads but nothing is counted |
+
+The automatic setup, which injects the beacon at Cloudflare's edge, does not
+reach pages served from the Worker's assets: a zone-level site counted no view
+in a month and was removed on 2026-12-19. That is why the snippet is in the
+markup. Views a local run of the built site sends appear under their own
+host; the browser suite sends none.
+
+The zone's own analytics (Analytics, under the zone) count every request by
+path, country and status without any script, and Search Console reports the
+queries that lead to the site.
 
 ## Caching
 

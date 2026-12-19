@@ -1,4 +1,7 @@
+# Content-Signal (contentsignals.org): the pages may be indexed for search and
+# used to answer questions in AI tools. No preference is stated on training.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes
 Allow: /
 
 Sitemap: https://www.syedwaleedahmed.me/sitemap.xml

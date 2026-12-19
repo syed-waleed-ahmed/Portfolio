@@ -9,6 +9,15 @@ import { RETIRED } from "../src/routes.ts";
 
 const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
 
+// The analytics beacon (head.ts) is answered here with an empty module, so a
+// run loads it under the real CSP but never reports a page view.
+const BEACON = "https://static.cloudflareinsights.com/beacon.min.js";
+test.beforeEach(async ({ context }) => {
+  await context.route(BEACON, (route) =>
+    route.fulfill({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: "" })
+  );
+});
+
 // Console errors (a hydration mismatch is reported there), uncaught
 // exceptions and CSP violations, collected from before the first script.
 async function watch(page: Page) {
@@ -35,7 +44,7 @@ const violations = (results: Awaited<ReturnType<AxeBuilder["analyze"]>>) =>
 
 test.describe("every page", () => {
   for (const path of PAGES) {
-    test(`${path} loads with no errors, no third-party requests and no cookies`, async ({ page, context, baseURL }) => {
+    test(`${path} loads with no errors, no cookies and no other host but the analytics beacon`, async ({ page, context, baseURL }) => {
       const problems = await watch(page);
       const foreign: string[] = [];
       // Against the base URL, not page.url(): the first request leaves while
@@ -51,7 +60,7 @@ test.describe("every page", () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual([]);
-      expect(foreign).toEqual([]);
+      expect(foreign).toEqual([BEACON]);
       expect(await context.cookies()).toEqual([]);
       await expect(page.locator("h1")).toHaveCount(1);
     });
