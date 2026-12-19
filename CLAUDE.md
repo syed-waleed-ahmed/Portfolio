@@ -94,7 +94,11 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 - **The sending domain**: Resend's DKIM, `send`, `rsend` and `_dmarc` records in the Cloudflare zone let the form
   send from `contact@syedwaleedahmed.me`; remove one and mail stops ([deployment](docs/deployment.md)).
 - **The Cloudflare zone**: "Always Use HTTPS" and the www-to-apex redirect rule live in the dashboard;
-  `verify-deploy.mjs` checks both after each deploy.
+  `verify-deploy.mjs` checks both after each deploy. HSTS, a CAA record and a rate limit on `/api/` live there too
+  and nothing checks them. Because of the CAA record, a host served from elsewhere needs its provider's
+  certificate authority added first ([deployment](docs/deployment.md)).
+- **The `main` ruleset** (repository settings) takes changes only through a pull request and requires five CI
+  checks by job name. Rename a job in `ci.yml` and no pull request can merge until the ruleset names the new one.
 - **The domain** is registered at Spaceship until 2027-12-22 with auto-renew off; nothing watches the date. DNSSEC
   is on, with the DS record at Spaceship: delete it before moving the nameservers or the registrar, or the domain
   stops resolving.

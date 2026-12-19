@@ -4,6 +4,13 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Security
+
+- Cloudflare refuses an address that sends more than 20 requests in 10 seconds to the contact API, before the Worker runs. The form's own limits are unchanged.
+- A CAA record limits who may issue a certificate for the domain to the authorities Cloudflare uses.
+- The redirect from `www` to the apex carries the HSTS header: the zone sets it now, with the value the pages already sent.
+- `main` takes changes only through a pull request whose tests and secret scan have passed.
+
 ## [4.4.0] - 2026-12-19
 
 Sharp case study screenshots, and the fixes from a security audit of the site, its contact API and its delivery pipeline. The audit found nothing of high or medium severity.
