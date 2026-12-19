@@ -381,10 +381,46 @@ test.describe("contact form", () => {
     await expect(page.locator("form.contact-form")).toHaveAttribute("action", "/api/contact");
   });
 
-  test("says what happens to a message before it is written", async ({ page }) => {
-    const notice = page.locator("form.contact-form > .meta");
-    await expect(notice).toContainText("Resend");
-    await expect(notice).toContainText("keeps no copy");
+  test("the privacy note opens from the form, says what happens to a message, and closes", async ({ page }) => {
+    const note = page.getByRole("dialog", { name: "Your message stays private" });
+    await expect(note).toBeHidden();
+    await page.locator(".contact-form").getByRole("button", { name: "Privacy" }).click();
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Resend");
+    await expect(note).toContainText("keeps no copy");
+    await page.keyboard.press("Escape");
+    await expect(note).toBeHidden();
+    await page.locator(".contact-form").getByRole("button", { name: "Privacy" }).click();
+    await note.getByRole("button", { name: "Got it" }).click();
+    await expect(note).toBeHidden();
+  });
+
+  test("the message counts its characters against the limit, grows with its text and has no resize handle", async ({ page }) => {
+    const message = page.getByLabel("Message");
+    const count = page.locator("#message-count");
+    await expect(count).toHaveText("0 / 5,000 characters");
+    await expect(message).toHaveAttribute("aria-describedby", "message-count");
+    await expect(message).toHaveAttribute("maxlength", "5000");
+    await expect(message).toHaveCSS("resize", "none");
+
+    const before = await message.evaluate((element) => element.getBoundingClientRect().height);
+    const text = Array.from({ length: 12 }, (_, line) => `Line ${line + 1}`).join("\n");
+    await message.fill(text);
+    await expect(count).toHaveText(`${text.length} / 5,000 characters`);
+    // Growing needs field-sizing; a browser without it keeps the height and scrolls.
+    const grows = await page.evaluate(() => CSS.supports("field-sizing", "content"));
+    const after = await message.evaluate((element) => element.getBoundingClientRect().height);
+    expect(grows ? after > before : after === before).toBe(true);
+  });
+
+  test("an error under one field leaves the field beside it its own height", async ({ page }) => {
+    const name = page.getByLabel("Name");
+    const before = await name.evaluate((element) => element.getBoundingClientRect().height);
+    await name.fill("Jane");
+    await page.getByLabel("Email").fill("not-an-email");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+    expect(await name.evaluate((element) => element.getBoundingClientRect().height)).toBe(before);
   });
 
   test("an empty submit marks every field, focuses the first, and sends nothing", async ({ page }) => {

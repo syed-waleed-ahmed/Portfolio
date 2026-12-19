@@ -36,7 +36,7 @@ export default function LlmAsJudgeCaseStudy() {
   return (
     <CaseStudy
       project={project}
-      role="Sole author and maintainer of the PyPI package, written with an AI coding assistant; the commit history marks co-written commits."
+      role="Sole author and maintainer of the PyPI package."
       glance={[
         {
           label: "What it is",

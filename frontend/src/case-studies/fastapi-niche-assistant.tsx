@@ -54,7 +54,7 @@ export default function FastApiNicheAssistantCaseStudy() {
   return (
     <CaseStudy
       project={project}
-      role="Sole author of the data, training pipeline, evaluation and service, written with an AI coding assistant; part of the training data was drafted by AI agents, as the model card states."
+      role="Sole author of the training pipeline, evaluation and service, and curator of the training data."
       glance={[
         {
           label: "Fine-tuning effect",

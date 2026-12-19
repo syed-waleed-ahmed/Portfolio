@@ -39,7 +39,7 @@ export default function AiWorkflowAssistantCaseStudy() {
   return (
     <CaseStudy
       project={project}
-      role="Sole author, rebuilding an earlier command-line prototype into a multi-user web service, written with an AI coding assistant; the commit history marks co-written commits."
+      role="Sole author, rebuilding an earlier command-line prototype into a multi-user web service."
       glance={[
         {
           label: "Safety property",

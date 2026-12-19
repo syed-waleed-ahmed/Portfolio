@@ -126,7 +126,10 @@
     text-wrap: pretty;
   }
 
-  a {
+  /* .link-button opens something on this page rather than going anywhere,
+     so it is a button that reads as a link inside a sentence. */
+  a,
+  .link-button {
     color: var(--color-accent);
     text-decoration-line: underline;
     text-decoration-thickness: 1px;

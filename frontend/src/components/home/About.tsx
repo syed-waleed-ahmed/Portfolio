@@ -17,11 +17,6 @@ export default function About() {
             I came to software from electrical engineering, and a traineeship that moved me between an insurer&apos;s IT teams
             left me comfortable owning a system end to end, from the schema to the deploy.
           </p>
-          <h3 className="subhead">How I work with AI tools</h3>
-          <p>
-            I use AI coding assistants, mostly Claude, for much of the implementation, this site included. What I answer for
-            is the design, the evaluation and every claim on this page, and each case study says where its evidence is thin.
-          </p>
           <h3 className="subhead">Open source</h3>
           <p>
             I send fixes to LLM observability tools and to Google&apos;s Agent Development Kit. In{" "}

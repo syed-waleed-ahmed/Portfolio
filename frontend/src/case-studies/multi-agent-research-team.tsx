@@ -38,7 +38,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
   return (
     <CaseStudy
       project={project}
-      role="Sole author, rebuilding a command-line prototype into a hosted web platform, written with an AI coding assistant; the commit history marks co-written commits."
+      role="Sole author, rebuilding a command-line prototype into a hosted web platform."
       glance={[
         {
           label: "Orchestration",

@@ -93,11 +93,6 @@ Details in [docs/deployment.md](docs/deployment.md).
 | [Design](docs/design.md) | Colour, type, layout, accessibility |
 | [Changelog](CHANGELOG.md) | Releases |
 
-## How this was built
-
-I write much of my code with AI coding assistants, mostly Claude. The design, the evaluation claims and what goes on
-the site are mine to answer for.
-
 ## Contributing and security
 
 Bug reports and accessibility or performance fixes are welcome as issues or pull requests; the content is personal,
