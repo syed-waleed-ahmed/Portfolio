@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository. Read the doc for the a
 
 ## What this is
 
-The portfolio of Syed Waleed Ahmed, AI software engineer, live at https://syedwaleedahmed.me/. The repository is
+The portfolio of Syed Waleed Ahmed, AI software engineer, live at https://www.syedwaleedahmed.me/. The repository is
 public and is read as a work sample, so docs and comments are part of the product.
 
 One npm project in `frontend/`: a React 19 + TypeScript site, prerendered per page at build time, plus a Cloudflare
@@ -93,7 +93,7 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   the repo. Missing, the form answers 503 and `verify-deploy.mjs` fails the deploy.
 - **The sending domain**: Resend's DKIM, `send`, `rsend` and `_dmarc` records in the Cloudflare zone let the form
   send from `contact@syedwaleedahmed.me`; remove one and mail stops ([deployment](docs/deployment.md)).
-- **The Cloudflare zone**: "Always Use HTTPS" and the www-to-apex redirect rule live in the dashboard;
+- **The Cloudflare zone**: "Always Use HTTPS" and the redirect rule from the bare domain to `www` live in the dashboard;
   `verify-deploy.mjs` checks both after each deploy. HSTS, a CAA record and a rate limit on `/api/` live there too
   and nothing checks them. Because of the CAA record, a host served from elsewhere needs its provider's
   certificate authority added first ([deployment](docs/deployment.md)).

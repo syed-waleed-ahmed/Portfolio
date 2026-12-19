@@ -2,7 +2,7 @@
 // public/_headers asks for, with every page answering and the Worker's API
 // up. The deploy workflow runs it after publishing:
 //
-//   node scripts/verify-deploy.mjs https://syedwaleedahmed.me
+//   node scripts/verify-deploy.mjs https://www.syedwaleedahmed.me
 //
 // Nothing else looks at the host itself. `vite preview` ignores _headers, and
 // the browser suite reads the file through e2e/serve.mjs, so a host that
@@ -10,8 +10,8 @@
 // page would pass every other check. Here each rule in dist/_headers is tested
 // against one real URL it matches, so a new rule is covered without an edit.
 // On the site's own domain it also checks the redirects to it, from plain HTTP
-// and from www, which are settings in the Cloudflare zone and not in this
-// repository.
+// and from the bare domain, which are settings in the Cloudflare zone and not
+// in this repository.
 //
 // Node built-ins only, and it reads dist/, so it needs a build but no install.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import path from "node:path";
 
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 if (!/^https?:\/\//.test(origin)) {
-  console.error("Usage: node scripts/verify-deploy.mjs <origin>, for example https://syedwaleedahmed.me");
+  console.error("Usage: node scripts/verify-deploy.mjs <origin>, for example https://www.syedwaleedahmed.me");
   process.exit(2);
 }
 

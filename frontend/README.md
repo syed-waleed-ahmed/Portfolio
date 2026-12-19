@@ -1,6 +1,6 @@
 # Frontend and Worker
 
-The site at [syedwaleedahmed.me](https://syedwaleedahmed.me/) and its contact API, one npm project and one
+The site at [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/) and its contact API, one npm project and one
 Cloudflare Worker. See the [root README](../README.md) and [docs/](../docs/) for how it fits together.
 
 ```text

@@ -21,19 +21,19 @@ test("the entry exports its handler and the Durable Object class, and nothing el
 });
 
 test("an unknown path under /api/ is the API's own 404, never the page", async () => {
-  const response = await worker.fetch(new Request("https://syedwaleedahmed.me/api/nope"), env);
+  const response = await worker.fetch(new Request("https://www.syedwaleedahmed.me/api/nope"), env);
   assert.equal(response.status, 404);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.deepEqual(await response.json(), { ok: false, error: "Not found." });
 });
 
 test("the health check says whether the mail settings are present, and names none", async () => {
-  const health = async (with_: Partial<Env>) => (await worker.fetch(new Request("https://syedwaleedahmed.me/api/health"), { ...env, ...with_ })).json();
+  const health = async (with_: Partial<Env>) => (await worker.fetch(new Request("https://www.syedwaleedahmed.me/api/health"), { ...env, ...with_ })).json();
   assert.deepEqual(await health({}), { status: "ok", mailer: "missing" });
   assert.deepEqual(await health({ RESEND_API_KEY: "k", EMAIL_FROM: "a@example.com", EMAIL_TO: "b@example.com" }), { status: "ok", mailer: "configured" });
 });
 
 test("any other path is handed to the assets binding", async () => {
-  const response = await worker.fetch(new Request("https://syedwaleedahmed.me/somewhere"), env);
+  const response = await worker.fetch(new Request("https://www.syedwaleedahmed.me/somewhere"), env);
   assert.equal(await response.text(), "file");
 });

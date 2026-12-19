@@ -44,7 +44,7 @@ jobs:
       # The origin the published build is verified against: the first route in
       # frontend/wrangler.jsonc and the canonical URL in index.html. The
       # invariants test fails if the three stop agreeing.
-      SITE_URL: https://syedwaleedahmed.me
+      SITE_URL: https://www.syedwaleedahmed.me
     defaults:
       run:
         working-directory: frontend

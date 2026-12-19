@@ -20,6 +20,6 @@ jobs:
     steps:
       - name: Read /api/health
         run: |
-          body="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 https://syedwaleedahmed.me/api/health)"
+          body="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 https://www.syedwaleedahmed.me/api/health)"
           echo "$body"
           echo "$body" | jq -e '.status == "ok" and .mailer == "configured"' > /dev/null
