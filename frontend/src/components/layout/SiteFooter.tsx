@@ -14,9 +14,6 @@ export default function SiteFooter() {
         </p>
         <ul className="site-footer__links">
           <li>
-            <a href="/privacy/">Privacy</a>
-          </li>
-          <li>
             <ExternalLink href={SITE.repository}>
               Source<span className="visually-hidden"> of this site</span>
             </ExternalLink>

@@ -14,7 +14,7 @@ const SERVER = new URL("../dist-server/", import.meta.url);
 const HEAD = "<!--app-head-->";
 const ROOT = "<!--app-html-->";
 
-const { pages, PERSON, SITE } = await import(new URL("entry-server.js", SERVER).href);
+const { pages, PERSON, SITE, RETIRED } = await import(new URL("entry-server.js", SERVER).href);
 const template = await readFile(new URL("index.html", DIST), "utf8");
 
 // Each page's own chunk and what it imports, as modulepreload links, minus
@@ -56,11 +56,15 @@ for (const page of pages) {
 
 // A directory page asked for without its trailing slash gets a permanent
 // redirect. The host's own redirect for it is a 307, which search engines
-// treat as temporary.
-const redirects = pages
-  .map((page) => page.path)
-  .filter((path) => path !== "/" && path.endsWith("/"))
-  .map((path) => `${path.slice(0, -1)} ${path} 301`);
+// treat as temporary. A retired address gets one to where it leads now, with
+// and without its slash: the host matches a rule against the exact path.
+const redirects = [
+  ...pages
+    .map((page) => page.path)
+    .filter((path) => path !== "/" && path.endsWith("/"))
+    .map((path) => `${path.slice(0, -1)} ${path} 301`),
+  ...Object.entries(RETIRED).flatMap(([from, to]) => [`${from.slice(0, -1)} ${to} 301`, `${from} ${to} 301`]),
+];
 await writeFile(new URL("_redirects", DIST), `${redirects.join("\n")}\n`);
 
 const urls = pages

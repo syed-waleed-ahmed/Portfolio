@@ -11,7 +11,6 @@ type Load = () => Promise<{ default: ComponentType }>;
 const caseStudies = import.meta.glob<{ default: ComponentType }>("./case-studies/*.tsx");
 const pages: Record<Exclude<Route["kind"], "case-study">, Load> = {
   home: () => import("@/pages/HomePage"),
-  privacy: () => import("@/pages/PrivacyPage"),
   "not-found": () => import("@/pages/NotFoundPage"),
 };
 

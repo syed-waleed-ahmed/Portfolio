@@ -17,8 +17,9 @@ configured in `frontend/wrangler.jsonc` and published by
    upload has finished, so a cancelled run leaves the previous one live.
 3. `scripts/verify-deploy.mjs` then checks the live origin: it serves this
    build's entry script, applies every rule in `_headers`, answers every page
-   in the sitemap, redirects each of those pages asked for without its trailing
-   slash with a 301, answers unknown paths with the 404 page and a 404,
+   in the sitemap, follows every rule in `_redirects` with a 301 (each of those
+   pages asked for without its trailing slash, and the address of a retired
+   page), answers unknown paths with the 404 page and a 404,
    redirects HTTP and `www` to the apex, and reports the Worker healthy with
    its mail secrets set. Any failure fails the run.
 

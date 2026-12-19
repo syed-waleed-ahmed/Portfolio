@@ -3,9 +3,9 @@
 // `vite preview` ignores public/_headers, so a CSP that blocks a script or a
 // stylesheet looks fine there and breaks only in production. This server
 // sends the "/*" block of dist/_headers with every response, so the suite
-// runs under the policy visitors get. Like Cloudflare it serves a directory's
-// index.html, redirects /work/x to /work/x/, and answers unknown paths with
-// 404.html and a 404. The contact API is not served here: the tests answer
+// runs under the policy visitors get. Like Cloudflare it applies
+// dist/_redirects, serves a directory's index.html, and answers unknown paths
+// with 404.html and a 404. The contact API is not served here: the tests answer
 // it themselves. Node built-ins only.
 import { createServer } from "node:http";
 import { existsSync, statSync } from "node:fs";
@@ -58,12 +58,29 @@ const HEADERS = globalHeaders(await readFile(join(DIST, "_headers"), "utf8"));
 // and then cannot load anything, so a WebKit run can ask for it to be dropped.
 if (process.env.E2E_NO_UPGRADE) HEADERS["Content-Security-Policy"] = HEADERS["Content-Security-Policy"].replace(/;\s*upgrade-insecure-requests/, "");
 
+// dist/_redirects, one "from to status" rule a line.
+const REDIRECTS = new Map(
+  (await readFile(join(DIST, "_redirects"), "utf8"))
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => line.split(/\s+/))
+    .map(([from, to, status]) => [from, { to, status: Number(status) }])
+);
+
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
+
+  // The host answers a redirect rule before it looks for a file.
+  const redirect = REDIRECTS.get(pathname);
+  if (redirect) {
+    res.writeHead(redirect.status, { ...HEADERS, Location: redirect.to });
+    res.end();
+    return;
+  }
+
   let file = normalize(join(DIST, decodeURIComponent(pathname)));
 
-  // A directory without its trailing slash is redirected permanently, as
-  // dist/_redirects asks the host to.
+  // Any other directory without its trailing slash is sent to it as well.
   if (file.startsWith(DIST) && existsSync(file) && statSync(file).isDirectory()) {
     if (!pathname.endsWith("/")) {
       res.writeHead(301, { ...HEADERS, Location: `${pathname}/` });

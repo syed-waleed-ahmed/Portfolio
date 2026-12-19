@@ -19,7 +19,7 @@ frontend/
     content/       Facts as typed data: person, projects, experience, skills
     case-studies/  One TSX file per project, the long-form page
     components/    home/, case-study/, layout/, ui/, widgets/
-    pages/         Home, privacy, 404
+    pages/         Home, 404
     shared/        Code the page and the Worker both import (the form's rules)
     styles/        Tokens, base, layout, components, print; one stylesheet
     routes.ts      Every page, its URL and its metadata
@@ -47,10 +47,12 @@ docs/              This file, development, deployment, design
    Vite's manifest it adds a `modulepreload` link for each chunk the page will
    load beyond the entry's, then deletes the manifest. It also writes
    `_redirects`, a permanent redirect for each page asked for without its
-   trailing slash; the host's own is a 307.
+   trailing slash (the host's own is a 307) and for each address in `RETIRED`
+   (`routes.ts`), which lists the pages the site no longer has and where each
+   leads now.
 
 In the browser, `main.tsx` matches the URL to a route, loads that page's body,
-which is a chunk of its own (the home page, each case study, privacy, 404), and
+which is a chunk of its own (the home page, each case study, 404), and
 hydrates. A page never downloads another page's code, and because the chunk is
 preloaded the wait costs no extra round trip. Navigation between pages is
 ordinary links: there is no client-side router, because every page is already
@@ -136,6 +138,9 @@ visitor typed.
   `default-src 'none'`.
 - **No tracking:** no analytics, no cookies, no third-party requests. The
   browser suite fails if a page sets a cookie or calls another host.
+- **Visitor data:** only what the form sends. The Worker passes a message to
+  Resend for delivery and stores none of it; the limiter holds the times of a
+  client's recent submissions for 15 minutes, and logs carry event names only.
 - **The form:** same-origin only, validated on both sides from one module,
   escaped for HTML and URL-encoded where an address becomes a `mailto:` link,
   with header fields flattened so a value cannot add a header.
@@ -146,9 +151,6 @@ visitor typed.
   which the prerender writes so its required expiry date moves forward with
   every deploy.
 
-The privacy page (`src/pages/PrivacyPage.tsx`) states the processing in plain
-words. It makes no claim of legal compliance.
-
 ## Decisions
 
 | Decision | Instead of | Why, and the cost |
@@ -156,7 +158,7 @@ words. It makes no claim of legal compliance.
 | Keep React, Vite and a hand-written prerender | Moving to Astro or Next.js | The prerender is a short script and already gives static HTML per page; a framework migration would rewrite working code for little gain. The cost is that every page hydrates React: with its own chunk, a page loads 79 to 90 kB of gzipped script. |
 | Strict TypeScript, version 6 | TypeScript 7 | typescript-eslint supports TypeScript below 6.1. Types replace several content tests, such as a project having exactly one kind of source. |
 | The contact API in the site's Worker | Express on Render's free tier | Render slept after 15 minutes, so the first message waited up to a minute; it also needed CORS, a guessed proxy count for rate limiting and dashboard-only settings. The Worker has none of those. The cost is a one-time secret setup and a Durable Object for exact limits. |
-| Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study or the privacy page no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
+| Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
 | A Durable Object for the rate limit | Cloudflare's rate-limiting binding | The binding counts per data centre over 10 or 60 seconds only. |
 | No analytics | Google Analytics behind a consent banner | It was the heaviest script on the page (179 kB) and the only reason for cookies. Cloudflare's own request statistics remain. |
 | Keep the command palette, rank results in code | Removing it, or cmdk's built-in filter | It is the fastest way across six case studies. cmdk 1.1.1 cannot reorder its groups, so it only moves the selection. |

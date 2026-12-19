@@ -10,7 +10,7 @@ import { projects } from "../src/content/projects.ts";
 import { PERSON, SECTIONS, SITE } from "../src/content/site.ts";
 import { familiarSkills, shownSkills } from "../src/content/skills.ts";
 import { renderHead } from "../src/head.ts";
-import { matchRoute, metaFor, PAGES, pathFor } from "../src/routes.ts";
+import { matchRoute, metaFor, PAGES, pathFor, RETIRED } from "../src/routes.ts";
 import { contactErrors, FIELDS, validateContact } from "../src/shared/contact.ts";
 
 const SRC = new URL("../src/", import.meta.url);
@@ -120,6 +120,15 @@ test("every page's path leads back to the same page", () => {
   }
   assert.equal(matchRoute("/work/no-such-project/").kind, "not-found");
   assert.equal(matchRoute("/wp-admin").kind, "not-found");
+});
+
+test("a retired address is no longer a page, and leads to one that is", () => {
+  const paths = PAGES.filter((route) => route.kind !== "not-found").map(pathFor);
+  for (const [from, to] of Object.entries(RETIRED)) {
+    assert.match(from, /^\/.+\/$/, `${from} is written with both slashes`);
+    assert.equal(matchRoute(from).kind, "not-found", `${from} is still a page`);
+    assert.ok(paths.includes(to), `${from} leads to ${to}, which is not a page`);
+  }
 });
 
 test("titles and descriptions are unique and a sensible length", () => {
