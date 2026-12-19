@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-19
+
+The contact form refuses a message unless Cloudflare Turnstile has checked that a person is sending it, so sending now needs JavaScript.
+
 ### Added
 
 - The contact form checks with Cloudflare Turnstile that a person, not a bot, is sending it. The widget sits above the send button and loads only once the form is near the screen; most visitors see it pass on its own, some are asked for a click. The API checks its token with Cloudflare before anything counts against a limit, and refuses a message without one. The Privacy note says so.
@@ -688,7 +692,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...v4.3.0
