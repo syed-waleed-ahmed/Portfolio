@@ -75,7 +75,11 @@ test.describe("every page", () => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await hydrated(page);
+      // The form asks for Turnstile from an observer's callback, after the
+      // scroll; networkidle alone can be reached before that.
+      const turnstile = path === "/" ? page.waitForRequest((request) => request.url() === TURNSTILE) : undefined;
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await turnstile;
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual([]);
       // Turnstile only on the page with the form, once it is near.
