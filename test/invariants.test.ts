@@ -128,9 +128,16 @@ test("the CSP allows no inline script or style, and the page holds none", () => 
     assert.ok(directive(name), `the CSP has no ${name}`);
     assert.doesNotMatch(directive(name), /unsafe-inline|unsafe-eval/, `${name} must not allow inline code`);
   }
-  // The one host beyond this origin is Cloudflare Web Analytics (head.ts):
-  // the beacon's script, and the endpoint it reports a page view to.
-  assert.equal(directive("script-src"), "script-src 'self' https://static.cloudflareinsights.com", "scripts come from this origin and the analytics beacon only");
+  // Beyond this origin: Cloudflare Web Analytics (head.ts), the beacon's
+  // script and the endpoint it reports a page view to; and Cloudflare
+  // Turnstile (useTurnstile.ts), its script and the frame it draws its
+  // widget in.
+  assert.equal(
+    directive("script-src"),
+    "script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+    "scripts come from this origin, the analytics beacon and Turnstile only"
+  );
+  assert.equal(directive("frame-src"), "frame-src https://challenges.cloudflare.com", "the only frame is Turnstile's");
   assert.equal(directive("style-src"), "style-src 'self'", "styles come from this origin only");
   assert.equal(
     directive("connect-src"),

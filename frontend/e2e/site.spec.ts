@@ -12,10 +12,28 @@ const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
 // The analytics beacon (head.ts) is answered here with an empty module, so a
 // run loads it under the real CSP but never reports a page view.
 const BEACON = "https://static.cloudflareinsights.com/beacon.min.js";
+// Turnstile's script (useTurnstile.ts) is answered with a stand-in that
+// issues a token at once and a new one on each reset, so a run loads it from
+// its own host under the real CSP and never asks Cloudflare.
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const fakeTurnstile = (render: string) => `
+  window.turnstile = {
+    issued: 0,
+    render(container, options) {
+      window.turnstileOptions = options;
+      ${render}
+      return "e2e-widget";
+    },
+    reset() {
+      this.issued += 1;
+      setTimeout(() => window.turnstileOptions.callback("e2e-token-" + this.issued));
+    },
+    remove() {},
+  };`;
+const script = (body: string) => ({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body });
 test.beforeEach(async ({ context }) => {
-  await context.route(BEACON, (route) =>
-    route.fulfill({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: "" })
-  );
+  await context.route(BEACON, (route) => route.fulfill(script("")));
+  await context.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options.callback("e2e-token-0"));`))));
 });
 
 // Console errors (a hydration mismatch is reported there), uncaught
@@ -44,7 +62,7 @@ const violations = (results: Awaited<ReturnType<AxeBuilder["analyze"]>>) =>
 
 test.describe("every page", () => {
   for (const path of PAGES) {
-    test(`${path} loads with no errors, no cookies and no other host but the analytics beacon`, async ({ page, context, baseURL }) => {
+    test(`${path} loads with no errors, no cookies and no other host but the analytics beacon and Turnstile`, async ({ page, context, baseURL }) => {
       const problems = await watch(page);
       const foreign: string[] = [];
       // Against the base URL, not page.url(): the first request leaves while
@@ -57,10 +75,15 @@ test.describe("every page", () => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await hydrated(page);
+      // The form asks for Turnstile from an observer's callback, after the
+      // scroll; networkidle alone can be reached before that.
+      const turnstile = path === "/" ? page.waitForRequest((request) => request.url() === TURNSTILE) : undefined;
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await turnstile;
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual([]);
-      expect(foreign).toEqual([BEACON]);
+      // Turnstile only on the page with the form, once it is near.
+      expect(foreign).toEqual(path === "/" ? [BEACON, TURNSTILE] : [BEACON]);
       expect(await context.cookies()).toEqual([]);
       await expect(page.locator("h1")).toHaveCount(1);
     });
@@ -444,17 +467,76 @@ test.describe("contact form", () => {
     expect(requests).toBe(0);
   });
 
-  test("a sent message is announced, and the JSON the API receives is the form's", async ({ page }) => {
-    let received: Record<string, string> | undefined;
+  test("a sent message is announced, the JSON the API receives is the form's with its token, and the next send gets a new one", async ({ page }) => {
+    const received: Record<string, string>[] = [];
     await page.route("**/api/contact", async (route) => {
-      received = route.request().postDataJSON();
+      received.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     });
+    // The widget sits above the button, for this form, with the test key
+    // anywhere but the site itself.
+    await page.waitForFunction(() => "turnstileOptions" in window);
+    const options = await page.evaluate(() => {
+      const { sitekey, action, theme } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
+      return [sitekey, action, theme];
+    });
+    expect(options).toEqual(["1x00000000000000000000AA", "contact", "auto"]);
+    await expect(page.locator(".contact-form__footer > .contact-form__check + button")).toHaveCount(1);
     await fill(page);
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.locator(".contact-form__status")).toContainText("your message is on its way");
-    expect(received).toMatchObject({ name: "Jane", email: "jane@example.com", subject: "Hello", website: "" });
+    expect(received[0]).toMatchObject({ name: "Jane", email: "jane@example.com", subject: "Hello", website: "", "cf-turnstile-response": "e2e-token-0" });
     await expect(page.getByLabel("Name")).toHaveValue("");
+    await fill(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => received.length).toBe(2);
+    expect(received[1]).toMatchObject({ "cf-turnstile-response": "e2e-token-1" });
+  });
+
+  test("a check that cannot load is a warning that offers email, and sends nothing", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/contact", (route) => {
+      requests += 1;
+      return route.abort();
+    });
+    await page.route(TURNSTILE, (route) => route.abort());
+    await page.reload();
+    await hydrated(page);
+    await fill(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    const status = page.locator(".form-feedback--warning");
+    await expect(status).toContainText("could not load");
+    await expect(status.getByRole("link")).toHaveAttribute("href", /^mailto:/);
+    expect(requests).toBe(0);
+  });
+
+  test("a check that needs the visitor says so, and sends nothing", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/contact", (route) => {
+      requests += 1;
+      return route.abort();
+    });
+    await page.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options["before-interactive-callback"]());`))));
+    await page.reload();
+    await hydrated(page);
+    await fill(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".form-feedback--error")).toContainText("Complete the check above the button");
+    expect(requests).toBe(0);
+  });
+
+  test("a token the API refuses is a warning in the API's words", async ({ page }) => {
+    await page.route("**/api/contact", (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: '{"ok":false,"error":"The check that a person, not a bot, is sending this did not pass. Reload the page and try again."}',
+      })
+    );
+    await fill(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".form-feedback--warning")).toContainText("did not pass");
+    await expect(page.getByLabel("Message", { exact: true })).not.toHaveValue("");
   });
 
   test("a rate limit is a warning that offers email, and keeps what was typed", async ({ page }) => {

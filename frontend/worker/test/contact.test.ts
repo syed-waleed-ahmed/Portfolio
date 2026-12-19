@@ -1,14 +1,24 @@
 // The contact API, end to end in Node: real Requests through the handler, with
-// the limiter, the mailer and the log replaced by recorders. Nothing here can
-// send mail, because the mailer is never the real one.
+// the Turnstile check, the limiter, the mailer and the log replaced by
+// recorders. Nothing here can send mail or reach Cloudflare, because none of
+// them is the real one.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleContact, MAX_BODY_BYTES, type Deps } from "../contact.ts";
 import type { Env } from "../env.ts";
-import type { ContactValues } from "../../src/shared/contact.ts";
+import { TURNSTILE_FIELD, TURNSTILE_MAX_TOKEN, type ContactValues } from "../../src/shared/contact.ts";
+import { TurnstileUnavailable } from "../turnstile.ts";
 
 const ORIGIN = "https://www.syedwaleedahmed.me";
-const VALID = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello there, this is a test." };
+const TOKEN = "a-turnstile-token";
+// What the form sends: the fields, and the token its widget earned.
+const VALID = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello there, this is a test.", [TURNSTILE_FIELD]: TOKEN };
+// The same message from a page whose script never ran.
+const withoutToken = (): Record<string, string> => {
+  const body: Record<string, string> = { ...VALID };
+  delete body[TURNSTILE_FIELD];
+  return body;
+};
 
 const configured: Env = {
   ASSETS: { fetch: async () => new Response("asset") },
@@ -16,15 +26,22 @@ const configured: Env = {
   RESEND_API_KEY: "test-key",
   EMAIL_FROM: "portfolio@example.com",
   EMAIL_TO: "owner@example.com",
+  TURNSTILE_SECRET_KEY: "test-secret",
 };
 
 function harness(overrides: Partial<Deps> = {}) {
   const sent: ContactValues[] = [];
   const events: Record<string, unknown>[] = [];
   const keys: string[] = [];
+  // Each token handed to the check, with the request it came in.
+  const checks: { token: string; request: Request }[] = [];
   // How often the day's cap for everyone was asked for a slot.
   const caps = { count: 0 };
   const deps: Deps = {
+    verify: async (token, request) => {
+      checks.push({ token, request });
+      return true;
+    },
     limit: async (key) => {
       keys.push(key);
       return { allowed: true };
@@ -39,7 +56,7 @@ function harness(overrides: Partial<Deps> = {}) {
     log: (event) => events.push(event),
     ...overrides,
   };
-  return { deps, sent, events, keys, caps };
+  return { deps, sent, events, keys, checks, caps };
 }
 
 const post = (body: string | object, headers: Record<string, string> = {}) =>
@@ -134,13 +151,90 @@ test("the largest message the field caps allow fits under the body cap, in any s
   const h = harness();
   // One character that takes three bytes as text and nine in a form post.
   for (const fill of ["m", "\u5B57"]) {
-    const largest = { name: fill.repeat(100), email: `${"e".repeat(88)}@example.co`, subject: fill.repeat(200), message: fill.repeat(5000), website: "" };
+    const largest = {
+      name: fill.repeat(100),
+      email: `${"e".repeat(88)}@example.co`,
+      subject: fill.repeat(200),
+      message: fill.repeat(5000),
+      website: "",
+      [TURNSTILE_FIELD]: "t".repeat(TURNSTILE_MAX_TOKEN),
+    };
     assert.equal((await handleContact(post(largest), configured, h.deps)).status, 200, "as JSON");
     const form = post(new URLSearchParams(largest).toString(), { "Content-Type": "application/x-www-form-urlencoded" });
     assert.equal((await handleContact(form, configured, h.deps)).status, 200, "as a form post");
   }
   assert.equal(h.sent.length, 4);
   assert.equal(h.sent[3]!.message.length, 5000);
+});
+
+test("the Turnstile token is checked once, with the request it came in, before any quota is used", async () => {
+  const h = harness();
+  await handleContact(post(VALID), configured, h.deps);
+  assert.equal(h.checks.length, 1);
+  assert.equal(h.checks[0]!.token, TOKEN);
+  assert.equal(h.checks[0]!.request.headers.get("CF-Connecting-IP"), "203.0.113.7");
+  // An invalid message is refused before its token is spent.
+  await handleContact(post({ ...VALID, email: "not-an-email" }), configured, h.deps);
+  assert.equal(h.checks.length, 1);
+});
+
+test("a message without a token, or with one too long to be real, is a 403 and nothing is asked or sent", async () => {
+  const h = harness();
+  const bare = withoutToken();
+  for (const body of [bare, { ...VALID, [TURNSTILE_FIELD]: "" }, { ...VALID, [TURNSTILE_FIELD]: 7 }, { ...VALID, [TURNSTILE_FIELD]: "t".repeat(TURNSTILE_MAX_TOKEN + 1) }]) {
+    const response = await handleContact(post(body), configured, h.deps);
+    assert.equal(response.status, 403, JSON.stringify(body).slice(0, 80));
+    assert.match((await response.json()).error, /did not pass/);
+  }
+  assert.equal(h.checks.length, 0, "Cloudflare was not asked");
+  assert.equal(h.keys.length, 0, "the limiter was not consulted");
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((event) => event.event === "contact.turnstile_missing"));
+});
+
+test("a plain form post, as from a page without its script, is told the form needs JavaScript", async () => {
+  const h = harness();
+  const bare = withoutToken();
+  const form = new URLSearchParams({ ...bare, website: "" }).toString();
+  const response = await handleContact(post(form, { "Content-Type": "application/x-www-form-urlencoded" }), configured, h.deps);
+  assert.equal(response.status, 403);
+  const html = await response.text();
+  assert.match(html, /needs JavaScript/);
+  assert.match(html, /mailto:/, "the page still offers the address");
+  assert.equal(h.sent.length, 0);
+});
+
+test("a token Cloudflare does not vouch for is a 403, and costs no quota", async () => {
+  const h = harness({ verify: async () => false });
+  const response = await handleContact(post(VALID), configured, h.deps);
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /Reload the page/);
+  assert.equal(h.keys.length, 0, "the limiter was not consulted");
+  assert.equal(h.caps.count, 0);
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((event) => event.event === "contact.turnstile_failed"));
+});
+
+test("a Turnstile check that cannot answer is a 503 that names nothing, and nothing is sent", async () => {
+  const h = harness({
+    verify: async () => {
+      throw new TurnstileUnavailable("siteverify answered 500");
+    },
+  });
+  const response = await handleContact(post(VALID), configured, h.deps);
+  assert.equal(response.status, 503);
+  assert.doesNotMatch(await response.text(), /siteverify|500|Turnstile/);
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((event) => event.event === "contact.turnstile_error" && event.reason === "TurnstileUnavailable"));
+});
+
+test("without the Turnstile secret the API says so with a 503, and nothing is checked or sent", async () => {
+  const h = harness();
+  const response = await handleContact(post(VALID), { ...configured, TURNSTILE_SECRET_KEY: undefined }, h.deps);
+  assert.equal(response.status, 503);
+  assert.equal(h.checks.length, 0);
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((event) => event.event === "contact.not_configured" && event.missing === "turnstile"));
 });
 
 test("a refused limiter is a 429 with Retry-After, and nothing is sent", async () => {
@@ -242,7 +336,7 @@ test("an unexpected error is a generic 500", async () => {
   assert.doesNotMatch(await response.text(), /boom|secret/);
 });
 
-test("a plain form post, as before the script loads, gets a page back", async () => {
+test("a form post that carries a token is sent, and gets a page back", async () => {
   const h = harness();
   const form = new URLSearchParams({ ...VALID, website: "" }).toString();
   const response = await handleContact(post(form, { "Content-Type": "application/x-www-form-urlencoded" }), configured, h.deps);
@@ -278,4 +372,50 @@ test("the log records events, never what the visitor typed", async () => {
   await handleContact(post({ ...VALID, website: "x" }), configured, h.deps);
   const logged = JSON.stringify(h.events);
   for (const value of Object.values(VALID)) assert.ok(!logged.includes(value), `the log holds "${value}"`);
+});
+
+test("the Turnstile check asks Cloudflare with the secret, the token and the visitor's address", async () => {
+  const { verifyTurnstile, SITEVERIFY } = await import("../turnstile.ts");
+  const real = globalThis.fetch;
+  const asked: { url: string; form: FormData }[] = [];
+  let outcome: unknown = {};
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    asked.push({ url, form: init.body as FormData });
+    return Response.json(outcome);
+  }) as typeof fetch;
+  try {
+    const request = post(VALID);
+    outcome = { success: true, hostname: "www.syedwaleedahmed.me", action: "contact" };
+    assert.equal(await verifyTurnstile(TOKEN, request, configured), true);
+    assert.equal(asked[0]!.url, SITEVERIFY);
+    assert.equal(asked[0]!.form.get("secret"), "test-secret");
+    assert.equal(asked[0]!.form.get("response"), TOKEN);
+    assert.equal(asked[0]!.form.get("remoteip"), "203.0.113.7");
+    // A token earned on another host or by another widget action is refused.
+    outcome = { success: true, hostname: "evil.example", action: "contact" };
+    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
+    outcome = { success: true, hostname: "www.syedwaleedahmed.me", action: "login" };
+    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
+    outcome = { success: false, "error-codes": ["invalid-input-response"] };
+    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
+    // Cloudflare's test keys pass on a local run, and never on the site.
+    outcome = { success: true, hostname: "example.com", metadata: { result_with_testing_key: true } };
+    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
+    assert.equal(await verifyTurnstile(TOKEN, new Request("http://localhost:8787/api/contact", { method: "POST" }), configured), true);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a Turnstile check Cloudflare does not answer properly is unavailable, not a pass", async () => {
+  const { verifyTurnstile, TurnstileUnavailable: Unavailable } = await import("../turnstile.ts");
+  const real = globalThis.fetch;
+  try {
+    for (const reply of [() => new Response("oops", { status: 500 }), () => new Response("not json"), () => Promise.reject(new TypeError("network"))]) {
+      globalThis.fetch = (async () => reply()) as typeof fetch;
+      await assert.rejects(verifyTurnstile(TOKEN, post(VALID), configured), Unavailable);
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
 });

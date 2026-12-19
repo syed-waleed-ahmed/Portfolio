@@ -2,7 +2,7 @@
 // every file, and the 404 page for a path that matches none, without running
 // this at all.
 import { API_HEADERS, handleContact, isContactRequest } from "./contact.ts";
-import { mailerConfigured, type Env } from "./env.ts";
+import { mailerConfigured, turnstileConfigured, type Env } from "./env.ts";
 
 // The runtime reads every export of this module as a handler or a Durable
 // Object class and refuses to start on anything else, so nothing else is
@@ -14,9 +14,10 @@ export default {
     const url = new URL(request.url);
     if (isContactRequest(url)) return handleContact(request, env);
     if (url.pathname === "/api/health") {
-      // Read by the deploy's verification: a deploy without the mail
-      // secrets fails there, rather than in front of a visitor.
-      return Response.json({ status: "ok", mailer: mailerConfigured(env) ? "configured" : "missing" }, { headers: API_HEADERS });
+      // Read by the deploy's verification: a deploy without the mail or
+      // Turnstile secrets fails there, rather than in front of a visitor.
+      const state = (set: boolean) => (set ? "configured" : "missing");
+      return Response.json({ status: "ok", mailer: state(mailerConfigured(env)), turnstile: state(turnstileConfigured(env)) }, { headers: API_HEADERS });
     }
     if (url.pathname.startsWith("/api/")) return Response.json({ ok: false, error: "Not found." }, { status: 404, headers: API_HEADERS });
     // Not reached while /api/* is the only route sent here. If the routes

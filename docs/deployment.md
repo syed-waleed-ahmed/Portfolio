@@ -66,7 +66,7 @@ the ruleset names the new one (Settings, Rules, Rulesets).
 
 ## One-time setup: the Worker's secrets
 
-The contact API needs three values. They are Worker secrets, so they survive
+The contact API needs four values. They are Worker secrets, so they survive
 deploys and never appear in the repository. From the repository root, with
 Wrangler signed in to the account that owns the site:
 
@@ -75,12 +75,21 @@ npm ci --prefix deploy                                         # Wrangler, from 
 npm --prefix deploy run wrangler -- secret put RESEND_API_KEY
 npm --prefix deploy run wrangler -- secret put EMAIL_FROM     # Portfolio contact form <contact@syedwaleedahmed.me>
 npm --prefix deploy run wrangler -- secret put EMAIL_TO       # the inbox that receives messages
+npm --prefix deploy run wrangler -- secret put TURNSTILE_SECRET_KEY  # the Turnstile widget's secret key
 ```
 
 The same can be done in the dashboard under the Worker's Settings, Variables
-and Secrets. Until they are set, `/api/health` reports `"mailer": "missing"`,
-the form answers 503 and offers the email address, and the deploy
-verification fails, which is the intended signal.
+and Secrets. Until they are set, `/api/health` reports `"mailer": "missing"`
+or `"turnstile": "missing"`, the form answers 503 and offers the email
+address, and the deploy verification fails, which is the intended signal.
+
+The Turnstile widget lives in the Cloudflare dashboard under Turnstile: named
+"Portfolio contact form", in Managed mode, with `www.syedwaleedahmed.me` as
+its only hostname and pre-clearance off. Its site key is public and sits in
+`src/shared/contact.ts`; its secret key is the Worker secret above. Rotating
+the secret there (Rotate secret key) means setting the Worker secret again,
+or the form answers 503. Deleting the widget, or changing its hostname,
+stops every send, and only the API's 403s would show it.
 
 The sender's domain is verified in Resend (region Ireland). That rests on
 four records in the Cloudflare zone, all DNS only: the DKIM key

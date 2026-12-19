@@ -15,7 +15,10 @@ Vite proxies `/api` to `:8787`, so with both running the form posts to the
 local Worker. Without `dev:api` the form reports that the server could not be
 reached; it never posts to production. To send real mail locally, copy
 `frontend/.dev.vars.example` to `frontend/.dev.vars` and fill it in; the file
-is gitignored. Without it the API answers 503.
+is gitignored. Without it the API answers 503. The example already holds
+Cloudflare's test secret for Turnstile, and off the site's own address the
+page uses the matching test site key, so the widget passes at once; the API
+accepts that pass only on `localhost` and `127.0.0.1`.
 
 Wrangler is not a dependency of the site. `deploy/` holds its manifest and
 lockfile and nothing else, so only the deploy and local API work install it;
@@ -82,9 +85,9 @@ reviewed; the sitemap and the footer read it.
 | Layer | Where | What it covers |
 |---|---|---|
 | Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person), the name's other forms, the form's rules |
-| Worker | `frontend/worker/test/` | Every status the API returns, the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping |
+| Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping |
 | Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, the Wrangler config, the Node pin, versions, no em dashes |
-| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no request to another host but the analytics beacon (answered by the suite, so a run counts no page view), no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form, a stylesheet that arrives late, reduced motion, print |
+| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no request to another host but the analytics beacon and, near the form, Turnstile (both answered by the suite, so a run counts no page view and asks Cloudflare nothing), no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form and its Turnstile check, a stylesheet that arrives late, reduced motion, print |
 
 CI runs the browser suite in Chromium, Firefox and WebKit, one job each. To run
 one engine locally:

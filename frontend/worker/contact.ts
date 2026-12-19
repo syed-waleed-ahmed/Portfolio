@@ -1,12 +1,24 @@
 // POST /api/contact. The order is deliberate: a body that cannot be parsed or
 // does not validate is refused before it costs the sender any quota, so a
-// visitor correcting a typo is never locked out; then the client's rate limit,
-// then the honeypot, then the day's cap for everyone, then the send.
+// visitor correcting a typo is never locked out; then the Turnstile check, so
+// a script without a person behind it costs no one any quota either; then the
+// client's rate limit, then the honeypot, then the day's cap for everyone,
+// then the send.
 import { PERSON } from "../src/content/site.ts";
-import { CONTACT_ENDPOINT, HONEYPOT, validateContact, type ContactResponse, type ContactValues, type FieldName } from "../src/shared/contact.ts";
-import { mailerConfigured, type Env } from "./env.ts";
+import {
+  CONTACT_ENDPOINT,
+  HONEYPOT,
+  TURNSTILE_FIELD,
+  TURNSTILE_MAX_TOKEN,
+  validateContact,
+  type ContactResponse,
+  type ContactValues,
+  type FieldName,
+} from "../src/shared/contact.ts";
+import { mailerConfigured, turnstileConfigured, type Env } from "./env.ts";
 import { CLIENT, clientKey, EVERYONE, EVERYONE_KEY, limiterUrl, type Rule, type Verdict } from "./limiter.ts";
 import { EmailDeliveryError, sendContactEmail } from "./mailer.ts";
+import { verifyTurnstile } from "./turnstile.ts";
 
 // Room for the longest message the fields allow, however it arrives: 5,400
 // characters in all, and a form post writes a character outside Latin as up
@@ -14,6 +26,8 @@ import { EmailDeliveryError, sendContactEmail } from "./mailer.ts";
 export const MAX_BODY_BYTES = 64 * 1024;
 
 export interface Deps {
+  // Whether Cloudflare vouches for the Turnstile token; throws if it cannot say.
+  verify(token: string, request: Request, env: Env): Promise<boolean>;
   // The client's own quota, by its key.
   limit(key: string, env: Env): Promise<Verdict>;
   // The cap on what every client together may send in a day.
@@ -28,6 +42,7 @@ const ask = async (env: Env, name: string, rule: Rule) => {
 };
 
 const defaultDeps: Deps = {
+  verify: verifyTurnstile,
   limit: (key, env) => ask(env, key, CLIENT),
   cap: (env) => ask(env, EVERYONE_KEY, EVERYONE),
   send: (values, env) => sendContactEmail(values, env),
@@ -69,7 +84,8 @@ async function readBody(request: Request): Promise<string | null> {
 }
 
 // Without JavaScript the form posts itself, and the visitor gets a plain page
-// back instead of JSON, with a way home. Every string here is the site's own;
+// back instead of JSON, with a way home. Such a post has no Turnstile token,
+// so the page says the form needs JavaScript and gives the address. Every string here is the site's own;
 // nothing the visitor typed is echoed.
 const page = (status: number, title: string, paragraphs: string[], headers: Record<string, string> = {}) =>
   new Response(
@@ -79,6 +95,11 @@ const page = (status: number, title: string, paragraphs: string[], headers: Reco
   );
 
 const EMAIL_LINK = `<a href="mailto:${PERSON.email}">${PERSON.email}</a>`;
+
+// A post with no token came from a page without its script, or from a script
+// that is not the page; either way the visitor is told what the form needs.
+const NEEDS_SCRIPT = "This form needs JavaScript, which it uses to check that a person, not a bot, is sending it.";
+const CHECK_FAILED = "The check that a person, not a bot, is sending this did not pass. Reload the page and try again.";
 
 const json = (status: number, body: ContactResponse, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...API_HEADERS, ...headers } });
@@ -127,6 +148,30 @@ export async function handleContact(request: Request, env: Env, deps: Deps = def
 
   const result = validateContact(body);
   if (!result.ok) return answer(400, { ok: false, error: result.error, field: result.field as FieldName });
+
+  // Without the secret no token can be checked, and an unchecked form is
+  // open to scripts, so nothing is sent.
+  if (!turnstileConfigured(env)) {
+    deps.log({ event: "contact.not_configured", missing: "turnstile" });
+    return answer(503, { ok: false, error: "The contact form is not configured right now." });
+  }
+  const token = (body as Record<string, unknown>)[TURNSTILE_FIELD];
+  if (typeof token !== "string" || !token || token.length > TURNSTILE_MAX_TOKEN) {
+    deps.log({ event: "contact.turnstile_missing" });
+    return answer(403, { ok: false, error: isForm ? NEEDS_SCRIPT : CHECK_FAILED });
+  }
+  // If Cloudflare cannot answer, nothing is sent, as with the limiter below.
+  let person: boolean;
+  try {
+    person = await deps.verify(token, request, env);
+  } catch (error) {
+    deps.log({ event: "contact.turnstile_error", reason: error instanceof Error ? error.name : "unknown" });
+    return answer(503, { ok: false, error: "The contact form is not available right now." });
+  }
+  if (!person) {
+    deps.log({ event: "contact.turnstile_failed" });
+    return answer(403, { ok: false, error: CHECK_FAILED });
+  }
 
   // If the limiter cannot answer, nothing is sent: without it the form would
   // be an open relay into one inbox.
