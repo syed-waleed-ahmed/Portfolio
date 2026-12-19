@@ -44,6 +44,26 @@ Between deploys, `health.yml` reads `/api/health` once a day and fails, which
 emails the owner, if the Worker is down or its mail secrets are missing. A
 weekly `links.yml` checks every link in the content and the docs.
 
+## The rules on `main`
+
+`main` takes changes only through a pull request. A ruleset in the
+repository's settings, "Protect main", refuses a direct push, a force push
+and deletion, and lets a pull request merge once five checks have passed:
+
+- `Site and Worker (lint, types, tests, invariants, build, size, audit)`
+- `Browser tests (Playwright + axe)`
+- `Browser tests (firefox)`
+- `Browser tests (webkit)`
+- `Secret scan (gitleaks)`
+
+No approval is required, because the repository has one maintainer, and
+nobody is exempt, the owner included. `Deploy` is not on the list: it runs
+only after a merge.
+
+The ruleset knows each check by the name of its job in `ci.yml`. Rename a
+job there and every pull request waits for a check that never reports, until
+the ruleset names the new one (Settings, Rules, Rulesets).
+
 ## One-time setup: the Worker's secrets
 
 The contact API needs three values. They are Worker secrets, so they survive
@@ -118,13 +138,34 @@ both after every deploy:
 | Always Use HTTPS | SSL/TLS, Edge Certificates | `http://` answers 301 to `https://` |
 | Redirect rule `https://www.*` to `https://${1}` | Rules, Redirect Rules | `www` answers 301 to the apex |
 
-Three more are set there and checked by nothing:
+Six more are set there and checked by nothing:
 
 | Setting | Where | Effect |
 |---|---|---|
 | Minimum TLS Version 1.2 | SSL/TLS, Edge Certificates | TLS 1.0 and 1.1 handshakes fail |
 | Certificate Transparency Monitoring | SSL/TLS, Edge Certificates | The account's email hears of every certificate a CA issues for the domain |
 | DNSSEC | DNS, Settings | Cloudflare signs the zone; the DS record is at Spaceship |
+| HSTS: 12 months, subdomains included, no preload | SSL/TLS, Edge Certificates | Every HTTPS answer carries the header, including the `www` redirect and the rule's 429 below, which neither `_headers` nor the Worker writes |
+| CAA record `0 issue "pki.goog"` at the apex | DNS, Records | Only the authorities Cloudflare issues from may issue a certificate for the domain |
+| Rate limiting rule "Limit requests to the contact API" | Security, Security rules | An address that sends more than 20 requests in 10 seconds to a path under `/api/` is answered 429 for 10 seconds, before the Worker runs |
+
+The zone's HSTS value is the one in `_headers`. Keep the two equal, so that
+it does not matter which reaches the visitor: `verify-deploy.mjs` expects the
+value in `_headers` on every page and on `/api/health`.
+
+One CAA record is enough. While the zone holds any, Cloudflare answers a CAA
+query with a record for each authority it issues from as well (`pki.goog`,
+`letsencrypt.org`, `ssl.com`, `digicert.com` and `comodoca.com` on
+2026-12-19), so its own certificates keep renewing. A host served from
+somewhere else needs its provider's authority added as a record first, or
+that provider cannot get a certificate for it.
+
+The free plan allows one rate limiting rule, counted per address over 10
+seconds. It is a ceiling on floods, not the form's limit, which the Worker
+keeps itself ([architecture](architecture.md#the-contact-api)). Cloudflare's
+count is not exact: of 45 requests sent together in one test, 44 were
+answered before the block began. `verify-deploy.mjs` and `health.yml` each
+read `/api/health` once and stay far below it.
 
 Before moving the nameservers or the registration away from Cloudflare and
 Spaceship, delete the DS record at Spaceship and wait a day. A DS that names a

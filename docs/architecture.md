@@ -126,6 +126,11 @@ the times of recent submissions, deleted by an alarm when the window passes.
 Logs record events (`contact.sent`, `contact.rate_limited`,
 `contact.capped`), never what a visitor typed.
 
+In front of the Worker, a Cloudflare rate limiting rule answers 429 to an
+address that sends more than 20 requests in 10 seconds to a path under
+`/api/` ([deployment](deployment.md#domain)). That answer is Cloudflare's,
+not the API's JSON; the form treats it as it treats any 429.
+
 ## Security and privacy
 
 - **Content Security Policy:** `default-src 'self'` with no inline script or
@@ -137,7 +142,8 @@ Logs record events (`contact.sent`, `contact.rate_limited`,
   and a permissions policy that denies camera, microphone and location. The
   Worker sets its own on API responses: `no-store`, `nosniff`,
   `default-src 'none'` and the same HSTS value, which the invariants test
-  compares.
+  compares. The Cloudflare zone sets that value too, so the `www` redirect,
+  which neither of them writes, carries it as well.
 - **No tracking:** no analytics, no cookies, no third-party requests. The
   browser suite fails if a page sets a cookie or calls another host.
 - **Visitor data:** only what the form sends. The Worker passes a message to

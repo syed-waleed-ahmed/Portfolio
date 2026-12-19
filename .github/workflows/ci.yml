@@ -17,6 +17,10 @@ concurrency:
 # Every action is pinned to a full commit SHA, with its version in a comment.
 # A tag can be moved to other code after review; a SHA cannot. Dependabot's
 # github-actions updater bumps the SHA and the comment together.
+#
+# The ruleset on main requires every job here but deploy, by its name. A
+# renamed job leaves pull requests waiting for a check that never reports, so
+# change the ruleset with it (docs/deployment.md, The rules on main).
 jobs:
   frontend:
     name: Site and Worker (lint, types, tests, invariants, build, size, audit)
