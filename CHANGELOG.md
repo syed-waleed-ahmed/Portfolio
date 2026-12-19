@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-19
+
+The privacy page and the search are removed. The old privacy address leads to the home page, and everything the search listed is still linked from the pages.
+
 ### Removed
 
 - The privacy page, with its link in the footer, its entry in search and the sentence above the contact form that pointed to it. Its address, `/privacy/`, leads to the home page.
@@ -621,7 +625,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.6...v4.2.0
 [4.1.6]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.5...v4.1.6
 [4.1.5]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.1.4...v4.1.5
