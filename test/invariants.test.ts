@@ -137,6 +137,13 @@ test("the CSP allows no inline script or style, and the page holds none", () => 
   assert.deepEqual(jsx, [], "these components render a style attribute, which the CSP blocks in prerendered HTML");
 });
 
+test("the API sends the same HSTS header as the pages", () => {
+  const pages = read("frontend/public/_headers").match(/Strict-Transport-Security: (.+)/)?.[1]?.trim();
+  const api = read("frontend/worker/contact.ts").match(/"Strict-Transport-Security": "([^"]+)"/)?.[1];
+  assert.ok(pages, "public/_headers sets no HSTS header");
+  assert.equal(api, pages, "worker/contact.ts and public/_headers state different HSTS values");
+});
+
 // ----- Deployment -----------------------------------------------------------
 
 test("the Worker publishes the build, runs the API first, and names one origin", () => {
@@ -154,15 +161,36 @@ test("the Worker publishes the build, runs the API first, and names one origin",
   assert.equal(read(".github/workflows/deploy.yml").match(/^\s*SITE_URL:\s*(\S+)$/m)?.[1], SITE.url, "deploy.yml verifies a different origin than SITE.url");
 });
 
-// Wrangler is not a dependency (it would add a large native binary to every
-// npm ci), so local runs fetch the same version the deploy uses.
-test("local Wrangler commands use the version the deploy pins", () => {
-  const pinned = read(".github/workflows/deploy.yml").match(/wranglerVersion:\s*"([^"]+)"/)?.[1];
-  assert.ok(pinned, "deploy.yml pins no wranglerVersion");
-  const devApi = JSON.parse(read("frontend/package.json")).scripts["dev:api"] as string;
-  assert.ok(devApi.includes(`wrangler@${pinned} `), `dev:api must run wrangler@${pinned}`);
-  for (const [, version] of read("docs/deployment.md").matchAll(/npx wrangler@(\S+)/g)) {
-    assert.equal(version, pinned, "docs/deployment.md names another Wrangler version");
+// Wrangler is not a dependency of the site (it would add a large native
+// binary to every npm ci). It has its own manifest and lockfile in deploy/,
+// so the deploy and local work run one version, with every package under it
+// pinned by hash; `npx wrangler@x` pins the top package and nothing below it.
+test("Wrangler comes from deploy/, pinned by a lockfile, and from nowhere else", () => {
+  const manifest = JSON.parse(read("deploy/package.json"));
+  const pinned: string = manifest.devDependencies?.wrangler ?? "";
+  assert.match(pinned, /^\d+\.\d+\.\d+$/, "deploy/package.json must name one exact Wrangler version");
+  const lock = JSON.parse(read("deploy/package-lock.json"));
+  assert.equal(lock.packages["node_modules/wrangler"]?.version, pinned, "deploy/package-lock.json holds another Wrangler version");
+  for (const [name, entry] of Object.entries<{ integrity?: string; resolved?: string }>(lock.packages)) {
+    if (!name) continue;
+    assert.ok(entry.integrity, `${name} has no integrity hash in deploy/package-lock.json`);
+    assert.ok(entry.resolved?.startsWith("https://registry.npmjs.org/"), `${name} does not come from the npm registry`);
+  }
+  const site = JSON.parse(read("frontend/package.json"));
+  assert.ok(!site.dependencies?.wrangler && !site.devDependencies?.wrangler, "wrangler belongs in deploy/package.json, not the site's");
+  const elsewhere = /npx\s+(--yes\s+)?wrangler|wrangler-action/;
+  for (const file of [".github/workflows/deploy.yml", "frontend/package.json", "package.json", "docs/deployment.md", "docs/development.md", "README.md", "CLAUDE.md"]) {
+    assert.doesNotMatch(read(file), elsewhere, `${file} fetches Wrangler outside the lockfile`);
+  }
+});
+
+// A package's install script runs with whatever the job holds, before any
+// check has passed.
+test("no workflow installs packages with their install scripts", () => {
+  for (const file of readdirSync(join(ROOT, ".github/workflows"))) {
+    for (const [line] of read(`.github/workflows/${file}`).matchAll(/^\s*run:.*\bnpm (ci|install)\b.*$/gm)) {
+      assert.match(line, /--ignore-scripts/, `${file}: "${line.trim()}" runs install scripts`);
+    }
   }
 });
 

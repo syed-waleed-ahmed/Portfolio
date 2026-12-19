@@ -176,6 +176,16 @@ test("an address no mailbox could hold is refused", () => {
   }
 });
 
+test("an address that carries a display name, a second address or hidden characters is refused", () => {
+  for (const email of ["Legit<intruder@evil.example>", "a,b@c.de", "a@b.c>,<x", "a;b@c.de", '"a"@b.co', "a\\b@c.de", "a@b.co\u202E", "a\u200B@b.co", "a\uFEFFb@c.co"]) {
+    assert.equal(validateContact({ ...VALID, email }).ok, false, JSON.stringify(email));
+  }
+  // Ordinary addresses, and a joiner inside a name, still pass.
+  for (const email of ["first.last+tag@example.co.uk", "o'brien@example.ie", "a_b-c@sub.example.com", "a\u200Cb@example.com"]) {
+    assert.equal(validateContact({ ...VALID, email }).ok, true, JSON.stringify(email));
+  }
+});
+
 test("length caps are enforced on every field", () => {
   for (const { name, max } of FIELDS) {
     const tooLong = name === "email" ? `${"a".repeat(max)}@b.co` : "a".repeat(max + 1);

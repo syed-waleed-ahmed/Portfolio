@@ -1,0 +1,14 @@
+{
+  "name": "portfolio-deploy",
+  "private": true,
+  "description": "Wrangler, pinned by its own lockfile: the deploy job and local API work install it from here, and no other job downloads it.",
+  "scripts": {
+    "wrangler": "wrangler --cwd ../frontend"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.5.0 || >=26.0.0"
+  }
+}

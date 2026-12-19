@@ -1,9 +1,12 @@
-// The site's Worker. Static files are served by Cloudflare before this runs;
-// wrangler.jsonc sends only /api/* here first, and anything that matches no
-// file falls through to the assets binding, which answers with the 404 page.
+// The site's Worker. wrangler.jsonc sends only /api/* here. Cloudflare serves
+// every file, and the 404 page for a path that matches none, without running
+// this at all.
 import { API_HEADERS, handleContact, isContactRequest } from "./contact.ts";
 import { mailerConfigured, type Env } from "./env.ts";
 
+// The runtime reads every export of this module as a handler or a Durable
+// Object class and refuses to start on anything else, so nothing else is
+// exported from here.
 export { ContactLimiter } from "./limiter.ts";
 
 export default {
@@ -16,6 +19,8 @@ export default {
       return Response.json({ status: "ok", mailer: mailerConfigured(env) ? "configured" : "missing" }, { headers: API_HEADERS });
     }
     if (url.pathname.startsWith("/api/")) return Response.json({ ok: false, error: "Not found." }, { status: 404, headers: API_HEADERS });
+    // Not reached while /api/* is the only route sent here. If the routes
+    // ever widen, the site is still served.
     return env.ASSETS.fetch(request);
   },
 };
