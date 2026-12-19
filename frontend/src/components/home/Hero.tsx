@@ -20,7 +20,9 @@ export default function Hero() {
             <span className="hero__greeting">
               hi, {PERSON.shortName} here.
               <span className="hero__caret" aria-hidden="true" />
-            </span>
+            </span>{" "}
+            {/* The space is not drawn (the heading is a grid), but it keeps
+                the greeting and the claim apart in the heading's text. */}
             <span className="hero__claim">I build LLM applications and the backend systems that keep them reliable.</span>
           </h1>
 

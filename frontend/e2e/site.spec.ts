@@ -275,8 +275,8 @@ test.describe("case studies", () => {
       const targets = await page.locator(".case__toc a").evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
       expect(targets.length).toBeGreaterThan(3);
       for (const target of targets) await expect(page.locator(target)).toHaveCount(1);
-      const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
-      expect(JSON.parse(ld!)["@type"]).toBe("TechArticle");
+      const ld = await page.locator('script[type="application/ld+json"]').textContent();
+      expect(JSON.parse(ld!)["@graph"][0]["@type"]).toBe("TechArticle");
     });
   }
 

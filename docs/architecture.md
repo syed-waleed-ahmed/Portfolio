@@ -72,6 +72,40 @@ Render output must be identical at build time and in the browser. Nothing a
 page prints depends on the device; the build year is fixed by Vite's
 `define`.
 
+## Search engines
+
+Each page's `<head>` comes from `head.ts`, with its title and description
+from `metaFor` in `routes.ts`; on the home page both lead with the name. An
+indexable page has a canonical link to its `www` address and Open Graph tags
+with the social card (`public/images/og-card.png`, drawn by
+`scripts/gen-og-card.mjs`). The 404 page has `noindex` instead and no
+structured data.
+
+The structured data is one JSON-LD `@graph` per page. It ships as a
+`<script type="application/ld+json">` element, which the browser does not
+run, so the CSP's `script-src` has nothing to block.
+
+| Page | Nodes |
+|---|---|
+| Home | `Person`, `WebSite`, `ProfilePage` whose main entity is the person, `ItemList` of the case studies |
+| Case study | `TechArticle` whose author and publisher is the person, `BreadcrumbList`, `Person`, `WebSite` |
+
+The person is one node, `/#person`, written the same on every page, so each
+page's references resolve within that page. Its `alternateName` is
+`PERSON.alternateNames` in `site.ts`, shorter forms of the name and nothing
+else; `knowsAbout` is the fields the case studies show and every skill listed
+as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles. A
+case study's `datePublished` is `published` in `projects.ts`, the day it went
+live, and every `dateModified` is `SITE.updated`. The content tests check
+each graph's shape, that every `@id` it points to is defined on the same page,
+that the person is identical everywhere, and that the other names use only
+words of the name.
+
+Headings keep their parts apart as text: where a title and its subtitle are
+spans in a grid, a space between them is not drawn but stops the heading
+reading as one run-on word. `robots.txt` allows everything and names the
+sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
+
 ## Content
 
 Facts live once, in `src/content/`:

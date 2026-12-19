@@ -137,21 +137,66 @@ test("titles and descriptions are unique and a sensible length", () => {
     assert.ok(meta.title.length <= 90, `${meta.path}: title is ${meta.title.length} characters`);
     assert.ok(meta.description.length >= 70 && meta.description.length <= 200, `${meta.path}: description is ${meta.description.length} characters`);
   }
+  // A search for the name should find it at the start of the home page's
+  // result, and the description whole: results cut it at about 160.
+  const home = metaFor({ kind: "home" });
+  assert.ok(home.title.startsWith(PERSON.name), "the home page's title does not lead with the name");
+  assert.ok(home.description.includes(PERSON.name), "the home page's description does not name the person");
+  assert.ok(home.description.length <= 160, `the home page's description is ${home.description.length} characters`);
 });
 
+test("the person's other names are forms of their own name", () => {
+  const own = PERSON.name.split(" ");
+  for (const other of PERSON.alternateNames) {
+    const parts = other.split(" ");
+    assert.notEqual(other, PERSON.name);
+    assert.ok(parts.every((part) => own.includes(part)) && new Set(parts).size === parts.length, `"${other}" is not a form of "${PERSON.name}"`);
+  }
+});
+
+test("a case study's publication date is a day no later than the review date", () => {
+  for (const project of projects) {
+    assert.match(project.published, /^\d{4}-\d{2}-\d{2}$/, project.title);
+    assert.ok(!Number.isNaN(Date.parse(project.published)) && project.published <= SITE.updated, `${project.title}: published ${project.published}`);
+  }
+});
+
+type Node = Record<string, unknown>;
+
+// An object holding nothing but "@id" points to a node defined elsewhere.
+const references = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.flatMap(references);
+  if (!value || typeof value !== "object") return [];
+  const keys = Object.keys(value);
+  return keys.length === 1 && keys[0] === "@id" ? [(value as Node)["@id"] as string] : Object.values(value).flatMap(references);
+};
+
 test("each page's head carries valid structured data and the right indexing", () => {
+  const people = new Set<string>();
   for (const route of PAGES) {
     const head = renderHead(route);
     const blocks = [...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(([, json]) => JSON.parse(json!));
     const meta = metaFor(route);
     if (meta.indexable) assert.match(head, new RegExp(`<link rel="canonical" href="${SITE.url}${meta.path}" />`));
     else assert.match(head, /<meta name="robots" content="noindex" \/>/);
+    if (!meta.indexable) {
+      assert.equal(blocks.length, 0, `${meta.path}: a page kept out of the index needs no structured data`);
+      continue;
+    }
+    assert.equal(blocks.length, 1, `${meta.path}: the structured data should be one graph`);
+    assert.equal(blocks[0]["@context"], "https://schema.org");
+    const graph: Node[] = blocks[0]["@graph"];
+    const types = graph.map((node) => node["@type"]);
     if (route.kind === "home") {
-      assert.deepEqual(blocks.map((block) => block["@type"]), ["Person", "WebSite", "ProfilePage", "ItemList"]);
+      assert.deepEqual(types, ["Person", "WebSite", "ProfilePage", "ItemList"]);
       assert.match(head, /rel="preload" as="image"/, "the home page preloads the portrait");
     }
-    if (route.kind === "case-study") assert.equal(blocks[0]["@type"], "TechArticle");
+    if (route.kind === "case-study") assert.deepEqual(types, ["TechArticle", "BreadcrumbList", "Person", "WebSite"]);
+    const defined = new Set(graph.map((node) => node["@id"]));
+    for (const id of references(graph)) assert.ok(defined.has(id), `${meta.path}: ${id} is pointed to but not defined on the page`);
+    people.add(JSON.stringify(graph.find((node) => node["@type"] === "Person")));
   }
+  assert.equal(people.size, 1, "the person is described differently on different pages");
 });
 
 // ----- The contact form's rules ---------------------------------------------

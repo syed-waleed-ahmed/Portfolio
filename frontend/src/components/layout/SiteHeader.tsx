@@ -15,9 +15,15 @@ export default function SiteHeader({ onHome }: { onHome: boolean }) {
   return (
     <header className="site-header">
       <div className="container site-header__inner">
+        {/* The margin draws the gap before the role; the hidden comma keeps
+            the link's text from reading "AhmedAI" to a screen reader or a
+            search engine. */}
         <a className="site-header__home" href={onHome ? "#top" : "/"}>
           {PERSON.name}
-          <span className="site-header__role">{PERSON.title}</span>
+          <span className="site-header__role">
+            <span className="visually-hidden">, </span>
+            {PERSON.title}
+          </span>
         </a>
 
         <nav className="site-nav" aria-label="Primary">

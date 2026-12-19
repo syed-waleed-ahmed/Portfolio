@@ -59,8 +59,10 @@ export default function CaseStudy({ project, glance, role, sections }: Props) {
           <p className="meta">
             {project.context} · {project.period}
           </p>
+          {/* The space is not drawn (the heading is a grid), but it keeps the
+              title and subtitle two words apart in the heading's text. */}
           <h1 id="case-title" className="case__title">
-            {project.title}
+            {project.title}{" "}
             <span className="case__subtitle">{project.subtitle}</span>
           </h1>
           <p className="case__summary">{project.summary}</p>

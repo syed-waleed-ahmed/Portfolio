@@ -9,6 +9,8 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 - About's Open source paragraph names one fix in each of the four projects, DeerFlow now among them, and links to the full list of pull requests on GitHub instead of naming five.
 - The contact form's message box grows with its text instead of scrolling inside a fixed height, and has no resize handle. In a browser without CSS `field-sizing` it keeps its height and scrolls.
 - The site's address is `https://www.syedwaleedahmed.me`. The bare domain sends every page, with its path and query, to the same page on `www`, so old links keep working; the canonical links, the sitemap, the structured data and `security.txt` name the new address.
+- In search results the home page's description opens with my name. The structured data gives the shorter forms of the name, and marks each case study as an article by me, with the day it went live and a breadcrumb to the home page.
+- A case study's title and subtitle, the hero's greeting and claim, and the header's name and role read as separate words to screen readers and search engines. They ran together, as in "AhmedAI".
 
 ### Added
 

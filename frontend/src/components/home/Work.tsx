@@ -52,7 +52,7 @@ export default function Work() {
           {featured.context} · {featured.period}
         </p>
         <h3 id="feature-title" className="feature__title">
-          {featured.title}
+          {featured.title}{" "}
           <span className="feature__subtitle">{featured.subtitle}</span>
         </h3>
         <p className="feature__summary">{featured.summary}</p>
