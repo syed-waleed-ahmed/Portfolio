@@ -196,6 +196,8 @@ jobs:
     name: Deploy
     needs: [frontend, e2e, e2e-engines, secret-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # Passes no secret: deploy.yml reads the Cloudflare token from the
-    # production environment, which only its deploy job can open.
+    # A called workflow sees only the secrets its caller hands on, and an
+    # environment secret is no exception: without inherit, the deploy job's
+    # production environment cannot supply the Cloudflare token.
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
