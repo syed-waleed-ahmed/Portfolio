@@ -124,6 +124,10 @@ const check = async () => {
   const body = health.ok ? await health.json().catch(() => null) : null;
   if (body?.status !== "ok") problems.push(`/api/health answered ${health.status}, expected 200 with status ok`);
   else if (body.mailer !== "configured") problems.push("/api/health reports the mail secrets missing: run `wrangler secret put` for RESEND_API_KEY, EMAIL_FROM and EMAIL_TO");
+  //    _headers does not reach what the Worker answers, so the API has to
+  //    state HSTS itself.
+  const hsts = everywhere.find(([name]) => name === "strict-transport-security")?.[1];
+  if (hsts && !same(health.headers.get("strict-transport-security") ?? "", hsts)) problems.push(`/api/health: strict-transport-security is ${JSON.stringify(health.headers.get("strict-transport-security"))}, expected ${JSON.stringify(hsts)}`);
 
   // 5. Plain HTTP goes to HTTPS, and every other hostname the Worker is
   //    attached to goes to this origin. Both are settings in the Cloudflare

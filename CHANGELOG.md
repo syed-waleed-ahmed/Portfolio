@@ -11,6 +11,15 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Fixed
 
 - The browser was told that a case study figure is 736px wide when it is up to 968px, so it chose a file too small for the space.
+- A message of the full 5,000 characters in a script outside Latin was refused as too large: always when the form posted without JavaScript, and for Chinese, Japanese or Korean text with it too. The body cap is 64 KB, which holds the longest message the fields allow.
+
+### Security
+
+- The contact form sends at most fifty messages a day from all senders together, on top of five per sender per quarter hour. Each address had its own five, so a sender with many could fill the inbox and use up the mail provider's allowance.
+- An address that carries a display name, a second address or invisible characters is refused, and a subject can no longer reverse the direction of its own text.
+- The API answers with an HSTS header of its own, reads a body only as far as its cap, and treats a honeypot field holding anything but empty text as filled. An IPv4 address written as IPv6 keeps its own quota.
+- Wrangler runs from a lockfile of its own, so every package in the deploy step is pinned by hash, and is updated to 4.173.1: the version pinned before had a known high-severity advisory in a dependency it uses for local development. Workflows install packages without running their install scripts, and the Cloudflare token is visible to the publish step only.
+- Cloudflare's per-request log of API calls, which records the caller's address and headers, is switched off; the Worker's own log lines name events only.
 
 ## [4.3.0] - 2026-12-19
 

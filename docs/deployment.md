@@ -13,15 +13,16 @@ configured in `frontend/wrangler.jsonc` and published by
    published from a pull request.
 2. A push to `main` runs the same jobs, and once all of them pass, calls
    `deploy.yml`, which builds again behind the prebuild gate and runs
-   `wrangler deploy`. Cloudflare switches to the new version only when the
-   upload has finished, so a cancelled run leaves the previous one live.
+   `wrangler deploy` with the Wrangler pinned in `deploy/package-lock.json`.
+   Cloudflare switches to the new version only when the upload has finished,
+   so a cancelled run leaves the previous one live.
 3. `scripts/verify-deploy.mjs` then checks the live origin: it serves this
    build's entry script, applies every rule in `_headers`, answers every page
    in the sitemap, follows every rule in `_redirects` with a 301 (each of those
    pages asked for without its trailing slash, and the address of a retired
    page), answers unknown paths with the 404 page and a 404,
    redirects HTTP and `www` to the apex, and reports the Worker healthy with
-   its mail secrets set. Any failure fails the run.
+   its mail secrets set and its own HSTS header. Any failure fails the run.
 
 `deploy.yml` can also be run by hand (`workflow_dispatch`) to republish `main`.
 That path skips CI but not the prebuild gate.
@@ -33,13 +34,14 @@ weekly `links.yml` checks every link in the content and the docs.
 ## One-time setup: the Worker's secrets
 
 The contact API needs three values. They are Worker secrets, so they survive
-deploys and never appear in the repository. From `frontend/`, with Wrangler
-signed in to the account that owns the site:
+deploys and never appear in the repository. From the repository root, with
+Wrangler signed in to the account that owns the site:
 
 ```bash
-npx wrangler@4.168.0 secret put RESEND_API_KEY
-npx wrangler@4.168.0 secret put EMAIL_FROM     # Portfolio contact form <contact@syedwaleedahmed.me>
-npx wrangler@4.168.0 secret put EMAIL_TO       # the inbox that receives messages
+npm ci --prefix deploy                                         # Wrangler, from its lockfile
+npm --prefix deploy run wrangler -- secret put RESEND_API_KEY
+npm --prefix deploy run wrangler -- secret put EMAIL_FROM     # Portfolio contact form <contact@syedwaleedahmed.me>
+npm --prefix deploy run wrangler -- secret put EMAIL_TO       # the inbox that receives messages
 ```
 
 The same can be done in the dashboard under the Worker's Settings, Variables
@@ -73,7 +75,17 @@ Objects are available on the free Workers plan.
 | `CLOUDFLARE_API_TOKEN` | Repository secret | Scoped to Workers on one account; used only by `deploy.yml` |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository variable | An identifier, kept out of `wrangler.jsonc` so the file is safe to publish |
 
-The `production` environment accepts deployments from `main` only.
+The `production` environment accepts deployments from `main` only. That rule
+guards a secret only if the secret belongs to the environment: a repository
+secret can be read by a workflow on any branch. The deploy job declares the
+environment, so it receives an environment secret of the same name in
+preference to the repository's: the token can be moved there without a
+change to either workflow.
+
+The token is in the environment of one step, the publish. Wrangler is
+installed before it, from `deploy/package-lock.json` and without install
+scripts, so every package that step runs is pinned by hash. Dependabot
+proposes Wrangler updates weekly, a week after each release.
 
 ## Domain
 
@@ -118,6 +130,14 @@ assets), so a deploy is visible on the next visit. Fingerprinted files in
 names and revalidates. `/sw.js` is a kill switch that unregisters a service
 worker an old version of the site installed; it stays, because removing it
 would leave such a worker running.
+
+A rule in `_headers` applies to its path whatever the status, and Cloudflare
+answers a path that matches no file itself, without running the Worker. So a
+404 under `/assets/` or `/fonts/` carries the year-long rule too, and nothing
+in the repository can change that short of sending every file request
+through the Worker. The names there are content hashes, so a browser meets
+such a 404 only by asking for a new file in the seconds a deploy takes to
+reach every location.
 
 ## Rolling back
 

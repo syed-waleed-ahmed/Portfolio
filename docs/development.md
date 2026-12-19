@@ -7,6 +7,7 @@ Node 24 (pinned in `.nvmrc`; any of `^22.19 || ^24.5 || >=26` works).
 ```bash
 npm run install:all          # npm ci in frontend/
 npm run dev                  # Vite on :5173, client-rendered, all pages
+npm ci --prefix deploy       # once: Wrangler, from its own lockfile
 npm run dev:api              # wrangler dev on :8787, the Worker and its limiter
 ```
 
@@ -15,6 +16,10 @@ local Worker. Without `dev:api` the form reports that the server could not be
 reached; it never posts to production. To send real mail locally, copy
 `frontend/.dev.vars.example` to `frontend/.dev.vars` and fill it in; the file
 is gitignored. Without it the API answers 503.
+
+Wrangler is not a dependency of the site. `deploy/` holds its manifest and
+lockfile and nothing else, so only the deploy and local API work install it;
+`npm --prefix deploy run wrangler -- <command>` runs it against `frontend/`.
 
 The dev server renders in the browser only. To see the prerendered pages, build
 and serve them with their production headers:

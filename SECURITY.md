@@ -21,7 +21,7 @@ repository. Out of scope: third-party services the site uses (Cloudflare, Resend
 programmes; findings that need access to a developer's machine; and missing hardening with no demonstrated impact.
 
 Please do not run load tests or send bulk messages through the contact form: it delivers to a real inbox, and a
-rate limit of five messages per client per fifteen minutes applies.
+rate limit of five messages per client per fifteen minutes applies, with a cap of fifty a day in all.
 
 ## Safe harbour
 

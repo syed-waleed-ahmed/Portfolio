@@ -28,6 +28,7 @@ frontend/
   scripts/         prerender.mjs, verify-deploy.mjs
   test/            Content and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
+deploy/            Wrangler's manifest and lockfile, and nothing else
 test/              Repository invariants
 scripts/           The social card generator and the release-notes formatter
 docs/              This file, development, deployment, design
@@ -67,9 +68,8 @@ writing the fragment into the address, and removes one an address arrives
 with. The form itself posts natively before hydration, and the Worker answers
 such a post with a plain page.
 
-Render output must be identical at build time and in the browser. The one
-platform-dependent value, the Command key on Apple devices, is read with
-`useSyncExternalStore` after hydration; the build year is fixed by Vite's
+Render output must be identical at build time and in the browser. Nothing a
+page prints depends on the device; the build year is fixed by Vite's
 `define`.
 
 ## Content
@@ -96,10 +96,11 @@ its diagrams as data (`components/case-study/Diagram.tsx` draws them).
 
 | | |
 |---|---|
-| Body | JSON `{ name, email, subject, message, website }`, or the same fields form-encoded when the page posts before its script loads. 16 KB at most. |
-| Rules | From `src/shared/contact.ts`, which the form imports too: every field required and trimmed; name and email up to 100 characters, subject 200, message 5,000; an address with control characters or unpaired surrogates is refused. |
+| Body | JSON `{ name, email, subject, message, website }`, or the same fields form-encoded when the page posts before its script loads. 64 KB at most, which holds the longest message the fields allow in any script; a longer body is refused as it is read, not after. |
+| Rules | From `src/shared/contact.ts`, which the form imports too: every field required and trimmed; name and email up to 100 characters, subject 200, message 5,000. An address is refused if it holds control or invisible characters, unpaired surrogates, or the brackets, quotes and separators that could carry a display name or a second address into the reply. |
 | Rate limit | 5 per client per 15 minutes. The client is the `CF-Connecting-IP` address, or its /56 for IPv6. |
-| Honeypot | A filled `website` field gets the same 200 a real send gets, and nothing is sent. |
+| Daily cap | 50 messages a day from every client together, counted only when a message is about to be sent. Each address has its own five, so this is what stops a sender who has many. |
+| Honeypot | A `website` field holding anything but empty text gets the same 200 a real send gets, and nothing is sent. |
 
 | Status | When |
 |---|---|
@@ -109,20 +110,21 @@ its diagrams as data (`components/case-study/Diagram.tsx` draws them).
 | 405, 415, 413 | Wrong method, content type, or size |
 | 429 | Over the limit, with `Retry-After` |
 | 502 | Resend refused, could not be reached, or did not answer in 10 seconds |
-| 503 | The mail secrets are not set, or the rate limiter could not answer |
+| 503 | The mail secrets are not set, the rate limiter could not answer, or the day's cap is reached (with `Retry-After`) |
 | 500 | Anything else; no detail is returned |
 
 `GET /api/health` answers `{ status: "ok", mailer: "configured" | "missing" }`
 and is what the deploy verification reads. Any other path under `/api/`
 answers 404, with the same API headers.
 
-The order is parse, validate, limit, honeypot, send: a body that cannot be
-parsed or does not validate costs no quota, so a visitor fixing a typo is never
-locked out. If the limiter cannot answer, the API answers 503 and sends
-nothing. The limiter is a Durable Object per client holding only
+The order is parse, validate, limit, honeypot, cap, send: a body that cannot
+be parsed or does not validate costs no quota, so a visitor fixing a typo is
+never locked out, and a trapped message uses none of the day's allowance. If
+the limiter cannot answer, the API answers 503 and sends nothing. The limiter
+is a Durable Object per client, and one more for everyone, each holding only
 the times of recent submissions, deleted by an alarm when the window passes.
-Logs record events (`contact.sent`, `contact.rate_limited`), never what a
-visitor typed.
+Logs record events (`contact.sent`, `contact.rate_limited`,
+`contact.capped`), never what a visitor typed.
 
 ## Security and privacy
 
@@ -133,19 +135,28 @@ visitor typed.
 - **Other headers** (`public/_headers`): HSTS, `nosniff`,
   `X-Frame-Options: DENY`, a strict referrer policy, `Cross-Origin-Opener-Policy`,
   and a permissions policy that denies camera, microphone and location. The
-  Worker sets its own on API responses: `no-store`, `nosniff` and
-  `default-src 'none'`.
+  Worker sets its own on API responses: `no-store`, `nosniff`,
+  `default-src 'none'` and the same HSTS value, which the invariants test
+  compares.
 - **No tracking:** no analytics, no cookies, no third-party requests. The
   browser suite fails if a page sets a cookie or calls another host.
 - **Visitor data:** only what the form sends. The Worker passes a message to
-  Resend for delivery and stores none of it; the limiter holds the times of a
-  client's recent submissions for 15 minutes, and logs carry event names only.
+  Resend for delivery and stores none of it. The limiter holds the times of a
+  client's recent submissions for 15 minutes, and the times of the day's sent
+  messages with no address beside them. The Worker's log lines carry event
+  names only, and Cloudflare's own per-request log, which would record the
+  address and headers of every API call, is switched off in `wrangler.jsonc`.
 - **The form:** same-origin only, validated on both sides from one module,
   escaped for HTML and URL-encoded where an address becomes a `mailto:` link,
   with header fields flattened so a value cannot add a header.
 - **Secrets:** the Resend key and the mail addresses are Worker secrets, set
   with Wrangler; none is in the repository. CI runs gitleaks over the full
   history and `npm audit` on production dependencies.
+- **Supply chain:** actions are pinned to commit SHAs, and both lockfiles
+  pin every package by hash. Workflows install without running install
+  scripts, Wrangler runs from its own lockfile in `deploy/`, and the
+  Cloudflare token is in the environment of the one step that publishes.
+  Dependabot waits seven days before proposing a new release.
 - **Reporting:** `SECURITY.md`, and `/.well-known/security.txt` (RFC 9116),
   which the prerender writes so its required expiry date moves forward with
   every deploy.
@@ -159,6 +170,8 @@ visitor typed.
 | The contact API in the site's Worker | Express on Render's free tier | Render slept after 15 minutes, so the first message waited up to a minute; it also needed CORS, a guessed proxy count for rate limiting and dashboard-only settings. The Worker has none of those. The cost is a one-time secret setup and a Durable Object for exact limits. |
 | Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
 | A Durable Object for the rate limit | Cloudflare's rate-limiting binding | The binding counts per data centre over 10 or 60 seconds only. |
+| A daily cap on sends, counted in the same Durable Object class | A CAPTCHA or Turnstile | A per-client limit is multiplied by every address a sender holds. A cap needs no third-party script and no challenge for real visitors. The cost: a flood can use the day's allowance, and the form then points to the email address until a slot frees. |
+| Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
 | No analytics | Google Analytics behind a consent banner | It was the heaviest script on the page (179 kB) and the only reason for cookies. Cloudflare's own request statistics remain. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |

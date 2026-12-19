@@ -29,11 +29,14 @@
     "run_worker_first": ["/api/*"]
   },
   // The contact form's rate limiter: one SQLite-backed Durable Object per
-  // client address, available on the free plan (worker/limiter.ts).
+  // client address and one for every client together, available on the free
+  // plan (worker/limiter.ts).
   "durable_objects": {
     "bindings": [{ "name": "CONTACT_LIMITER", "class_name": "ContactLimiter" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ContactLimiter"] }],
-  // Worker logs in the dashboard: the API logs events, never message contents.
-  "observability": { "enabled": true }
+  // Worker logs in the dashboard: the API's own lines, which name events and
+  // never hold message contents. Cloudflare's record of each request, with
+  // its address and headers, is switched off.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

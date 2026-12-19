@@ -24,7 +24,7 @@ each project with its architecture, how it was evaluated, and what it does not d
 ```text
 Browser ──> Cloudflare: prerendered pages from frontend/dist, with strict security headers
    └── POST /api/contact ──> Worker ──> Resend ──> inbox
-                               └── rate limit: one Durable Object per client
+                               └── rate limits: a Durable Object per client, and one for the day's total
 ```
 
 - **Prerendered, then hydrated.** Every page, including each case study, is an HTML file written at build time
@@ -32,7 +32,7 @@ Browser ──> Cloudflare: prerendered pages from frontend/dist, with strict se
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
   structured data and the sitemap all read them.
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
-  form uses, rate-limits per client with a Durable Object, and sends it through Resend. It works without
+  form uses, rate-limits per client and per day with Durable Objects, and sends it through Resend. It works without
   JavaScript too.
 - **No analytics, no cookies, no third-party requests,** and a Content Security Policy with no inline code.
 
@@ -54,7 +54,7 @@ git clone https://github.com/syed-waleed-ahmed/Portfolio.git
 cd Portfolio
 npm run install:all
 npm run dev          # the site on http://localhost:5173
-npm run dev:api      # optional: the contact API on :8787 (wrangler dev)
+npm run dev:api      # optional: the contact API on :8787 (run npm ci --prefix deploy once first)
 ```
 
 | Command | |

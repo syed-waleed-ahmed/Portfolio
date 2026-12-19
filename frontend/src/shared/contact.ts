@@ -20,10 +20,17 @@ export const HONEYPOT = "website";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Control characters and unpaired surrogates pass EMAIL_RE but no mailbox can
-// hold them, and an address cannot be cleaned without becoming another one.
-const EMAIL_UNSENDABLE_RE = /[\p{Cc}\p{Cs}]/u;
+// hold them. Brackets, quotes and separators are legal only in forms no mail
+// provider issues, and in a Reply-To they can pass a display name or a second
+// address along. An address cannot be cleaned without becoming another one,
+// so each of these is refused.
+const EMAIL_UNSENDABLE_RE = /[\p{Cc}\p{Cs}<>()[\],;:"\\]/u;
+// Characters that print nothing, such as the ones that reverse text direction,
+// can make an address read as another. The two joiners stay: a domain name in
+// Persian or an Indic script may hold one.
+const EMAIL_INVISIBLE_RE = /(?![\u200C\u200D])\p{Cf}/u;
 
-const isEmail = (value: string) => EMAIL_RE.test(value) && !EMAIL_UNSENDABLE_RE.test(value);
+const isEmail = (value: string) => EMAIL_RE.test(value) && !EMAIL_UNSENDABLE_RE.test(value) && !EMAIL_INVISIBLE_RE.test(value);
 
 export type FieldErrors = Partial<Record<FieldName, string>>;
 

@@ -1,38 +1,72 @@
 // POST /api/contact. The order is deliberate: a body that cannot be parsed or
 // does not validate is refused before it costs the sender any quota, so a
-// visitor correcting a typo is never locked out; then the rate limit, then the
-// honeypot, then the send.
+// visitor correcting a typo is never locked out; then the client's rate limit,
+// then the honeypot, then the day's cap for everyone, then the send.
 import { PERSON } from "../src/content/site.ts";
 import { CONTACT_ENDPOINT, HONEYPOT, validateContact, type ContactResponse, type ContactValues, type FieldName } from "../src/shared/contact.ts";
 import { mailerConfigured, type Env } from "./env.ts";
-import { clientKey, type Verdict } from "./limiter.ts";
+import { CLIENT, clientKey, EVERYONE, EVERYONE_KEY, limiterUrl, type Rule, type Verdict } from "./limiter.ts";
 import { EmailDeliveryError, sendContactEmail } from "./mailer.ts";
 
-export const MAX_BODY_BYTES = 16 * 1024;
+// Room for the longest message the fields allow, however it arrives: 5,400
+// characters in all, and a form post writes a character outside Latin as up
+// to nine bytes.
+export const MAX_BODY_BYTES = 64 * 1024;
 
 export interface Deps {
+  // The client's own quota, by its key.
   limit(key: string, env: Env): Promise<Verdict>;
+  // The cap on what every client together may send in a day.
+  cap(env: Env): Promise<Verdict>;
   send(values: ContactValues, env: Env): Promise<void>;
   log(event: Record<string, unknown>): void;
 }
 
+const ask = async (env: Env, name: string, rule: Rule) => {
+  const stub = env.CONTACT_LIMITER.get(env.CONTACT_LIMITER.idFromName(name));
+  return (await (await stub.fetch(new Request(limiterUrl(rule), { method: "POST" }))).json()) as Verdict;
+};
+
 const defaultDeps: Deps = {
-  async limit(key, env) {
-    const stub = env.CONTACT_LIMITER.get(env.CONTACT_LIMITER.idFromName(key));
-    return (await (await stub.fetch(new Request("https://limiter/hit", { method: "POST" }))).json()) as Verdict;
-  },
+  limit: (key, env) => ask(env, key, CLIENT),
+  cap: (env) => ask(env, EVERYONE_KEY, EVERYONE),
   send: (values, env) => sendContactEmail(values, env),
   // Structured, and never with what the visitor typed: the logs hold events,
   // not messages or addresses.
   log: (event) => console.log(JSON.stringify(event)),
 };
 
+// public/_headers covers files only, so the API states its own. The HSTS
+// value is the one there; the invariants test keeps the two the same.
 export const API_HEADERS = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 };
+
+// The body as text, or null once it passes the cap. Read a piece at a time,
+// so a sender that declares no length cannot make the Worker hold more than
+// the cap before it is refused.
+async function readBody(request: Request): Promise<string | null> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 
 // Without JavaScript the form posts itself, and the visitor gets a plain page
 // back instead of JSON, with a way home. Every string here is the site's own;
@@ -77,9 +111,8 @@ export async function handleContact(request: Request, env: Env, deps: Deps = def
 
   if (type !== "application/json" && !isForm) return answer(415, { ok: false, error: "Send JSON or a form." });
 
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return answer(413, { ok: false, error: "The message is too large." });
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return answer(413, { ok: false, error: "The message is too large." });
+  const raw = await readBody(request);
+  if (raw === null) return answer(413, { ok: false, error: "The message is too large." });
 
   let body: unknown;
   if (isForm) {
@@ -110,9 +143,10 @@ export async function handleContact(request: Request, env: Env, deps: Deps = def
   }
 
   // Filled only by bots that complete every input. The answer is the one a
-  // real send gets, so a bot learns nothing, and nothing is sent.
+  // real send gets, so a bot learns nothing, and nothing is sent. The form
+  // sends a string, so any other value there is not the form's either.
   const trap = (body as Record<string, unknown>)[HONEYPOT];
-  if (typeof trap === "string" && trap.trim()) {
+  if (typeof trap === "string" ? trap.trim() !== "" : trap != null) {
     deps.log({ event: "contact.honeypot" });
     return answer(200, { ok: true });
   }
@@ -120,6 +154,20 @@ export async function handleContact(request: Request, env: Env, deps: Deps = def
   if (!mailerConfigured(env)) {
     deps.log({ event: "contact.not_configured" });
     return answer(503, { ok: false, error: "The contact form is not configured right now." });
+  }
+
+  // Counted last, so only a message that is about to be sent uses the day's
+  // allowance. Like the client's limit, no answer means no send.
+  let capped: Verdict;
+  try {
+    capped = await deps.cap(env);
+  } catch (error) {
+    deps.log({ event: "contact.limiter_error", reason: error instanceof Error ? error.name : "unknown" });
+    return answer(503, { ok: false, error: "The contact form is not available right now." });
+  }
+  if (!capped.allowed) {
+    deps.log({ event: "contact.capped" });
+    return answer(503, { ok: false, error: "The contact form has taken all the messages it accepts in a day." }, { "Retry-After": String(capped.retryAfter ?? 3600) });
   }
 
   try {

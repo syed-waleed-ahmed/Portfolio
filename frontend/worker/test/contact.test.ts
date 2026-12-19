@@ -22,9 +22,15 @@ function harness(overrides: Partial<Deps> = {}) {
   const sent: ContactValues[] = [];
   const events: Record<string, unknown>[] = [];
   const keys: string[] = [];
+  // How often the day's cap for everyone was asked for a slot.
+  const caps = { count: 0 };
   const deps: Deps = {
     limit: async (key) => {
       keys.push(key);
+      return { allowed: true };
+    },
+    cap: async () => {
+      caps.count += 1;
       return { allowed: true };
     },
     send: async (values) => {
@@ -33,7 +39,7 @@ function harness(overrides: Partial<Deps> = {}) {
     log: (event) => events.push(event),
     ...overrides,
   };
-  return { deps, sent, events, keys };
+  return { deps, sent, events, keys, caps };
 }
 
 const post = (body: string | object, headers: Record<string, string> = {}) =>
@@ -62,6 +68,20 @@ test("a tripped honeypot gets the same answer and nothing is sent", async () => 
   assert.equal(await trapped.text(), real);
   assert.equal(h.sent.length, 1, "only the real message was sent");
   assert.ok(h.events.some((event) => event.event === "contact.honeypot"));
+  assert.equal(h.caps.count, 1, "a trapped message uses none of the day's allowance");
+});
+
+test("a honeypot filled with anything but text is a trap too", async () => {
+  const h = harness();
+  for (const website of [true, 1, ["x"], { a: 1 }]) {
+    assert.equal((await handleContact(post({ ...VALID, website }), configured, h.deps)).status, 200, JSON.stringify(website));
+  }
+  assert.equal(h.sent.length, 0);
+  // What the form itself sends, and a client that leaves the field out.
+  for (const body of [{ ...VALID, website: "" }, { ...VALID, website: "   " }, { ...VALID, website: null }, VALID]) {
+    await handleContact(post(body), configured, h.deps);
+  }
+  assert.equal(h.sent.length, 4);
 });
 
 test("invalid input is a 400 naming the field, and costs no quota", async () => {
@@ -88,11 +108,39 @@ test("a body over the cap is a 413, whether or not it declares its length", asyn
   assert.equal(h.keys.length, 0);
 });
 
-test("the largest message the field caps allow fits under the body cap", async () => {
+test("a body with no declared length is refused at the cap, not read to its end", async () => {
   const h = harness();
-  const largest = { name: "n".repeat(100), email: `${"e".repeat(88)}@example.co`, subject: "s".repeat(200), message: "m".repeat(5000), website: "" };
-  const response = await handleContact(post(largest), configured, h.deps);
-  assert.equal(response.status, 200);
+  const piece = new TextEncoder().encode("x".repeat(1024));
+  let pieces = 0;
+  // Far more than the cap, handed over a kilobyte at a time on request.
+  const endless = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pieces += 1;
+      if (pieces > 10_000) controller.close();
+      else controller.enqueue(piece);
+    },
+  });
+  const request = new Request(`${ORIGIN}/api/contact`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: ORIGIN },
+    body: endless,
+    duplex: "half",
+  } as RequestInit);
+  assert.equal((await handleContact(request, configured, h.deps)).status, 413);
+  assert.ok(pieces < 2 * (MAX_BODY_BYTES / 1024), `read ${pieces} KB of a body capped at ${MAX_BODY_BYTES / 1024} KB`);
+});
+
+test("the largest message the field caps allow fits under the body cap, in any script and either encoding", async () => {
+  const h = harness();
+  // One character that takes three bytes as text and nine in a form post.
+  for (const fill of ["m", "\u5B57"]) {
+    const largest = { name: fill.repeat(100), email: `${"e".repeat(88)}@example.co`, subject: fill.repeat(200), message: fill.repeat(5000), website: "" };
+    assert.equal((await handleContact(post(largest), configured, h.deps)).status, 200, "as JSON");
+    const form = post(new URLSearchParams(largest).toString(), { "Content-Type": "application/x-www-form-urlencoded" });
+    assert.equal((await handleContact(form, configured, h.deps)).status, 200, "as a form post");
+  }
+  assert.equal(h.sent.length, 4);
+  assert.equal(h.sent[3]!.message.length, 5000);
 });
 
 test("a refused limiter is a 429 with Retry-After, and nothing is sent", async () => {
@@ -100,6 +148,40 @@ test("a refused limiter is a 429 with Retry-After, and nothing is sent", async (
   const response = await handleContact(post(VALID), configured, h.deps);
   assert.equal(response.status, 429);
   assert.equal(response.headers.get("Retry-After"), "120");
+  assert.equal(h.sent.length, 0);
+});
+
+test("once the day's cap for everyone is reached, the form says so and nothing is sent", async () => {
+  const h = harness({ cap: async () => ({ allowed: false, retryAfter: 7200 }) });
+  const response = await handleContact(post(VALID), configured, h.deps);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Retry-After"), "7200");
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((event) => event.event === "contact.capped"));
+  // Without JavaScript the page that comes back still offers the address.
+  const form = new URLSearchParams({ ...VALID, website: "" }).toString();
+  const page = await handleContact(post(form, { "Content-Type": "application/x-www-form-urlencoded" }), configured, h.deps);
+  assert.match(await page.text(), /mailto:/);
+});
+
+test("the day's cap counts only messages that are about to be sent", async () => {
+  const h = harness();
+  await handleContact(post({ ...VALID, email: "not-an-email" }), configured, h.deps);
+  await handleContact(post({ ...VALID, website: "http://spam.example" }), configured, h.deps);
+  await handleContact(post(VALID), { ...configured, RESEND_API_KEY: undefined }, h.deps);
+  assert.equal(h.caps.count, 0, "invalid, trapped and unconfigured requests use none of it");
+  await handleContact(post(VALID), configured, h.deps);
+  assert.equal(h.caps.count, 1);
+});
+
+test("a cap that cannot answer is a 503, and nothing is sent", async () => {
+  const h = harness({
+    cap: async () => {
+      throw new Error("Durable Object unavailable");
+    },
+  });
+  const response = await handleContact(post(VALID), configured, h.deps);
+  assert.equal(response.status, 503);
   assert.equal(h.sent.length, 0);
 });
 
@@ -179,6 +261,15 @@ test("a plain form post that does not validate gets a page with a way back", asy
   assert.match(html, /Message not sent/);
   assert.match(html, /Back button/);
   assert.doesNotMatch(html, /<b>nope/, "nothing the visitor typed is echoed");
+});
+
+test("every answer from the API carries its own security headers", async () => {
+  const h = harness();
+  for (const response of [await handleContact(post(VALID), configured, h.deps), await handleContact(post("{not json"), configured, h.deps), await handleContact(new Request(`${ORIGIN}/api/contact`), configured, h.deps)]) {
+    assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000; includeSubDomains");
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+  }
 });
 
 test("the log records events, never what the visitor typed", async () => {

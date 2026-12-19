@@ -32,6 +32,23 @@ updates:
       prefix-development: "chore(deps-dev)"
     labels: ["dependencies", "frontend"]
 
+  # Wrangler, which only the deploy job and local API work install. One group:
+  # it is one tool, and its own dependencies move with it.
+  - package-ecosystem: "npm"
+    directory: "/deploy"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    groups:
+      wrangler:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deploy)"
+    labels: ["dependencies", "ci"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

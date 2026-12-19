@@ -23,9 +23,11 @@ const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // Control characters become spaces in anything that lands in a header or a
-// one-line field, so a value cannot add a header or forge a line.
+// one-line field, so a value cannot add a header or forge a line. The
+// characters that override text direction are dropped: they change nothing a
+// person wrote, and can make a subject read as something it is not.
 // eslint-disable-next-line no-control-regex
-const oneLine = (value: string) => value.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim();
+const oneLine = (value: string) => value.replace(/[\u202A-\u202E\u2066-\u2069]/g, "").replace(/[\x00-\x1F\x7F-\x9F]/g, " ").replace(/\s+/g, " ").trim();
 
 // The address goes into mailto: links, a URL, where HTML escaping is not
 // enough: an address may contain "?", "&" and "=", which would let a sender add

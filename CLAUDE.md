@@ -11,7 +11,7 @@ public and is read as a work sample, so docs and comments are part of the produc
 
 One npm project in `frontend/`: a React 19 + TypeScript site, prerendered per page at build time, plus a Cloudflare
 Worker (`frontend/worker/`) that serves the contact API from the same origin. The root `package.json` only
-delegates, and holds `test/invariants.test.ts`. There is no database, no login, no analytics and no client router.
+delegates, and holds `test/invariants.test.ts`; `deploy/` holds only Wrangler's manifest and lockfile. There is no database, no login, no analytics and no client router.
 
 ## Commands
 
@@ -20,7 +20,7 @@ From the repository root:
 ```bash
 npm run install:all   # npm ci in frontend/
 npm run dev           # Vite on :5173 (client render only)
-npm run dev:api       # wrangler dev on :8787; Vite proxies /api to it
+npm run dev:api       # wrangler dev on :8787; Vite proxies /api to it (npm ci --prefix deploy once)
 npm run lint && npm run typecheck
 npm test              # content, routing and Worker tests, then invariants
 npm run build         # prebuild gate, then client build, SSR build, prerender
@@ -48,8 +48,10 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 - A case study is `src/case-studies/<slug>.tsx` using `components/case-study/CaseStudy.tsx`; its diagrams are
   `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry and that file; the route,
   sitemap and structured data follow.
-- The contact API (`worker/contact.ts`): parse, validate, rate-limit, honeypot, send, in that order. Its rules come
-  from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object (`worker/limiter.ts`).
+- The contact API (`worker/contact.ts`): parse, validate, rate-limit, honeypot, the day's cap, send, in that order.
+  Its rules come from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object
+  (`worker/limiter.ts`), one per client and one for everyone. `worker/index.ts` may export only the handler and that
+  class: the runtime refuses to start on any other export.
   Logs carry event names only, never what a visitor typed.
 
 ## Content rules
@@ -108,7 +110,8 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   `content`). Update docs in the same commit as the behaviour, and add a `CHANGELOG.md` entry under `Unreleased` for
   anything visitors would notice.
 - Workflows pin actions to a full commit SHA with a `# vX.Y.Z` comment, read Node from `.nvmrc`, and set
-  `persist-credentials: false` unless the job pushes. The repository requires SHA pinning.
+  `persist-credentials: false` unless the job pushes, and install with `npm ci --ignore-scripts`. The repository
+  requires SHA pinning.
 - Never `npm audit fix --force` in `frontend/`.
 - `graphify-out/` is generated and gitignored; leave it out of searches and edits.
 

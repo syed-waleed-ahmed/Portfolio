@@ -1,7 +1,7 @@
 // The rate limiter's window and the email's escaping.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clientKey, ContactLimiter, LIMIT, WINDOW_MS, type StorageLike } from "../limiter.ts";
+import { CLIENT, clientKey, ContactLimiter, EVERYONE, limiterUrl, type StorageLike } from "../limiter.ts";
 import { composeMessage, EmailDeliveryError, RESEND_URL, sendContactEmail } from "../mailer.ts";
 import type { Env } from "../env.ts";
 
@@ -22,15 +22,37 @@ test("the limiter allows five in the window, refuses the sixth, and frees a slot
   let now = 1_000_000;
   const limiter = new ContactLimiter({ storage }, undefined, () => now);
   const verdict = async () => (await (await limiter.fetch()).json()) as { allowed: boolean; retryAfter?: number };
-  for (let i = 0; i < LIMIT; i++) {
+  for (let i = 0; i < CLIENT.limit; i++) {
     assert.equal((await verdict()).allowed, true, `submission ${i + 1}`);
     now += 1000;
   }
   const refused = await verdict();
   assert.equal(refused.allowed, false);
-  assert.equal(refused.retryAfter, Math.ceil((WINDOW_MS - LIMIT * 1000) / 1000));
-  now = 1_000_000 + WINDOW_MS + 1;
+  assert.equal(refused.retryAfter, Math.ceil((CLIENT.windowMs - CLIENT.limit * 1000) / 1000));
+  now = 1_000_000 + CLIENT.windowMs + 1;
   assert.equal((await verdict()).allowed, true, "the oldest submission has left the window");
+});
+
+test("the object for everyone allows fifty in a day, and its alarm keeps the day's window", async () => {
+  const { storage, data, alarms } = memoryStorage();
+  let now = 0;
+  const limiter = new ContactLimiter({ storage }, undefined, () => now);
+  const verdict = async () => (await (await limiter.fetch(new Request(limiterUrl(EVERYONE), { method: "POST" }))).json()) as { allowed: boolean; retryAfter?: number };
+  assert.ok(EVERYONE.limit > CLIENT.limit && EVERYONE.windowMs > CLIENT.windowMs);
+  for (let i = 0; i < EVERYONE.limit; i++) {
+    assert.equal((await verdict()).allowed, true, `message ${i + 1}`);
+    now += 60_000;
+  }
+  const refused = await verdict();
+  assert.equal(refused.allowed, false);
+  assert.equal(refused.retryAfter, Math.ceil((EVERYONE.windowMs - EVERYONE.limit * 60_000) / 1000));
+  assert.equal(alarms.at(-1), EVERYONE.windowMs, "the alarm waits for the day, not for a client's quarter hour");
+  // An hour in, well past a client's window, the alarm must keep the times.
+  await limiter.alarm();
+  assert.equal((data.get("hits") as number[]).length, EVERYONE.limit);
+  now = EVERYONE.windowMs + EVERYONE.limit * 60_000;
+  await limiter.alarm();
+  assert.equal(data.size, 0);
 });
 
 test("the alarm deletes everything once the window has passed", async () => {
@@ -38,8 +60,8 @@ test("the alarm deletes everything once the window has passed", async () => {
   let now = 0;
   const limiter = new ContactLimiter({ storage }, undefined, () => now);
   await limiter.fetch();
-  assert.deepEqual(alarms, [WINDOW_MS]);
-  now = WINDOW_MS + 1;
+  assert.deepEqual(alarms, [CLIENT.windowMs]);
+  now = CLIENT.windowMs + 1;
   await limiter.alarm();
   assert.equal(data.size, 0, "no submission times are kept after the window");
 });
@@ -50,6 +72,8 @@ test("clients are keyed by IPv4 address and by IPv6 /56", () => {
   assert.equal(key("2001:db8:abcd:12ff::1"), key("2001:db8:abcd:12aa:ffff::9"), "one /56 is one client");
   assert.notEqual(key("2001:db8:abcd:12ff::1"), key("2001:db8:abcd:13ff::1"));
   assert.equal(key("2001:db8:abcd:12ff::1"), "v6:2001:0db8:abcd:12");
+  assert.equal(key("::ffff:198.51.100.4"), "v4:198.51.100.4", "an IPv4 address written as IPv6 keeps its own quota");
+  assert.notEqual(key("::ffff:198.51.100.4"), key("::ffff:198.51.100.5"));
   assert.equal(key(), "unknown");
 });
 
@@ -65,6 +89,12 @@ test("the email escapes HTML and keeps the sender's address from adding paramete
   assert.doesNotMatch(text.split("\n").find((line) => line.startsWith("Subject:")) ?? "", /Bcc:.*\n/);
   assert.equal(replyTo, "jane?bcc=intruder@example.com");
   assert.match(html, /25 Nov 2026, 10:00 UTC/);
+});
+
+test("a subject cannot reverse its own text or carry a control character into a header", () => {
+  const { subject, text } = composeMessage({ ...FIELDS, email: "a@b.co", subject: "Invoice \u202Egnp.exe\u2066 \u0085 due\u009F" });
+  assert.equal(subject, "Portfolio: Invoice gnp.exe due");
+  assert.doesNotMatch(text.split("\n").find((line) => line.startsWith("Subject:")) ?? "", /[\u0080-\u009F\u202A-\u202E\u2066-\u2069]/);
 });
 
 test("text that is not well-formed Unicode is repaired, not a crash", () => {
