@@ -47,8 +47,8 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   `head.ts` and `src/shared/` use relative `.ts` imports and no JSX, because Node loads them with type
   stripping for the tests, the prerender and the Worker. The invariants test enforces it. Elsewhere use the `@/` alias.
 - A case study is `src/case-studies/<slug>.tsx` using `components/case-study/CaseStudy.tsx`; its diagrams are
-  `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry and that file; the route,
-  sitemap and structured data follow.
+  `DiagramSpec` data drawn by `Diagram.tsx`. Adding a project means a `projects.ts` entry, with `published` and
+  `updated` set to the day it goes live, and that file; the route, sitemap and structured data follow.
 - The contact API (`worker/contact.ts`): parse, validate, the Turnstile check (`worker/turnstile.ts`), rate-limit,
   honeypot, the day's cap, send, in that order. The page earns the token in `components/home/useTurnstile.ts`.
   Its rules come from `src/shared/contact.ts`, which the form imports too. The limiter is a Durable Object
@@ -114,8 +114,11 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   is on, with the DS record at Spaceship: delete it before moving the nameservers or the registrar, or the domain
   stops resolving.
 - **`public/sw.js`** is a kill switch for a service worker an old version installed. Keep it.
-- **`SITE.updated`** in `content/site.ts` is the content's review date, shown in the footer and the sitemap; move it
-  when content changes.
+- **`SITE.updated`** in `content/site.ts` is the content's review date, shown in the footer and as the home page's
+  `lastmod`; move it when content changes.
+- **A project's `updated`** in `content/projects.ts` is the day its case study last changed: its `lastmod` in the
+  sitemap and its article's `dateModified`. Move it when that case study's copy, figures, tables or diagrams change
+  (not for a reformat or refactor); the content tests hold `published` <= `updated` <= `SITE.updated`.
 
 ## Conventions
 

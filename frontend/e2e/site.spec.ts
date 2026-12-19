@@ -4,7 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../src/content/projects.ts";
-import { PERSON, SECTIONS } from "../src/content/site.ts";
+import { PERSON, SECTIONS, SITE } from "../src/content/site.ts";
 import { RETIRED } from "../src/routes.ts";
 
 const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
@@ -123,6 +123,12 @@ test.describe("every page", () => {
     await expect(heading).toHaveText(new RegExp(`^hi, ${PERSON.shortName} here\\. ${PERSON.name}, ${PERSON.title}\\. I build `));
     const name = heading.getByText(`${PERSON.name}, ${PERSON.title}.`, { exact: true });
     expect((await name.boundingBox())?.height).toBeGreaterThanOrEqual(14);
+  });
+
+  test("the sitemap gives each page the day its own content last changed", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const lastmod = Object.fromEntries([...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map(([, loc, day]) => [new URL(loc!).pathname, day]));
+    expect(lastmod).toEqual({ "/": SITE.updated, ...Object.fromEntries(projects.map((project) => [`/work/${project.slug}/`, project.updated])) });
   });
 
   test("an unknown path gets the 404 page, with a 404 and noindex", async ({ page }) => {

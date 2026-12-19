@@ -35,6 +35,11 @@ export interface Project {
   languages: string[];
   // The day its case study went live, from this repository's history.
   published: string;
+  // The day what its case study says last changed: copy, figures, tables or
+  // diagrams, in src/case-studies/<slug>.tsx or in this entry. A reformat or
+  // a refactor that changes nothing a reader sees leaves it. The sitemap's
+  // lastmod and the article's dateModified read it.
+  updated: string;
   source: ProjectSource;
   demo?: string;
 }
@@ -56,6 +61,7 @@ export const projects: Project[] = [
     stack: ["TypeScript", "Next.js", "Vercel AI SDK", "Mastra", "Turso / libSQL", "Upstash QStash"],
     languages: ["TypeScript"],
     published: "2026-11-26",
+    updated: "2026-12-14",
     source: { kind: "private", note: "Private repository, property of MemorAIz S.r.l." },
   },
   {
@@ -74,6 +80,7 @@ export const projects: Project[] = [
     stack: ["Python", "FastAPI", "PostgreSQL / pgvector", "Next.js", "Prometheus"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",
+    updated: "2026-12-19",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Self-Correcting-RAG" },
     demo: "https://scrag-web.onrender.com/",
   },
@@ -93,6 +100,7 @@ export const projects: Project[] = [
     stack: ["Python", "Pydantic", "FastAPI", "Streamlit", "Groq / Ollama"],
     languages: ["Python"],
     published: "2026-11-26",
+    updated: "2026-12-19",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/LLM-as-Judge" },
     demo: "https://llm-as-judge.streamlit.app/",
   },
@@ -112,6 +120,7 @@ export const projects: Project[] = [
     stack: ["Python", "LoRA / PEFT", "llama.cpp", "FastAPI", "Cloudflare Workers"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",
+    updated: "2026-12-19",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Niche-Finetuned-Model" },
     demo: "https://fastapi-assistant-edge.fastapi-assistant-edge.workers.dev/",
   },
@@ -131,6 +140,7 @@ export const projects: Project[] = [
     stack: ["Python", "LangGraph", "FastAPI", "Next.js", "PostgreSQL"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",
+    updated: "2026-12-19",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/AI-Workflow-Assistant" },
     demo: "https://ai-workflow-assistant-app.vercel.app",
   },
@@ -150,6 +160,7 @@ export const projects: Project[] = [
     stack: ["Python", "CrewAI", "LiteLLM", "FastAPI", "React"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",
+    updated: "2026-12-19",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Multi-Agent-Research-Team" },
     demo: "https://multi-agent-research-team-aasz.onrender.com",
   },

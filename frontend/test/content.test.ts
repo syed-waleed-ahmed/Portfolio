@@ -154,10 +154,24 @@ test("the person's other names are forms of their own name", () => {
   }
 });
 
-test("a case study's publication date is a day no later than the review date", () => {
+// A case study cannot change before it went live, and the site's review date
+// covers every change to every page.
+test("a case study's dates are days in order: published, then updated, then the review date", () => {
   for (const project of projects) {
-    assert.match(project.published, /^\d{4}-\d{2}-\d{2}$/, project.title);
-    assert.ok(!Number.isNaN(Date.parse(project.published)) && project.published <= SITE.updated, `${project.title}: published ${project.published}`);
+    for (const day of [project.published, project.updated]) {
+      assert.match(day, /^\d{4}-\d{2}-\d{2}$/, project.title);
+      assert.ok(!Number.isNaN(Date.parse(day)), `${project.title}: ${day} is not a day`);
+    }
+    assert.ok(project.published <= project.updated, `${project.title}: updated ${project.updated} before it was published ${project.published}`);
+    assert.ok(project.updated <= SITE.updated, `${project.title}: updated ${project.updated} after the review date ${SITE.updated}`);
+  }
+});
+
+// The sitemap's lastmod comes from the same field (scripts/prerender.mjs); the
+// browser suite reads the built sitemap.
+test("each page's last change is its own: a case study's updated, the home page's review date", () => {
+  for (const route of PAGES) {
+    assert.equal(metaFor(route).updated, route.kind === "case-study" ? route.project.updated : SITE.updated, pathFor(route));
   }
 });
 
@@ -187,11 +201,18 @@ test("each page's head carries valid structured data and the right indexing", ()
     assert.equal(blocks[0]["@context"], "https://schema.org");
     const graph: Node[] = blocks[0]["@graph"];
     const types = graph.map((node) => node["@type"]);
+    const node = (type: string) => graph.find((n) => n["@type"] === type)!;
     if (route.kind === "home") {
       assert.deepEqual(types, ["Person", "WebSite", "ProfilePage", "ItemList"]);
       assert.match(head, /rel="preload" as="image"/, "the home page preloads the portrait");
+      assert.ok(String(node("ProfilePage").dateModified).startsWith(`${SITE.updated}T`), "the profile page's dateModified is not the review date");
     }
-    if (route.kind === "case-study") assert.deepEqual(types, ["TechArticle", "BreadcrumbList", "Person", "WebSite"]);
+    if (route.kind === "case-study") {
+      assert.deepEqual(types, ["TechArticle", "BreadcrumbList", "Person", "WebSite"]);
+      const article = node("TechArticle");
+      assert.ok(String(article.datePublished).startsWith(`${route.project.published}T`), `${meta.path}: datePublished is not the project's published`);
+      assert.ok(String(article.dateModified).startsWith(`${route.project.updated}T`), `${meta.path}: dateModified is not the project's updated`);
+    }
     const defined = new Set(graph.map((node) => node["@id"]));
     for (const id of references(graph)) assert.ok(defined.has(id), `${meta.path}: ${id} is pointed to but not defined on the page`);
     people.add(JSON.stringify(graph.find((node) => node["@type"] === "Person")));

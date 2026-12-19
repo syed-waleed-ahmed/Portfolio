@@ -107,16 +107,22 @@ as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles, and
 every link a page draws to one of them carries `rel="me"` beside `noopener`
 and `noreferrer` (`ExternalLink` joins a `rel` it is given to its own). A
 case study's `datePublished` is `published` in `projects.ts`, the day it went
-live, and every `dateModified` is `SITE.updated`. The content tests check
-each graph's shape, that every `@id` it points to is defined on the same page,
-that the person is identical everywhere, and that the other names use only
-words of the name.
+live, and its `dateModified` is `updated`, the day what it says last changed;
+the `ProfilePage`'s `dateModified` is `SITE.updated`, because the home page
+summarises every project. Both come through `metaFor`'s `updated`. The content
+tests check each graph's shape, that every `@id` it points to is defined on
+the same page, that the person is identical everywhere, that the other names
+use only words of the name, and that each page's dates are its own, in order:
+`published`, `updated`, `SITE.updated`.
 
 Headings keep their parts apart as text: where a title and its subtitle are
 spans in a grid, a space between them is not drawn but stops the heading
 reading as one run-on word. `robots.txt` allows everything, states with a
 `Content-Signal` line that the pages may be used for search and for answers
-in AI tools, and names the sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
+in AI tools, and names the sitemap, which lists every indexable page with the
+day its own content last changed as `lastmod`: a case study's `updated`, and
+`SITE.updated` for the home page. A search engine then recrawls the case
+study that changed, not all of them.
 Google Search Console and Bing Webmaster Tools read that sitemap for the `www` address
 ([deployment](deployment.md#search-and-analytics)).
 

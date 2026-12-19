@@ -54,6 +54,10 @@ export interface PageMeta {
   path: string;
   type: "profile" | "article" | "website";
   indexable: boolean;
+  // The day the page's content last changed, for the sitemap's lastmod and
+  // the structured data's dateModified. The home page summarises every
+  // project, so it takes the review date of the whole site.
+  updated: string;
 }
 
 export function metaFor(route: Route): PageMeta {
@@ -67,6 +71,7 @@ export function metaFor(route: Route): PageMeta {
         path: "/",
         type: "profile",
         indexable: true,
+        updated: SITE.updated,
       };
     case "case-study":
       return {
@@ -75,6 +80,7 @@ export function metaFor(route: Route): PageMeta {
         path: caseStudyPath(route.project.slug),
         type: "article",
         indexable: true,
+        updated: route.project.updated,
       };
     case "not-found":
       return {
@@ -83,6 +89,7 @@ export function metaFor(route: Route): PageMeta {
         path: "/404",
         type: "website",
         indexable: false,
+        updated: SITE.updated,
       };
   }
 }

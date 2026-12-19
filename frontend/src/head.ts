@@ -87,7 +87,7 @@ function structuredData(route: Route): object[] {
           name: meta.title,
           isPartOf: { "@id": WEBSITE_ID },
           mainEntity: { "@id": PERSON_ID },
-          dateModified: dateTime(SITE.updated),
+          dateModified: dateTime(meta.updated),
         },
         {
           "@type": "ItemList",
@@ -126,7 +126,7 @@ function structuredData(route: Route): object[] {
           publisher: { "@id": PERSON_ID },
           isPartOf: { "@id": WEBSITE_ID },
           datePublished: dateTime(project.published),
-          dateModified: dateTime(SITE.updated),
+          dateModified: dateTime(meta.updated),
           image: OG_IMAGE,
           about: work,
           inLanguage: "en",
