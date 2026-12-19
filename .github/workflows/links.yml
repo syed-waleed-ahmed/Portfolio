@@ -1,8 +1,8 @@
 name: Link check
 
 # Checks every link visitors and readers follow: the resume, the project
-# repositories and profiles in frontend/src/content, the case studies,
-# index.html, and the docs.
+# repositories and profiles in frontend/src/content, the case studies, the
+# pull requests About links to, index.html, and the docs.
 # Weekly rather than per push, because a third-party site having a bad hour
 # should not turn a commit red. A failed run emails the repository owner.
 # Exclusions and retries are in lychee.toml.
@@ -34,6 +34,7 @@ jobs:
             --root-dir ${{ github.workspace }}/frontend/public
             'frontend/src/content/*.ts'
             'frontend/src/case-studies/*.tsx'
+            'frontend/src/components/**/*.tsx'
             frontend/index.html
             README.md
             SECURITY.md

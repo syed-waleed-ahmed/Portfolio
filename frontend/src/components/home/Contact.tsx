@@ -174,7 +174,7 @@ export default function Contact() {
               </li>
               <li>
                 <LuCookie className="icon" aria-hidden="true" />
-                <span>No cookies, no analytics, no tracking.</span>
+                <span>No cookies and no tracking across sites. Cloudflare Web Analytics counts page views without identifying you.</span>
               </li>
               <li>
                 <LuMail className="icon" aria-hidden="true" />

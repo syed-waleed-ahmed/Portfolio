@@ -126,9 +126,17 @@ test("the CSP allows no inline script or style, and the page holds none", () => 
   const directive = (name: string) => csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
   for (const name of ["script-src", "style-src"]) {
     assert.ok(directive(name), `the CSP has no ${name}`);
-    assert.doesNotMatch(directive(name), /unsafe-inline|unsafe-eval|https?:/, `${name} should allow only 'self'`);
+    assert.doesNotMatch(directive(name), /unsafe-inline|unsafe-eval/, `${name} must not allow inline code`);
   }
-  assert.match(directive("connect-src"), /^connect-src 'self'$/, "the contact form posts to its own origin; nothing else is needed");
+  // The one host beyond this origin is Cloudflare Web Analytics (head.ts):
+  // the beacon's script, and the endpoint it reports a page view to.
+  assert.equal(directive("script-src"), "script-src 'self' https://static.cloudflareinsights.com", "scripts come from this origin and the analytics beacon only");
+  assert.equal(directive("style-src"), "style-src 'self'", "styles come from this origin only");
+  assert.equal(
+    directive("connect-src"),
+    "connect-src 'self' https://cloudflareinsights.com",
+    "the contact form posts to its own origin and the beacon to its endpoint; nothing else is needed"
+  );
   const html = read("frontend/index.html");
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)].filter(([, attributes]) => !/\bsrc=/.test(attributes!));
   assert.deepEqual(inline, [], "index.html holds an inline script, which the CSP would block");

@@ -60,9 +60,10 @@ export function metaFor(route: Route): PageMeta {
   switch (route.kind) {
     case "home":
       return {
-        title: `${PERSON.name} · ${PERSON.title} in Bologna, Italy`,
-        description:
-          "AI software engineer in Bologna, Italy. I build LLM applications and the backend systems that keep them reliable. Case studies with architecture, evaluation and limitations.",
+        // The name leads both, so a search for it matches the start of the
+        // result; the description stays under the length search results show.
+        title: `${PERSON.name} · ${PERSON.title} in ${PERSON.location}`,
+        description: `I'm ${PERSON.name}, an AI software engineer in ${PERSON.location}. I build LLM applications and the backend systems that keep them reliable.`,
         path: "/",
         type: "profile",
         indexable: true,

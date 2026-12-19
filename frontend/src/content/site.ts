@@ -20,6 +20,10 @@ export const PERSON = {
   name: "Syed Waleed Ahmed",
   // The name the greeting uses.
   shortName: "Waleed",
+  // Shorter forms people search for, named in the structured data so a search
+  // engine ties them to this person. Only words of `name`, never another name;
+  // the content tests hold this.
+  alternateNames: ["Waleed Ahmed", "Syed Waleed"],
   title: "AI Software Engineer",
   location: "Bologna, Italy",
   email: "syedwaleedahmed9@gmail.com",

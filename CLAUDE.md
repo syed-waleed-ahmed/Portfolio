@@ -11,7 +11,8 @@ public and is read as a work sample, so docs and comments are part of the produc
 
 One npm project in `frontend/`: a React 19 + TypeScript site, prerendered per page at build time, plus a Cloudflare
 Worker (`frontend/worker/`) that serves the contact API from the same origin. The root `package.json` only
-delegates, and holds `test/invariants.test.ts`; `deploy/` holds only Wrangler's manifest and lockfile. There is no database, no login, no analytics and no client router.
+delegates, and holds `test/invariants.test.ts`; `deploy/` holds only Wrangler's manifest and lockfile. There is no database, no login, no cookie and no client router; the only script from another host is Cloudflare
+Web Analytics' beacon, which counts page views without cookies.
 
 ## Commands
 
@@ -94,9 +95,14 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
 - **The sending domain**: Resend's DKIM, `send`, `rsend` and `_dmarc` records in the Cloudflare zone let the form
   send from `contact@syedwaleedahmed.me`; remove one and mail stops ([deployment](docs/deployment.md)).
 - **The Cloudflare zone**: "Always Use HTTPS" and the redirect rule from the bare domain to `www` live in the dashboard;
-  `verify-deploy.mjs` checks both after each deploy. HSTS, a CAA record and a rate limit on `/api/` live there too
-  and nothing checks them. Because of the CAA record, a host served from elsewhere needs its provider's
+  `verify-deploy.mjs` checks both after each deploy. HSTS, a CAA record, a rate limit on `/api/` and three settings
+  that keep the pages as built (cache TTL, no email obfuscation, no error logging) live there too and nothing checks
+  them. Because of the CAA record, a host served from elsewhere needs its provider's
   certificate authority added first ([deployment](docs/deployment.md)).
+- **Search and analytics accounts**: Google Search Console's Domain property is verified by a
+  `google-site-verification` TXT record at the zone's apex; delete it and the account loses the site. The beacon's
+  token in `head.ts` belongs to the `www.syedwaleedahmed.me` site in Cloudflare Web Analytics; delete that site and
+  counting stops with no error ([deployment](docs/deployment.md#search-and-analytics)).
 - **The `main` ruleset** (repository settings) takes changes only through a pull request and requires five CI
   checks by job name. Rename a job in `ci.yml` and no pull request can merge until the ruleset names the new one.
 - **The domain** is registered at Spaceship until 2027-12-22 with auto-renew off; nothing watches the date. DNSSEC

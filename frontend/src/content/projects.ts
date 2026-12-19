@@ -33,6 +33,8 @@ export interface Project {
   stack: string[];
   // For the structured data.
   languages: string[];
+  // The day its case study went live, from this repository's history.
+  published: string;
   source: ProjectSource;
   demo?: string;
 }
@@ -53,6 +55,7 @@ export const projects: Project[] = [
       "A 92-case, author-written evaluation of the agent caught real regressions, among them a prompt edit that dropped one model from 17 to 12 of 18 conversation and correction runs. In a local benchmark the median claim of 100 due reminders took 7.5 ms at 1K pending and 11.1 ms at 100K.",
     stack: ["TypeScript", "Next.js", "Vercel AI SDK", "Mastra", "Turso / libSQL", "Upstash QStash"],
     languages: ["TypeScript"],
+    published: "2026-11-26",
     source: { kind: "private", note: "Private repository, property of MemorAIz S.r.l." },
   },
   {
@@ -70,6 +73,7 @@ export const projects: Project[] = [
       "Load-tested locally to 300 simulated users with no failures (model stubbed), and hybrid search was never worse than dense on recall. On 60 author-written questions, though, its gain is two questions with an interval that includes zero, and on eight answerable questions self-correction changed no outcome at 2.6 times the tokens.",
     stack: ["Python", "FastAPI", "PostgreSQL / pgvector", "Next.js", "Prometheus"],
     languages: ["Python", "TypeScript"],
+    published: "2026-11-26",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Self-Correcting-RAG" },
     demo: "https://scrag-web.onrender.com/",
   },
@@ -88,6 +92,7 @@ export const projects: Project[] = [
       "Published on PyPI with 98% line coverage of the library in CI. It is not yet validated against human labels, and apart from the order check its bias flags are heuristics, such as a 2x length ratio.",
     stack: ["Python", "Pydantic", "FastAPI", "Streamlit", "Groq / Ollama"],
     languages: ["Python"],
+    published: "2026-11-26",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/LLM-as-Judge" },
     demo: "https://llm-as-judge.streamlit.app/",
   },
@@ -106,6 +111,7 @@ export const projects: Project[] = [
       "On 108 held-out items the fine-tune beat its untuned base model by 0.102 (95% CI 0.057 to 0.147, paired bootstrap; 0.114 with the training run's scorer), on a composite of keyword recall, code that parses and ROUGE-L. Training and evaluation data came from the same partly model-drafted process, and no human has graded the answers.",
     stack: ["Python", "LoRA / PEFT", "llama.cpp", "FastAPI", "Cloudflare Workers"],
     languages: ["Python", "TypeScript"],
+    published: "2026-11-26",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Niche-Finetuned-Model" },
     demo: "https://fastapi-assistant-edge.fastapi-assistant-edge.workers.dev/",
   },
@@ -124,6 +130,7 @@ export const projects: Project[] = [
       "Another user's data answers 404 across 14 tested routes, and calculated columns accept arithmetic only, tested against about 30 injection payloads. Figures in a report's findings are traced to computed values, and untraced ones are flagged; how often the reports are right has not been measured.",
     stack: ["Python", "LangGraph", "FastAPI", "Next.js", "PostgreSQL"],
     languages: ["Python", "TypeScript"],
+    published: "2026-11-26",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/AI-Workflow-Assistant" },
     demo: "https://ai-workflow-assistant-app.vercel.app",
   },
@@ -142,6 +149,7 @@ export const projects: Project[] = [
       "Each stage survives a provider's rate limit by backing off and then re-running on a fallback model, and every report link is checked against the URLs the search returned, with unmatched links flagged. Report quality has not been measured, and code examples are parsed, not run.",
     stack: ["Python", "CrewAI", "LiteLLM", "FastAPI", "React"],
     languages: ["Python", "TypeScript"],
+    published: "2026-11-26",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/Multi-Agent-Research-Team" },
     demo: "https://multi-agent-research-team-aasz.onrender.com",
   },

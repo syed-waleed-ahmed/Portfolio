@@ -42,7 +42,8 @@ flowchart LR
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
   form uses, rate-limits per client and per day with Durable Objects, and sends it through Resend. It works without
   JavaScript too.
-- **No analytics, no cookies, no third-party requests,** and a Content Security Policy with no inline code.
+- **No cookies and no tracking.** Page views are counted by Cloudflare Web Analytics, whose beacon is the only
+  request to another host, under a Content Security Policy with no inline code.
 
 The reasons, the trade-offs and the alternatives are in [docs/architecture.md](docs/architecture.md).
 
