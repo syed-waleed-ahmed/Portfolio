@@ -368,7 +368,7 @@ test.describe("contact form", () => {
     await page.getByLabel("Name").fill("Jane");
     await page.getByLabel("Email").fill("jane@example.com");
     await page.getByLabel("Subject").fill("Hello");
-    await page.getByLabel("Message").fill("A test message from the browser suite.");
+    await page.getByLabel("Message", { exact: true }).fill("A test message from the browser suite.");
   };
 
   test.beforeEach(async ({ page }) => {
@@ -396,7 +396,7 @@ test.describe("contact form", () => {
   });
 
   test("the message counts its characters against the limit, grows with its text and has no resize handle", async ({ page }) => {
-    const message = page.getByLabel("Message");
+    const message = page.getByLabel("Message", { exact: true });
     const count = page.locator("#message-count");
     await expect(count).toHaveText("0 / 5,000 characters");
     await expect(message).toHaveAttribute("aria-describedby", "message-count");
@@ -457,7 +457,7 @@ test.describe("contact form", () => {
     const status = page.locator(".form-feedback--warning");
     await expect(status).toContainText("try again in 15 minutes");
     await expect(status.getByRole("link")).toHaveAttribute("href", /^mailto:/);
-    await expect(page.getByLabel("Message")).not.toHaveValue("");
+    await expect(page.getByLabel("Message", { exact: true })).not.toHaveValue("");
   });
 
   test("a 400 from the API marks the field it names", async ({ page }) => {
