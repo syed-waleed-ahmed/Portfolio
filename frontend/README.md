@@ -16,7 +16,7 @@ frontend/
 │   ├── head.ts         Each page's <head> and structured data
 │   ├── main.tsx        Loads the page's own chunk, then hydrates the prerendered page
 │   └── entry-server.tsx  Renders every page at build time
-├── worker/             The contact API and its rate limiter, with tests
+├── worker/             The contact API, its Turnstile check and rate limiter, with tests
 ├── public/             Copied as is: font, images, favicons, _headers, robots.txt, sw.js
 ├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs
 ├── test/               Content and logic tests

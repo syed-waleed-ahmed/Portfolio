@@ -35,13 +35,13 @@ flowchart TD
    pages asked for without its trailing slash, and the address of a retired
    page), answers unknown paths with the 404 page and a 404,
    redirects HTTP and the bare domain to `https://www.`, and reports the Worker healthy with
-   its mail secrets set and its own HSTS header. Any failure fails the run.
+   its mail and Turnstile secrets set and its own HSTS header. Any failure fails the run.
 
 `deploy.yml` can also be run by hand (`workflow_dispatch`) to republish `main`.
 That path skips CI but not the prebuild gate.
 
 Between deploys, `health.yml` reads `/api/health` once a day and fails, which
-emails the owner, if the Worker is down or its mail secrets are missing. A
+emails the owner, if the Worker is down or its mail or Turnstile secret is missing. A
 weekly `links.yml` checks every link in the content and the docs.
 
 ## The rules on `main`
@@ -160,7 +160,7 @@ Nine more are set there and checked by nothing:
 | Minimum TLS Version 1.2 | SSL/TLS, Edge Certificates | TLS 1.0 and 1.1 handshakes fail |
 | Browser Cache TTL: Respect Existing Headers | Caching, Configuration | `_headers` alone decides how long a browser keeps a file |
 | Email Address Obfuscation off | Security, Settings | Cloudflare never rewrites the address in a page, which would differ from what React renders and add a script |
-| Network Error Logging off | Network | Browsers send no reports to Cloudflare, so the analytics beacon stays the only other host a visit reaches |
+| Network Error Logging off | Network | Browsers send no reports to Cloudflare, so a visit reaches no other host than the analytics beacon's and, near the form, Turnstile's |
 | Certificate Transparency Monitoring | SSL/TLS, Edge Certificates | The account's email hears of every certificate a CA issues for the domain |
 | DNSSEC | DNS, Settings | Cloudflare signs the zone; the DS record is at Spaceship |
 | HSTS: 12 months, subdomains included, no preload | SSL/TLS, Edge Certificates | Every HTTPS answer carries the header, including the redirect from the bare domain and the rule's 429 below, which neither `_headers` nor the Worker writes |
@@ -196,11 +196,12 @@ invariants test checks.
 
 ## Search and analytics
 
-Both live in accounts, not in the repository:
+They live in accounts, not in the repository:
 
 | Service | What is set up | Kept by |
 |---|---|---|
 | Google Search Console | A Domain property, `syedwaleedahmed.me`, which covers every host and protocol, and a property for `https://www.syedwaleedahmed.me/`; the sitemap is submitted to both | A `google-site-verification` TXT record at the zone's apex verifies the Domain property, and through it the other. Delete the record and the account loses the site |
+| Bing Webmaster Tools | The site `https://www.syedwaleedahmed.me/`, imported from Search Console with its sitemap; its pages were also submitted by URL on 2026-12-19 | The import from Search Console, which verified it |
 | Cloudflare Web Analytics | The site `www.syedwaleedahmed.me`, installed as a JS snippet | The token in `head.ts`. Delete the site in the dashboard and the beacon still loads but nothing is counted |
 
 The automatic setup, which injects the beacon at Cloudflare's edge, does not
@@ -210,8 +211,8 @@ markup. Views a local run of the built site sends appear under their own
 host; the browser suite sends none.
 
 The zone's own analytics (Analytics, under the zone) count every request by
-path, country and status without any script, and Search Console reports the
-queries that lead to the site.
+path, country and status without any script, and Search Console and Bing
+Webmaster Tools report the queries that lead to the site.
 
 ## Caching
 
