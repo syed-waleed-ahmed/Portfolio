@@ -59,7 +59,7 @@ export default function SelfCorrectingRagCaseStudy() {
   return (
     <CaseStudy
       project={project}
-      role="Sole author: design, implementation, evaluation and deployment, written with an AI coding assistant; the commit history marks co-written commits."
+      role="Sole author: design, implementation, evaluation and deployment."
       glance={[
         {
           label: "Retrieval",

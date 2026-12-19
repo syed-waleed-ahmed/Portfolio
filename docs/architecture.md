@@ -97,7 +97,7 @@ its diagrams as data (`components/case-study/Diagram.tsx` draws them).
 | | |
 |---|---|
 | Body | JSON `{ name, email, subject, message, website }`, or the same fields form-encoded when the page posts before its script loads. 64 KB at most, which holds the longest message the fields allow in any script; a longer body is refused as it is read, not after. |
-| Rules | From `src/shared/contact.ts`, which the form imports too: every field required and trimmed; name and email up to 100 characters, subject 200, message 5,000. An address is refused if it holds control or invisible characters, unpaired surrogates, or the brackets, quotes and separators that could carry a display name or a second address into the reply. |
+| Rules | From `src/shared/contact.ts`, which the form imports too: every field required and trimmed; name and email up to 100 characters, subject 200, message 5,000, which the form counts under the message as it is typed. An address is refused if it holds control or invisible characters, unpaired surrogates, or the brackets, quotes and separators that could carry a display name or a second address into the reply. |
 | Rate limit | 5 per client per 15 minutes. The client is the `CF-Connecting-IP` address, or its /56 for IPv6. |
 | Daily cap | 50 messages a day from every client together, counted only when a message is about to be sent. Each address has its own five, so this is what stops a sender who has many. |
 | Honeypot | A `website` field holding anything but empty text gets the same 200 a real send gets, and nothing is sent. |
@@ -152,8 +152,8 @@ not the API's JSON; the form treats it as it treats any 429.
   messages with no address beside them. The Worker's log lines carry event
   names only, and Cloudflare's own per-request log, which would record the
   address and headers of every API call, is switched off in `wrangler.jsonc`.
-  The form says this in brief above its fields, so a change here changes that
-  sentence too.
+  The form says this in brief in its Privacy note, a native popover opened
+  from a link above its fields, so a change here changes that note too.
 - **The form:** same-origin only, validated on both sides from one module,
   escaped for HTML and URL-encoded where an address becomes a `mailto:` link,
   with header fields flattened so a value cannot add a header.

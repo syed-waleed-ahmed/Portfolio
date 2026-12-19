@@ -6,11 +6,22 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Changed
 
+- About's Open source paragraph names one fix in each of the four projects, DeerFlow now among them, and links to the full list of pull requests on GitHub instead of naming five.
+- The contact form's message box grows with its text instead of scrolling inside a fixed height, and has no resize handle. In a browser without CSS `field-sizing` it keeps its height and scrolls.
 - The site's address is `https://www.syedwaleedahmed.me`. The bare domain sends every page, with its path and query, to the same page on `www`, so old links keep working; the canonical links, the sitemap, the structured data and `security.txt` name the new address.
 
 ### Added
 
-- Above the contact form, a note says what happens to a message: it reaches my inbox through Resend, the site keeps no copy, and the time a network last sent one is kept for 15 minutes to prevent abuse. It replaces the link to the privacy page that 4.3.0 removed.
+- A Privacy link above the contact form opens a short note on what happens to a message: it reaches my inbox through Resend, the site keeps no copy, the time a network last sent one is kept for 15 minutes to prevent abuse, there are no cookies, analytics or tracking, and an email asks for a message to be deleted. The note opens without JavaScript, and Escape, a click outside it or its Got it button closes it. It replaces the link to the privacy page that 4.3.0 removed.
+- Under the message box, a count of the characters typed against the limit of 5,000, which the form already enforced without showing it.
+
+### Fixed
+
+- When an error appeared under one of the contact form's fields, the field beside it stretched to the taller row: its box grew and moved away from its label.
+
+### Removed
+
+- The paragraph in About on the tools I write code with, and the same note in the role line of five case studies.
 
 ### Security
 
@@ -86,7 +97,7 @@ A usability pass over the rendered pages: section headings stay in view as desig
 
 ## [4.1.6] - 2026-12-17
 
-About gains an Open source paragraph and the AWS courses, and no longer says that AI-assisted commits carry a co-author line.
+About gains an Open source paragraph and the AWS courses.
 
 ### Added
 
@@ -95,9 +106,8 @@ About gains an Open source paragraph and the AWS courses, and no longer says tha
 
 ### Changed
 
-- About and the README still say that much of the code is written with AI coding assistants, but no longer say that those commits carry a co-author line, which new commits do not.
 - The README's AI Workflow Assistant row no longer says every figure is traced: figures in the findings are checked and untraced ones are flagged, as the case study says.
-- `.gitignore` also covers private keys and certificates, Claude Code's machine-local settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
+- `.gitignore` also covers private keys and certificates, machine-local tool settings, editor and OS files, logs, and the caches and build output of the project's toolchain.
 - Dependencies: the frontend's development dependencies take their latest minor and patch releases, `vite` 8.4.1, `@vitejs/plugin-react` 6.3.1, `@playwright/test` 1.65.2 and `globals` 17.15.0 (#120), and CI's `actions/setup-node` moves to 7.2.0 (#119).
 
 ## [4.1.5] - 2026-12-14

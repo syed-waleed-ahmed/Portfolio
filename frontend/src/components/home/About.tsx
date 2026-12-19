@@ -17,25 +17,23 @@ export default function About() {
             I came to software from electrical engineering, and a traineeship that moved me between an insurer&apos;s IT teams
             left me comfortable owning a system end to end, from the schema to the deploy.
           </p>
-          <h3 className="subhead">How I work with AI tools</h3>
-          <p>
-            I use AI coding assistants, mostly Claude, for much of the implementation, this site included. What I answer for
-            is the design, the evaluation and every claim on this page, and each case study says where its evidence is thin.
-          </p>
           <h3 className="subhead">Open source</h3>
           <p>
-            I send fixes to LLM observability tools and to Google&apos;s Agent Development Kit. In{" "}
+            I send fixes to LLM observability tools and agent frameworks. In{" "}
             <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink>, code
             evaluators silently ignored an input mapping; in{" "}
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
             Bedrock agent stream left early never ended its trace span; in{" "}
-            <ExternalLink href="https://github.com/google/adk-python/pull/8690">Google ADK</ExternalLink>, the Discovery
-            Engine search tool crashed on documents with nested fields,{" "}
-            <ExternalLink href="https://github.com/google/adk-python/pull/8698">Spanner similarity search</ExternalLink>{" "}
-            returned the least similar rows first, and{" "}
-            <ExternalLink href="https://github.com/google/adk-python/pull/8700">remote sandboxes</ExternalLink> received
-            Windows paths with backslashes. All five pull requests carry regression tests and are under review, not merged.
-            I also review pull requests on OpenInference, Google ADK and Strands, running each one locally first.
+            <ExternalLink href="https://github.com/google/adk-python/pull/8698">Google ADK</ExternalLink>, Spanner
+            similarity search returned the least similar rows first; and in{" "}
+            <ExternalLink href="https://github.com/bytedance/deer-flow/pull/9479">DeerFlow</ExternalLink>, a settings
+            file saved with a byte order mark lost its first setting without a warning. Each of these carries a regression
+            test and is under review, not merged; the{" "}
+            <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
+              full list
+            </ExternalLink>{" "}
+            is on GitHub. I also review pull requests on OpenInference, Google ADK and Strands, running each one locally
+            first.
           </p>
         </div>
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
-import { LuCircleAlert, LuCircleCheck, LuMail, LuTriangleAlert } from "react-icons/lu";
+import { LuCircleAlert, LuCircleCheck, LuCookie, LuInbox, LuMail, LuShieldCheck, LuTimer, LuTriangleAlert } from "react-icons/lu";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Section from "@/components/ui/Section";
 import { PERSON } from "@/content/site.ts";
@@ -21,6 +21,8 @@ const EMPTY: ContactValues & { [HONEYPOT]: string } = { name: "", email: "", sub
 // working, and past the timeout it gives up and points at email.
 const SLOW_NOTICE_MS = 5000;
 const TIMEOUT_MS = 20000;
+
+const PRIVACY_NOTE = "privacy-note";
 
 type Status = "idle" | "sending" | "sent" | "warning" | "error";
 
@@ -145,13 +147,46 @@ export default function Contact() {
         {/* method and action make it work before the script loads: the API
             answers a plain form post as well, with a page of its own. */}
         <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit}>
-          {/* What happens to a message, said where it is written. Keep it in
-              step with the Worker: docs/architecture.md, Visitor data. */}
           <p className="meta">
-            All fields are required. Your message goes to my inbox through Resend, an email delivery service, and this site
-            keeps no copy. To prevent abuse, it notes when your network sends a message and forgets that after 15 minutes.
-            Email me to have a message deleted.
+            All fields are required. <LuShieldCheck className="icon" aria-hidden="true" />{" "}
+            <button type="button" className="link-button" popoverTarget={PRIVACY_NOTE}>
+              Privacy
+            </button>
           </p>
+
+          {/* What happens to a message, one click from where it is written.
+              A native popover opens and closes without the script, so it works
+              before hydration; Escape and a click outside close it. Keep the
+              text in step with the Worker: docs/architecture.md, Visitor data. */}
+          <div id={PRIVACY_NOTE} className="privacy-note" popover="auto" role="dialog" aria-labelledby={`${PRIVACY_NOTE}-title`}>
+            <h3 id={`${PRIVACY_NOTE}-title`} className="privacy-note__title">
+              <LuShieldCheck className="icon" aria-hidden="true" />
+              Your message stays private
+            </h3>
+            <ul className="privacy-note__list">
+              <li>
+                <LuInbox className="icon" aria-hidden="true" />
+                <span>It goes to my inbox through Resend, an email delivery service. This site keeps no copy.</span>
+              </li>
+              <li>
+                <LuTimer className="icon" aria-hidden="true" />
+                <span>To prevent abuse, the site notes when your network sends a message and forgets that after 15 minutes.</span>
+              </li>
+              <li>
+                <LuCookie className="icon" aria-hidden="true" />
+                <span>No cookies, no analytics, no tracking.</span>
+              </li>
+              <li>
+                <LuMail className="icon" aria-hidden="true" />
+                <span>
+                  To have a message deleted, email <a href={`mailto:${PERSON.email}`}>{PERSON.email}</a>.
+                </span>
+              </li>
+            </ul>
+            <button type="button" className="button button--quiet button--compact" popoverTarget={PRIVACY_NOTE} popoverTargetAction="hide">
+              Got it
+            </button>
+          </div>
 
           {/* A trap for bots that fill every input: off screen, out of the
               tab order and hidden from assistive technology. */}
@@ -162,6 +197,10 @@ export default function Contact() {
 
           {FIELDS.map(({ name, label, max }) => {
             const error = errors[name];
+            // Only the message is long enough to need a visible limit. The
+            // count is the code units maxLength and the API both measure.
+            const counted = name === "message";
+            const describedBy = [counted && `${name}-count`, error && `${name}-error`].filter(Boolean).join(" ");
             const shared = {
               id: name,
               name,
@@ -173,7 +212,7 @@ export default function Contact() {
               required: true,
               maxLength: max,
               "aria-invalid": error ? true : undefined,
-              "aria-describedby": error ? `${name}-error` : undefined,
+              "aria-describedby": describedBy || undefined,
             };
             return (
               <div key={name} className={`field field--${name}`}>
@@ -184,6 +223,11 @@ export default function Contact() {
                   <textarea {...shared} rows={6} />
                 ) : (
                   <input {...shared} type={name === "email" ? "email" : "text"} autoComplete={AUTOCOMPLETE[name]} />
+                )}
+                {counted && (
+                  <p id={`${name}-count`} className="meta field__count">
+                    {values[name].length.toLocaleString("en-US")} / {max.toLocaleString("en-US")} characters
+                  </p>
                 )}
                 {error && (
                   <p id={`${name}-error`} className="field__error">
