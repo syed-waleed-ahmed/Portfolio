@@ -80,7 +80,7 @@
 
     --gutter: clamp(1.25rem, 0.4rem + 3.6vw, 3.5rem);
     --container: 80rem;
-    /* A line of about 75 characters: the face's "0" is wider than its average
+    /* A line of 70 to 80 characters: the face's "0" is wider than its average
        letter, so 58ch holds more than 58 of them. */
     --measure: 58ch;
     --section-space: clamp(3.5rem, 2.25rem + 4vw, 6.5rem);

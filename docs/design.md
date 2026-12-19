@@ -54,7 +54,8 @@ proportions.
 - The container stops at 80rem. From 72rem each home section puts its
   number, title and summary in a sticky left column and the content beside
   it, so the page uses the width without stretching lines. Running text keeps
-  a measure of `58ch`, which this face fills with about 75 characters.
+  a measure of `58ch`, which this face fills with about 70 characters on a
+  typical line and 80 on the longest.
 - What sits in a section's content column (project and role rows, the About
   and Contact splits, the skills and notes grids) lays itself out by that
   column's width with container queries, not by the screen's. The column is

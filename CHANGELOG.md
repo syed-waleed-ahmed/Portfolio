@@ -17,7 +17,7 @@ A usability pass over the rendered pages: section headings stay in view as desig
 
 ### Changed
 
-- Running text keeps a measure of about 75 characters. `--measure` was `68ch`, which this typeface fills with 82 to 91 characters on a case study.
+- Running text keeps a measure of 70 to 80 characters. `--measure` was `68ch`, which this typeface fills with 82 to 91 characters on a case study.
 - Project and role rows, the About and Contact splits and the skills grid lay themselves out by the width of their section's column, with container queries, not by the screen's. Section headings move beside their content from 1152px, not 1024px, and the header's links appear from 1024px, not 896px.
 - On a phone a pipeline strip runs down the page, one step per line, where it wrapped into a staircase of one and two steps.
 - Notes that are sentences (under each skill group, and above the contact form) are set in the text face, not the monospace, which is kept for labels, dates, names and steps.

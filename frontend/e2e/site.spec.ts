@@ -176,30 +176,35 @@ test.describe("layout", () => {
     await expect(head).toBeInViewport();
   });
 
-  test("text lines stay near 75 characters", async ({ page }) => {
+  // The measure is set in ch, and this face's "0" is wider than its average
+  // letter: a typical full line holds about 70 characters and the longest
+  // about 80 (82 in Chromium on Linux, which places glyphs a little
+  // differently). A 68ch measure gave 82 and 91, and the bounds sit between.
+  test("running text keeps its measure, about 70 to 80 characters a line", async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/work/remindrai/");
-    // The longest rendered line of each paragraph, counted glyph by glyph.
-    const longest = await page.locator(".case__section > p").evaluateAll((paragraphs) =>
-      Math.max(
-        ...paragraphs.map((paragraph) => {
-          const lines = new Map<number, number>();
-          const range = document.createRange();
-          const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            for (let i = 0; i < node.textContent!.length; i += 1) {
-              range.setStart(node, i);
-              range.setEnd(node, i + 1);
-              const rect = range.getClientRects()[0];
-              if (rect) lines.set(Math.round(rect.top), (lines.get(Math.round(rect.top)) ?? 0) + 1);
-            }
+    // Every rendered line but each paragraph's last, counted glyph by glyph.
+    const lines = await page.locator(".case__section > p").evaluateAll((paragraphs) =>
+      paragraphs.flatMap((paragraph) => {
+        const counts = new Map<number, number>();
+        const range = document.createRange();
+        const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (let i = 0; i < node.textContent!.length; i += 1) {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const rect = range.getClientRects()[0];
+            if (rect) counts.set(Math.round(rect.top), (counts.get(Math.round(rect.top)) ?? 0) + 1);
           }
-          return Math.max(0, ...lines.values());
-        })
-      )
+        }
+        return [...counts.values()].slice(0, -1);
+      })
     );
-    expect(longest).toBeGreaterThan(55);
-    expect(longest).toBeLessThanOrEqual(80);
+    lines.sort((a, b) => a - b);
+    const typical = lines[Math.floor(lines.length / 2)]!;
+    expect(typical).toBeGreaterThan(55);
+    expect(typical).toBeLessThanOrEqual(75);
+    expect(lines[lines.length - 1]).toBeLessThanOrEqual(86);
   });
 
   test("a project's name leads to its case study, and its other links still lead to theirs", async ({ page }) => {
