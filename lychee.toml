@@ -33,13 +33,7 @@ include_mail = false
 exclude_loopback = true
 
 exclude = [
-  # Both answer automated clients with an error (LinkedIn with HTTP 999,
-  # LeetCode with a bot challenge), so a check would fail on a live profile.
+  # LinkedIn answers automated clients with HTTP 999, so a check would fail
+  # on a live profile.
   '^https://(www\.)?linkedin\.com',
-  '^https://(www\.)?leetcode\.com',
-  # Resend's API endpoint, named in the Worker; it is not a page.
-  '^https://api\.resend\.com',
-  # Wildcard hosts quoted from the CSP in the docs, and placeholder domains.
-  '^https://\*\.',
-  '^https?://([a-z0-9-]+\.)*example\.(com|org)',
 ]
