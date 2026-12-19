@@ -381,6 +381,12 @@ test.describe("contact form", () => {
     await expect(page.locator("form.contact-form")).toHaveAttribute("action", "/api/contact");
   });
 
+  test("says what happens to a message before it is written", async ({ page }) => {
+    const notice = page.locator("form.contact-form > .meta");
+    await expect(notice).toContainText("Resend");
+    await expect(notice).toContainText("keeps no copy");
+  });
+
   test("an empty submit marks every field, focuses the first, and sends nothing", async ({ page }) => {
     let requests = 0;
     await page.route("**/api/contact", (route) => {

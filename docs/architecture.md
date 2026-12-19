@@ -152,6 +152,8 @@ not the API's JSON; the form treats it as it treats any 429.
   messages with no address beside them. The Worker's log lines carry event
   names only, and Cloudflare's own per-request log, which would record the
   address and headers of every API call, is switched off in `wrangler.jsonc`.
+  The form says this in brief above its fields, so a change here changes that
+  sentence too.
 - **The form:** same-origin only, validated on both sides from one module,
   escaped for HTML and URL-encoded where an address becomes a `mailto:` link,
   with header fields flattened so a value cannot add a header.
