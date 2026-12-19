@@ -31,6 +31,7 @@ function render(route: Route): string {
 export const pages = PAGES.map((route) => ({
   path: pathFor(route),
   indexable: metaFor(route).indexable,
+  updated: metaFor(route).updated,
   module: moduleFor(route),
   head: renderHead(route),
   html: render(route),

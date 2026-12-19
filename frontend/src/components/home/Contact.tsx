@@ -153,13 +153,13 @@ export default function Contact() {
               </a>
             </li>
             <li>
-              <ExternalLink href={PERSON.links.linkedin}>
+              <ExternalLink href={PERSON.links.linkedin} rel="me">
                 <FaLinkedinIn className="icon" aria-hidden="true" />
                 LinkedIn
               </ExternalLink>
             </li>
             <li>
-              <ExternalLink href={PERSON.links.github}>
+              <ExternalLink href={PERSON.links.github} rel="me">
                 <FaGithub className="icon" aria-hidden="true" />
                 GitHub
               </ExternalLink>

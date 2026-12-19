@@ -72,22 +72,34 @@ Rules that keep the content honest:
   every source file; use an icon from `react-icons` for arrows and symbols.
 - **Facts repeated outside the repository** (the CVs, LinkedIn, the GitHub
   profile README, each project's README) are not checked by anything here.
+- **A case study's `updated` moves with what it says.** Change a case study's
+  copy, figures, tables or diagrams, in its file or in its entry in
+  `projects.ts`, and set that entry's `updated` to the day; a reformat or a
+  refactor that changes nothing a reader sees leaves it. It is the page's
+  `lastmod` in the sitemap and its article's `dateModified`. The content tests
+  hold `published` <= `updated` <= `SITE.updated`, so move `SITE.updated` too.
 
-Adding a project means an entry in `projects.ts`, a case study in
+Adding a project means an entry in `projects.ts` with `published` and
+`updated` set to the day it goes live, a case study in
 `src/case-studies/` named by its slug, and optionally screenshots in
 `src/assets/projects/` (`<name>-480`, `-960`, `-1440` and `-1920`, each
-`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide). The route,
-the sitemap and the structured data follow from the data. Moving `SITE.updated` in `site.ts` marks the content as
-reviewed; the sitemap and the footer read it.
+`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide). Its social
+card is drawn from the entry: run `scripts/gen-og-card.mjs` as
+[design](design.md#generated-assets) describes and commit
+`public/images/og/<slug>.png`; the content tests fail until it is there, and
+run it again when a title or subtitle changes. The route, the sitemap and the
+structured data follow from the data. Moving
+`SITE.updated` in `site.ts` marks the content as reviewed; the footer, the
+home page's `lastmod` and the `ProfilePage`'s `dateModified` read it.
 
 ## Tests
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person), the name's other forms, the form's rules |
+| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person, each page's own dates), a case study's dates in order, each page's social card (a case study's own, a 1200x630 PNG, none left without a case study), the name's other forms, the form's rules |
 | Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping |
 | Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, the Wrangler config, the Node pin, versions, no em dashes |
-| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no request to another host but the analytics beacon and, near the form, Turnstile (both answered by the suite, so a run counts no page view and asks Cloudflare nothing), no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form and its Turnstile check, a stylesheet that arrives late, reduced motion, print |
+| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no request to another host but the analytics beacon and, near the form, Turnstile (both answered by the suite, so a run counts no page view and asks Cloudflare nothing), no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, the home page's heading opening with the greeting and then the full name, each page's own `lastmod` in the built sitemap, each page's social card served as a PNG, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, `rel="me"` on every link to the person's own profiles and on no other, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form and its Turnstile check, a stylesheet that arrives late, reduced motion, print |
 
 CI runs the browser suite in Chromium, Firefox and WebKit, one job each. To run
 one engine locally:

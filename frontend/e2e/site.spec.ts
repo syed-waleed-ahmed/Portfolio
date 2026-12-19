@@ -4,7 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { projects } from "../src/content/projects.ts";
-import { PERSON, SECTIONS } from "../src/content/site.ts";
+import { PERSON, SECTIONS, SITE } from "../src/content/site.ts";
 import { RETIRED } from "../src/routes.ts";
 
 const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
@@ -115,11 +115,59 @@ test.describe("every page", () => {
     }
   });
 
+  // The greeting stays the heading's first line; the full name follows it as
+  // drawn text, not text kept for search engines alone.
+  test("the home page's heading opens with the greeting and then gives the full name", async ({ page }) => {
+    await page.goto("/");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(new RegExp(`^hi, ${PERSON.shortName} here\\. ${PERSON.name}, ${PERSON.title}\\. I build `));
+    const name = heading.getByText(`${PERSON.name}, ${PERSON.title}.`, { exact: true });
+    expect((await name.boundingBox())?.height).toBeGreaterThanOrEqual(14);
+  });
+
+  test("the sitemap gives each page the day its own content last changed", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const lastmod = Object.fromEntries([...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map(([, loc, day]) => [new URL(loc!).pathname, day]));
+    expect(lastmod).toEqual({ "/": SITE.updated, ...Object.fromEntries(projects.map((project) => [`/work/${project.slug}/`, project.updated])) });
+  });
+
+  test("each page's social card is served as a PNG, and a case study's is its own", async ({ request }) => {
+    for (const path of PAGES) {
+      const html = await (await request.get(path)).text();
+      const card = new URL(html.match(/<meta property="og:image" content="([^"]+)"/)![1]!).pathname;
+      expect(card).toBe(path === "/" ? "/images/og-card.png" : `/images/og/${path.split("/")[2]}.png`);
+      const response = await request.get(card);
+      expect(response.status(), card).toBe(200);
+      expect(response.headers()["content-type"], card).toBe("image/png");
+    }
+  });
+
   test("an unknown path gets the 404 page, with a 404 and noindex", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist.");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  });
+
+  // rel="me" says the profile at the other end belongs to the person this
+  // site is about; a repository or someone else's page is not one.
+  test("a link to one of my own profiles carries rel=me beside noopener, and no other link does", async ({ page }) => {
+    const profiles: string[] = [PERSON.links.linkedin, PERSON.links.github, PERSON.links.huggingface];
+    let found = 0;
+    for (const path of PAGES) {
+      await page.goto(path);
+      const links = await page.locator("a[href]").evaluateAll((anchors) => anchors.map((a) => [a.getAttribute("href")!, a.getAttribute("rel") ?? ""]));
+      for (const [href, rel] of links) {
+        const tokens = rel!.split(/\s+/);
+        if (profiles.includes(href!)) {
+          found += 1;
+          expect(tokens, `${path}: ${href}`).toEqual(expect.arrayContaining(["me", "noopener", "noreferrer"]));
+        } else {
+          expect(tokens, `${path}: ${href}`).not.toContain("me");
+        }
+      }
+    }
+    expect(found, "no page links to a profile").toBeGreaterThan(0);
   });
 
   test("the address of a retired page leads to where it points now, and no page links to it", async ({ page }) => {

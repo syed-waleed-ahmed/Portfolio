@@ -35,7 +35,7 @@ frontend/
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else
 test/              Repository invariants
-scripts/           The social card generator and the release-notes formatter
+scripts/           The social cards' generator and the release-notes formatter
 docs/              This file, development, deployment, design
 ```
 
@@ -82,11 +82,17 @@ page prints depends on the device; the build year is fixed by Vite's
 ## Search engines
 
 Each page's `<head>` comes from `head.ts`, with its title and description
-from `metaFor` in `routes.ts`; on the home page both lead with the name. An
+from `metaFor` in `routes.ts`; on the home page both lead with the name, and
+the page's heading gives the name in full, with the role, right after the
+greeting. An
 indexable page has a canonical link to its `www` address and Open Graph tags
-with the social card (`public/images/og-card.png`, drawn by
-`scripts/gen-og-card.mjs`). The 404 page has `noindex` instead and no
-structured data.
+with a 1200x630 social card, named by `metaFor` and drawn by
+`scripts/gen-og-card.mjs`: a case study's own,
+`public/images/og/<slug>.png`, with its title and subtitle, which its
+`TechArticle` also names as its `image`; for the other pages the site's,
+`public/images/og-card.png`. The content tests check that each card exists
+at that size and that no card is left without a case study. The 404 page has
+`noindex` instead and no structured data.
 
 The structured data is one JSON-LD `@graph` per page. It ships as a
 `<script type="application/ld+json">` element, which the browser does not
@@ -101,18 +107,26 @@ The person is one node, `/#person`, written the same on every page, so each
 page's references resolve within that page. Its `alternateName` is
 `PERSON.alternateNames` in `site.ts`, shorter forms of the name and nothing
 else; `knowsAbout` is the fields the case studies show and every skill listed
-as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles. A
+as shown; `sameAs` names the LinkedIn, GitHub and Hugging Face profiles, and
+every link a page draws to one of them carries `rel="me"` beside `noopener`
+and `noreferrer` (`ExternalLink` joins a `rel` it is given to its own). A
 case study's `datePublished` is `published` in `projects.ts`, the day it went
-live, and every `dateModified` is `SITE.updated`. The content tests check
-each graph's shape, that every `@id` it points to is defined on the same page,
-that the person is identical everywhere, and that the other names use only
-words of the name.
+live, and its `dateModified` is `updated`, the day what it says last changed;
+the `ProfilePage`'s `dateModified` is `SITE.updated`, because the home page
+summarises every project. Both come through `metaFor`'s `updated`. The content
+tests check each graph's shape, that every `@id` it points to is defined on
+the same page, that the person is identical everywhere, that the other names
+use only words of the name, and that each page's dates are its own, in order:
+`published`, `updated`, `SITE.updated`.
 
 Headings keep their parts apart as text: where a title and its subtitle are
 spans in a grid, a space between them is not drawn but stops the heading
 reading as one run-on word. `robots.txt` allows everything, states with a
 `Content-Signal` line that the pages may be used for search and for answers
-in AI tools, and names the sitemap, which lists every indexable page with `SITE.updated` as `lastmod`.
+in AI tools, and names the sitemap, which lists every indexable page with the
+day its own content last changed as `lastmod`: a case study's `updated`, and
+`SITE.updated` for the home page. A search engine then recrawls the case
+study that changed, not all of them.
 Google Search Console and Bing Webmaster Tools read that sitemap for the `www` address
 ([deployment](deployment.md#search-and-analytics)).
 

@@ -19,7 +19,6 @@ const jsonLd = (nodes: object[]) =>
 const HOME = `${SITE.url}/`;
 const PERSON_ID = `${SITE.url}/#person`;
 const WEBSITE_ID = `${SITE.url}/#website`;
-const OG_IMAGE = `${SITE.url}/images/og-card.png`;
 // Cloudflare Web Analytics counts page views with no cookie, no stored state
 // and no fingerprint. The token is public: it names the www site in the
 // Cloudflare account. The CSP allows the beacon's host and the one it reports
@@ -87,7 +86,7 @@ function structuredData(route: Route): object[] {
           name: meta.title,
           isPartOf: { "@id": WEBSITE_ID },
           mainEntity: { "@id": PERSON_ID },
-          dateModified: dateTime(SITE.updated),
+          dateModified: dateTime(meta.updated),
         },
         {
           "@type": "ItemList",
@@ -126,8 +125,8 @@ function structuredData(route: Route): object[] {
           publisher: { "@id": PERSON_ID },
           isPartOf: { "@id": WEBSITE_ID },
           datePublished: dateTime(project.published),
-          dateModified: dateTime(SITE.updated),
-          image: OG_IMAGE,
+          dateModified: dateTime(meta.updated),
+          image: absoluteUrl(meta.image),
           about: work,
           inLanguage: "en",
         },
@@ -160,10 +159,10 @@ export function renderHead(route: Route): string {
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${OG_IMAGE}" />`,
+    `<meta property="og:image" content="${absoluteUrl(meta.image)}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${escapeHtml(`${PERSON.name}, ${PERSON.title}`)}" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ];
   if (route.kind === "home") {

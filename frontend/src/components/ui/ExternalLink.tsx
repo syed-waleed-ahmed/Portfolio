@@ -9,9 +9,17 @@ interface Props extends AnchorHTMLAttributes<HTMLAnchorElement> {
   children: ReactNode;
 }
 
-export default function ExternalLink({ href, children, "aria-label": ariaLabel, ...rest }: Props) {
+// A rel the caller gives, such as "me" on a link to one of the person's own
+// profiles, joins noopener and noreferrer rather than replacing them.
+export default function ExternalLink({ href, children, rel, "aria-label": ariaLabel, ...rest }: Props) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={ariaLabel ? `${ariaLabel} ${NEW_TAB}` : undefined} {...rest}>
+    <a
+      href={href}
+      target="_blank"
+      rel={rel ? `${rel} noopener noreferrer` : "noopener noreferrer"}
+      aria-label={ariaLabel ? `${ariaLabel} ${NEW_TAB}` : undefined}
+      {...rest}
+    >
       {children}
       {!ariaLabel && <span className="visually-hidden"> {NEW_TAB}</span>}
     </a>

@@ -67,9 +67,12 @@ const redirects = [
 ];
 await writeFile(new URL("_redirects", DIST), `${redirects.join("\n")}\n`);
 
+// Each page's lastmod is the day its own content last changed (metaFor in
+// routes.ts), so a search engine recrawls the case study that changed rather
+// than all of them.
 const urls = pages
   .filter((page) => page.indexable)
-  .map((page) => `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${SITE.updated}</lastmod>\n  </url>`);
+  .map((page) => `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n  </url>`);
 await writeFile(
   new URL("sitemap.xml", DIST),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
