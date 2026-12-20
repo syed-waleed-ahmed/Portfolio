@@ -58,6 +58,7 @@ because it runs the same checks as separate steps.
 | A case study's prose, tables or diagrams | `src/case-studies/<slug>.tsx` |
 | Skills | `src/content/skills.ts` |
 | The hero's copy | `src/components/home/Hero.tsx` |
+| The About section, its open-source pull requests and counts | `src/components/home/About.tsx` |
 
 Rules that keep the content honest:
 
@@ -68,6 +69,10 @@ Rules that keep the content honest:
   headlines a project. The content tests check the second.
 - **A skill is "shown"** only if a project or role on the site uses it; the
   rest go under "familiar".
+- **The open-source counts in About carry their month.** Count both again on
+  GitHub before changing a figure or the month: pull requests still open in
+  other people's repositories, and reviews left on other people's pull
+  requests.
 - **Copy uses characters the font subset can draw.** The content tests scan
   every source file; use an icon from `react-icons` for arrows and symbols.
 - **Facts repeated outside the repository** (the CVs, LinkedIn, the GitHub

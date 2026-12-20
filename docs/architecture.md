@@ -23,6 +23,7 @@ frontend/
   src/
     content/       Facts as typed data: person, projects, experience, skills
     case-studies/  One TSX file per project, the long-form page
+    assets/        Case study screenshots, AVIF and WebP at four widths
     components/    home/, case-study/, layout/, ui/
     pages/         Home, 404
     shared/        Code the page and the Worker both import (the form's rules)
@@ -251,6 +252,12 @@ not the API's JSON; the form treats it as it treats any 429.
   Cloudflare token is a secret of the `production` environment, which only a
   deploy from `main` can open, and reaches only the step that publishes.
   Dependabot waits seven days before proposing a new release.
+- **Monitoring:** `health.yml` runs once a day and emails the owner on a
+  failure: the API's health, the domain's expiry date and DS record from
+  the registry, and the mail, CAA and verification records through a
+  validating resolver, so a removed record or a broken DNSSEC chain is
+  noticed before a visitor meets it
+  ([deployment](deployment.md#domain)).
 - **Reporting:** `SECURITY.md`, and `/.well-known/security.txt` (RFC 9116),
   which the prerender writes so its required expiry date moves forward with
   every deploy.
