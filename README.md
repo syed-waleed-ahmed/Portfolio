@@ -83,7 +83,9 @@ text contrast in both themes, with a 4.5:1 floor for the success and accent colo
 CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser suite in Chromium, Firefox and
 WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and print) and gitleaks over the
 full history. The site deploys only after all of it passes, and each deploy is checked against the live origin.
-Details in [docs/deployment.md](docs/deployment.md).
+Between deploys, a daily check reads the contact API's health, the domain's registration date and the
+DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
+[docs/deployment.md](docs/deployment.md).
 
 ## Documentation
 
@@ -91,7 +93,7 @@ Details in [docs/deployment.md](docs/deployment.md).
 |---|---|
 | [Architecture](docs/architecture.md) | Rendering, content, the contact API, security, decisions |
 | [Development](docs/development.md) | Setup, editing content, tests, troubleshooting |
-| [Deployment](docs/deployment.md) | The deploy pipeline, secrets, domain, releases |
+| [Deployment](docs/deployment.md) | The deploy pipeline, secrets, domain and DNS, daily checks, releases |
 | [Design](docs/design.md) | Colour, type, layout, accessibility |
 | [Changelog](CHANGELOG.md) | Releases |
 
