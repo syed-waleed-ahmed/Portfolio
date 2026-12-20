@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.7.1] - 2026-12-20
+
+The About section's open-source paragraph gives dated counts of my pull requests and reviews.
+
 ### Changed
 
 - The About section's open-source paragraph gives counts as of December 2026: 16 of my pull requests open in other projects, and 70 reviews left on 49 pull requests in OpenInference, Google ADK and Strands.
@@ -713,7 +717,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...HEAD
+[4.7.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...v4.7.1
 [4.7.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.4.0...v4.5.0
