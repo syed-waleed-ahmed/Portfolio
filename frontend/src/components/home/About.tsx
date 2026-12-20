@@ -28,12 +28,12 @@ export default function About() {
             similarity search returned the least similar rows first; and in{" "}
             <ExternalLink href="https://github.com/bytedance/deer-flow/pull/9479">DeerFlow</ExternalLink>, a settings
             file saved with a byte order mark lost its first setting without a warning. Each of these carries a regression
-            test and is under review, not merged; the{" "}
+            test and is under review, not merged. In December 2026 I had 16 pull requests open in other projects (the{" "}
             <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
               full list
             </ExternalLink>{" "}
-            is on GitHub. I also review pull requests on OpenInference, Google ADK and Strands, running each one locally
-            first.
+            is on GitHub) and had left 70 reviews on 49 pull requests in OpenInference, Google ADK and Strands, running
+            each one locally first.
           </p>
         </div>
 
