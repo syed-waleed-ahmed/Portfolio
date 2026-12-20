@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The About section's open-source paragraph gives counts as of December 2026: 16 of my pull requests open in other projects, and 70 reviews left on 49 pull requests in OpenInference, Google ADK and Strands.
+
 ## [4.7.0] - 2026-12-20
 
 Each case study has its own share card, the home page's heading gives my full name and role, and search engines see when each page last changed.
