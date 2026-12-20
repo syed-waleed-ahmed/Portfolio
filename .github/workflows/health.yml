@@ -46,7 +46,7 @@ jobs:
           days=$(( ($(date -d "$expires" +%s) - $(date +%s)) / 86400 ))
           echo "The registration ends on $expires, in $days days."
           failed=0
-          if [ "$days" -lt 60 ]; then
+          if [ "$days" -lt 400 ]; then
             echo "::error::The domain expires in $days days and auto-renew is off: renew it at Spaceship."
             failed=1
           fi
@@ -86,7 +86,7 @@ jobs:
           }
           expect "$DOMAIN" TXT 'any(. == "v=spf1 -all")' "anyone may then send mail as the bare domain."
           expect "$DOMAIN" TXT 'any(startswith("google-site-verification="))' "Search Console loses its Domain property."
-          expect "$DOMAIN" CAA 'any(startswith("0 issue \"pki.goog"))' "any authority may then issue a certificate for the domain."
+          expect "$DOMAIN" CAA 'any(startswith("0 issue \"nobody.example"))' "any authority may then issue a certificate for the domain."
           expect "_dmarc.$DOMAIN" TXT 'any(test("^v=DMARC1; *p=reject"))' "receivers no longer reject mail forged as the domain."
           expect "resend._domainkey.$DOMAIN" TXT 'any(startswith("p="))' "the form's mail fails DKIM and stops arriving."
           expect "send.$DOMAIN" CNAME 'any(endswith(".rmta.net."))' "Resend can no longer send as the domain, so the form stops."
