@@ -40,9 +40,11 @@ flowchart TD
 `deploy.yml` can also be run by hand (`workflow_dispatch`) to republish `main`.
 That path skips CI but not the prebuild gate.
 
-Between deploys, `health.yml` reads `/api/health` once a day and fails, which
-emails the owner, if the Worker is down or its mail or Turnstile secret is missing. A
-weekly `links.yml` checks every link in the content and the docs.
+Between deploys, `health.yml` runs once a day and fails, which emails the
+owner, if the Worker is down or its mail or Turnstile secret is missing, if
+the domain is within 60 days of expiring, or if a record the site depends on
+has gone or stopped validating ([Domain](#domain)). A weekly `links.yml`
+checks every link in the content and the docs.
 
 ## The rules on `main`
 
@@ -94,8 +96,8 @@ stops every send, and only the API's 403s would show it.
 The sender's domain is verified in Resend (region Ireland). That rests on
 four records in the Cloudflare zone, all DNS only: the DKIM key
 `resend._domainkey` (TXT), `send` and `rsend` (CNAMEs to Resend's servers),
-and `_dmarc` (TXT). Removing any of them stops delivery, and nothing in this
-repository would notice; Resend's Domains page shows the status. The domain
+and `_dmarc` (TXT). Removing any of them stops delivery; `health.yml` checks
+all four once a day, and Resend's Domains page shows the status. The domain
 has no MX record, because nothing receives mail there.
 
 The same records keep others from sending as the domain. `_dmarc` is
@@ -136,9 +138,26 @@ proposes Wrangler updates weekly, a week after each release.
 
 `syedwaleedahmed.me` is registered at Spaceship until 2027-12-22, with
 auto-renew off, so it has to be renewed by hand before then; the registrar
-only names Cloudflare's nameservers and holds the DS record. Nothing here
-watches the expiry, so check it each December. The zone is on Cloudflare's
-free plan, in the same account as the Worker.
+only names Cloudflare's nameservers and holds the DS record. The zone is on
+Cloudflare's free plan, in the same account as the Worker.
+
+`health.yml` watches both once a day, reading only public answers:
+
+- **The registration**, over RDAP from the registry's operator, Identity
+  Digital (`.me` is missing from IANA's RDAP bootstrap list, so the address
+  is in the workflow). The run fails from 60 days before the expiry date, and
+  again every day until it is renewed, and also if the registry holds no DS
+  record or names nameservers other than Cloudflare's.
+- **The records**, through Google's DNS resolver, which validates DNSSEC: the
+  apex SPF and `google-site-verification` TXT records, the CAA record for
+  `pki.goog`, `_dmarc`, `resend._domainkey`, `send` and `rsend`. Each answer
+  must carry the resolver's validated flag, so a broken signature chain
+  fails the run as well as a missing record.
+
+The run names the record and what breaks without it. A record added on
+purpose needs no change there; one changed on purpose, such as a new DMARC
+policy or another mail provider, needs its line in the workflow changed in
+the same pull request.
 
 The site's address is `https://www.syedwaleedahmed.me`. The routes in
 `wrangler.jsonc` attach `www` and the bare domain to the Worker, and
@@ -156,7 +175,8 @@ runs, so the form and the API are only ever used on `www`. Its target and
 `SITE.url` must name the same host: if they disagree, a visitor follows the
 rule to one host while the pages name the other as canonical.
 
-Nine more are set there and checked by nothing:
+Nine more are set there. `health.yml` checks two of them, DNSSEC and the CAA
+record, once a day; nothing checks the rest:
 
 | Setting | Where | Effect |
 |---|---|---|
@@ -203,7 +223,7 @@ They live in accounts, not in the repository:
 
 | Service | What is set up | Kept by |
 |---|---|---|
-| Google Search Console | A Domain property, `syedwaleedahmed.me`, which covers every host and protocol, and a property for `https://www.syedwaleedahmed.me/`; the sitemap is submitted to both | A `google-site-verification` TXT record at the zone's apex verifies the Domain property, and through it the other. Delete the record and the account loses the site |
+| Google Search Console | A Domain property, `syedwaleedahmed.me`, which covers every host and protocol, and a property for `https://www.syedwaleedahmed.me/`; the sitemap is submitted to both | A `google-site-verification` TXT record at the zone's apex verifies the Domain property, and through it the other. Delete the record and the account loses the site; `health.yml` checks it daily |
 | Bing Webmaster Tools | The site `https://www.syedwaleedahmed.me/`, imported from Search Console with its sitemap; its pages were also submitted by URL on 2026-12-19 | The import from Search Console, which verified it |
 | Cloudflare Web Analytics | The site `www.syedwaleedahmed.me`, installed as a JS snippet | The token in `head.ts`. Delete the site in the dashboard and the beacon still loads but nothing is counted |
 

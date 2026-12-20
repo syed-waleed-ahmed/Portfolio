@@ -1,9 +1,10 @@
 name: Health check
 
-# Once a day, asks the live site whether the contact API is up and has its
-# mail and Turnstile secrets. A failed run emails the repository owner, so a
-# form that stopped working is noticed by the owner rather than by a visitor.
-# It reads /api/health only and never sends a message.
+# Once a day, checks what the site rests on outside the repository: the
+# contact API and its secrets, the domain's registration, and the DNS records
+# that mail, certificates and Search Console depend on. A failed run emails
+# the repository owner, so a break is noticed by the owner rather than by a
+# visitor. It only reads: it never sends a message or changes a record.
 on:
   schedule:
     - cron: "23 6 * * *"
@@ -23,3 +24,73 @@ jobs:
           body="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 https://www.syedwaleedahmed.me/api/health)"
           echo "$body"
           echo "$body" | jq -e '.status == "ok" and .mailer == "configured" and .turnstile == "configured"' > /dev/null
+
+  zone:
+    name: Domain and DNS
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DOMAIN: syedwaleedahmed.me
+    steps:
+      # .me is missing from IANA's RDAP bootstrap file, so this asks the
+      # registry's back-end operator directly. Auto-renew is off at Spaceship,
+      # so the run fails every day from 60 days before the end until renewal.
+      - name: Read the registration
+        run: |
+          rdap="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 "https://rdap.identitydigital.services/rdap/domain/$DOMAIN")"
+          expires="$(jq -r '.events[] | select(.eventAction == "expiration") | .eventDate' <<< "$rdap")"
+          if [ -z "$expires" ]; then
+            echo "::error::The registry's answer has no expiry date."
+            exit 1
+          fi
+          days=$(( ($(date -d "$expires" +%s) - $(date +%s)) / 86400 ))
+          echo "The registration ends on $expires, in $days days."
+          failed=0
+          if [ "$days" -lt 60 ]; then
+            echo "::error::The domain expires in $days days and auto-renew is off: renew it at Spaceship."
+            failed=1
+          fi
+          if ! jq -e '.secureDNS.delegationSigned == true' > /dev/null <<< "$rdap"; then
+            echo "::error::The registry holds no DS record, so the domain is no longer signed."
+            failed=1
+          fi
+          if ! jq -e '[.nameservers[].ldhName | ascii_downcase | endswith(".ns.cloudflare.com")] | length > 0 and all' > /dev/null <<< "$rdap"; then
+            echo "::error::The registry names nameservers other than Cloudflare's."
+            failed=1
+          fi
+          exit "$failed"
+
+      # Google's resolver validates DNSSEC and sets AD only when the chain
+      # from the root holds, so a broken signature fails the run as well as a
+      # missing record. These records live in the Cloudflare dashboard. The
+      # step runs even when the one above failed, so one email names every break.
+      - name: Check the zone's records
+        if: ${{ !cancelled() }}
+        run: |
+          failed=0
+          expect() { # name, type, jq test on the answers' data, what breaks without it
+            local answer
+            if ! answer="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 \
+              --get --data-urlencode "name=$1" --data-urlencode "type=$2" https://dns.google/resolve)"; then
+              echo "::error::The resolver did not answer for $1 $2."
+              failed=1
+              return
+            fi
+            if ! jq -e '.Status == 0 and .AD == true' > /dev/null <<< "$answer"; then
+              echo "::error::$1 $2 did not validate: $(jq -c '{Status, AD}' <<< "$answer")."
+              failed=1
+            elif ! jq -e "[.Answer[]?.data] | $3" > /dev/null <<< "$answer"; then
+              echo "::error::$1 $2 is missing or changed: $4"
+              failed=1
+            else
+              echo "ok: $1 $2"
+            fi
+          }
+          expect "$DOMAIN" TXT 'any(. == "v=spf1 -all")' "anyone may then send mail as the bare domain."
+          expect "$DOMAIN" TXT 'any(startswith("google-site-verification="))' "Search Console loses its Domain property."
+          expect "$DOMAIN" CAA 'any(startswith("0 issue \"pki.goog"))' "any authority may then issue a certificate for the domain."
+          expect "_dmarc.$DOMAIN" TXT 'any(test("^v=DMARC1; *p=reject"))' "receivers no longer reject mail forged as the domain."
+          expect "resend._domainkey.$DOMAIN" TXT 'any(startswith("p="))' "the form's mail fails DKIM and stops arriving."
+          expect "send.$DOMAIN" CNAME 'any(endswith(".rmta.net."))' "Resend can no longer send as the domain, so the form stops."
+          expect "rsend.$DOMAIN" CNAME 'any(endswith(".rmta.net."))' "Resend can no longer send as the domain, so the form stops."
+          exit "$failed"
