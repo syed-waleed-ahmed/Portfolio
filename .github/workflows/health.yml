@@ -62,8 +62,10 @@ jobs:
 
       # Google's resolver validates DNSSEC and sets AD only when the chain
       # from the root holds, so a broken signature fails the run as well as a
-      # missing record. These records live in the Cloudflare dashboard.
+      # missing record. These records live in the Cloudflare dashboard. The
+      # step runs even when the one above failed, so one email names every break.
       - name: Check the zone's records
+        if: ${{ !cancelled() }}
         run: |
           failed=0
           expect() { # name, type, jq test on the answers' data, what breaks without it
