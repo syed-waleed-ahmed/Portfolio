@@ -99,22 +99,23 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   `src/shared/contact.ts`. Delete it or change its hostname and every send is refused with a 403 that nothing else
   reports. Rotating its secret means setting the Worker secret again ([deployment](docs/deployment.md)).
 - **The sending domain**: Resend's DKIM, `send`, `rsend` and `_dmarc` records in the Cloudflare zone let the form
-  send from `contact@syedwaleedahmed.me`; remove one and mail stops ([deployment](docs/deployment.md)).
+  send from `contact@syedwaleedahmed.me`; remove one and mail stops. The daily `health.yml` checks them and the apex
+  SPF record ([deployment](docs/deployment.md)).
 - **The Cloudflare zone**: "Always Use HTTPS" and the redirect rule from the bare domain to `www` live in the dashboard;
-  `verify-deploy.mjs` checks both after each deploy. HSTS, a CAA record, a rate limit on `/api/` and three settings
-  that keep the pages as built (cache TTL, no email obfuscation, no error logging) live there too and nothing checks
-  them. Because of the CAA record, a host served from elsewhere needs its provider's
-  certificate authority added first ([deployment](docs/deployment.md)).
+  `verify-deploy.mjs` checks both after each deploy. A CAA record lives there too, which `health.yml` checks daily.
+  HSTS, a rate limit on `/api/` and three settings that keep the pages as built (cache TTL, no email obfuscation, no
+  error logging) live there and nothing checks them. Because of the CAA record, a host served from elsewhere needs its
+  provider's certificate authority added first ([deployment](docs/deployment.md)).
 - **Search and analytics accounts**: Google Search Console's Domain property is verified by a
-  `google-site-verification` TXT record at the zone's apex; delete it and the account loses the site. Bing Webmaster
-  Tools holds the `www` site, imported from Search Console. The beacon's token in `head.ts` belongs to the
-  `www.syedwaleedahmed.me` site in Cloudflare Web Analytics; delete that site and counting stops with no error
-  ([deployment](docs/deployment.md#search-and-analytics)).
+  `google-site-verification` TXT record at the zone's apex, which `health.yml` checks daily; delete it and the account
+  loses the site. Bing Webmaster Tools holds the `www` site, imported from Search Console. The beacon's token in
+  `head.ts` belongs to the `www.syedwaleedahmed.me` site in Cloudflare Web Analytics; delete that site and counting
+  stops with no error ([deployment](docs/deployment.md#search-and-analytics)).
 - **The `main` ruleset** (repository settings) takes changes only through a pull request and requires five CI
   checks by job name. Rename a job in `ci.yml` and no pull request can merge until the ruleset names the new one.
-- **The domain** is registered at Spaceship until 2027-12-22 with auto-renew off; nothing watches the date. DNSSEC
-  is on, with the DS record at Spaceship: delete it before moving the nameservers or the registrar, or the domain
-  stops resolving.
+- **The domain** is registered at Spaceship until 2027-12-22 with auto-renew off; `health.yml` reads the date from
+  the registry and fails every day from 60 days before it. DNSSEC is on, with the DS record at Spaceship: delete it
+  before moving the nameservers or the registrar, or the domain stops resolving.
 - **`public/sw.js`** is a kill switch for a service worker an old version installed. Keep it.
 - **`SITE.updated`** in `content/site.ts` is the content's review date, shown in the footer and as the home page's
   `lastmod`; move it when content changes.
