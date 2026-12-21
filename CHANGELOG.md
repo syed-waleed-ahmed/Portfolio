@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.8.0] - 2026-12-21
+
+After each deploy, search engines that take IndexNow hear which pages changed, and the About section counts 73 reviews.
+
 ### Added
 
 - After each deploy the site tells Bing, Yandex, Seznam, Naver and Yep which pages changed, through IndexNow, so they show the new version sooner.
@@ -725,7 +729,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...HEAD
+[4.8.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...v4.8.0
 [4.7.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...v4.7.1
 [4.7.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.5.0...v4.6.0
