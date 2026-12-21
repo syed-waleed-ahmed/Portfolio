@@ -4,6 +4,14 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- After each deploy the site tells Bing, Yandex, Seznam, Naver and Yep which pages changed, through IndexNow, so they show the new version sooner.
+
+### Changed
+
+- The About section counts 73 reviews on 49 pull requests in OpenInference, Google ADK and Strands, recounted in December 2026; the 16 open pull requests are unchanged.
+
 ## [4.7.1] - 2026-12-20
 
 The About section's open-source paragraph gives dated counts of my pull requests and reviews.

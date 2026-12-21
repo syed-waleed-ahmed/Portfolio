@@ -81,6 +81,12 @@ jobs:
         working-directory: deploy
         run: npm ci --ignore-scripts
 
+      # The sitemap the site serves before this deploy, so the IndexNow step can
+      # send only the pages whose lastmod moved. If it cannot be read, that
+      # step sends every page, which is harmless.
+      - name: Keep the live sitemap for IndexNow
+        run: curl -fsS --max-time 20 "$SITE_URL/sitemap.xml" -o "$RUNNER_TEMP/live-sitemap.xml" || true
+
       # The only step that sees the token. It is scoped to Workers on this one
       # account; the account ID is a repository variable, since it is an
       # identifier and not a credential.
@@ -97,3 +103,11 @@ jobs:
       # deploy went out wrong, so it fails the run rather than passing quietly.
       - name: Verify the live site
         run: node scripts/verify-deploy.mjs "$SITE_URL"
+
+      # Tells Bing, Yandex, Seznam, Naver and Yep which pages changed, through
+      # IndexNow, so they recrawl them without waiting for the sitemap; Google
+      # reads the sitemap's lastmod instead. The site is live and verified by
+      # now, so a failure here means only that the notice did not go out, but
+      # it still fails the run so that it is seen.
+      - name: Tell search engines what changed (IndexNow)
+        run: node scripts/indexnow.ts "$SITE_URL" "$RUNNER_TEMP/live-sitemap.xml"
