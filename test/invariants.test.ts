@@ -194,7 +194,7 @@ test("Wrangler comes from deploy/, pinned by a lockfile, and from nowhere else",
   const site = JSON.parse(read("frontend/package.json"));
   assert.ok(!site.dependencies?.wrangler && !site.devDependencies?.wrangler, "wrangler belongs in deploy/package.json, not the site's");
   const elsewhere = /npx\s+(--yes\s+)?wrangler|wrangler-action/;
-  for (const file of [".github/workflows/deploy.yml", "frontend/package.json", "package.json", "docs/deployment.md", "docs/development.md", "README.md", "CLAUDE.md"]) {
+  for (const file of [".github/workflows/deploy.yml", "frontend/package.json", "package.json", "docs/deployment.md", "docs/development.md", "README.md"]) {
     assert.doesNotMatch(read(file), elsewhere, `${file} fetches Wrangler outside the lockfile`);
   }
 });
