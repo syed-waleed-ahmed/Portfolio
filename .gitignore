@@ -43,8 +43,8 @@ logs/
 *.sw?
 *.local
 
-# === Local AI / agent files ===
-# CLAUDE.md is shared project guidance and stays trackable; these are per-machine.
+# === Local tool settings ===
+# Per-machine; never committed.
 .claude/
 CLAUDE.local.md
 
