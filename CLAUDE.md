@@ -117,6 +117,8 @@ suite; a new dependency or a change to what the entry imports needs `npm run siz
   the registry and fails every day from 60 days before it. DNSSEC is on, with the DS record at Spaceship: delete it
   before moving the nameservers or the registrar, or the domain stops resolving.
 - **`public/sw.js`** is a kill switch for a service worker an old version installed. Keep it.
+- **`public/<32 hex characters>.txt`** is the IndexNow key, its name and its content the same. Keep it: renamed or
+  deleted, every submission is refused and the deploy's last step fails ([deployment](docs/deployment.md)).
 - **`SITE.updated`** in `content/site.ts` is the content's review date, shown in the footer and as the home page's
   `lastmod`; move it when content changes.
 - **A project's `updated`** in `content/projects.ts` is the day its case study last changed: its `lastmod` in the

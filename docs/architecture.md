@@ -31,7 +31,7 @@ frontend/
     routes.ts      Every page, its URL and its metadata
     head.ts        Each page's <head> and structured data
   worker/          The contact API, its Turnstile check and rate limiter, with tests
-  scripts/         prerender.mjs, verify-deploy.mjs
+  scripts/         prerender.mjs, verify-deploy.mjs, indexnow.ts
   test/            Content and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else
@@ -128,7 +128,8 @@ in AI tools, and names the sitemap, which lists every indexable page with the
 day its own content last changed as `lastmod`: a case study's `updated`, and
 `SITE.updated` for the home page. A search engine then recrawls the case
 study that changed, not all of them.
-Google Search Console and Bing Webmaster Tools read that sitemap for the `www` address
+Google Search Console and Bing Webmaster Tools read that sitemap for the `www` address,
+and after each deploy IndexNow is sent the pages whose `lastmod` moved
 ([deployment](deployment.md#search-and-analytics)).
 
 ## Content

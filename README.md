@@ -82,7 +82,8 @@ On every pull request and push to `main`, CI runs lint, the type check, the unit
 text contrast in both themes, with a 4.5:1 floor for the success and accent colours on the sunk surface, a strict
 CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser suite in Chromium, Firefox and
 WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and print) and gitleaks over the
-full history. The site deploys only after all of it passes, and each deploy is checked against the live origin.
+full history. The site deploys only after all of it passes; each deploy is checked against the live origin, then
+IndexNow is told which pages it changed.
 Between deploys, a daily check reads the contact API's health, the domain's registration date and the
 DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
 [docs/deployment.md](docs/deployment.md).
