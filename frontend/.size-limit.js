@@ -36,7 +36,7 @@ export default [
     gzip: true,
     limit: "8 kB",
   },
-  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "6.5 kB" },
+  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "6.6 kB" },
   { name: "The one font file", path: "dist/fonts/*.woff2", gzip: false, brotli: false, limit: "36 kB" },
   // Six pictures at four widths. A page loads one picture at one width, and
   // the largest file, 1920px wide for a dense screen, is about 102 kB.

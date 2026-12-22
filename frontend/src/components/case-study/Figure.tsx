@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 
 // Every project picture in src/assets/projects, by file name, as the
 // fingerprinted URL Vite gives it.
@@ -27,16 +27,37 @@ export function Screenshot({ image, alt }: { image: string; alt: string }) {
 // Each demo's recording, and its poster: the still shown until it is played.
 const recordings = import.meta.glob<string>("../../assets/demos/*.{webm,webp}", { eager: true, query: "?url", import: "default" });
 
-// A silent screen recording. Nothing of it but the poster loads until the
-// visitor presses play, and the figure's caption says in words what it shows.
-// The projects' READMEs link to it as #demo.
+const takeFocus = (video: HTMLVideoElement | null) => video?.focus();
+
+// A silent screen recording; the figure's caption says in words what it shows.
+// Until it is asked for the page holds only its poster, as a link to the file:
+// preload="none" is a hint, and WebKit fetched the whole recording in spite of
+// it. The projects' READMEs link here as #demo.
 export function Demo({ name, label }: { name: string; label: string }) {
+  const [playing, setPlaying] = useState(false);
   const recording = recordings[`../../assets/demos/${name}.webm`];
+
+  // The video takes the link's place and its focus, so the next key press is
+  // for the player.
+  if (playing) return <video id="demo" ref={takeFocus} className="screenshot" src={recording} controls autoPlay muted playsInline width={1920} height={1080} aria-label={label} />;
+
+  const play = (event: MouseEvent) => {
+    // With a modifier key the file opens in a tab of its own, as any link does.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setPlaying(true);
+  };
   return (
-    <video id="demo" className="screenshot" controls playsInline preload="none" width={1920} height={1080} poster={recordings[`../../assets/demos/${name}.webp`]} aria-label={label}>
-      <source src={recording} type="video/webm" />
-      <a href={recording}>Download the recording</a>
-    </video>
+    <a id="demo" className="demo" href={recording} onClick={play}>
+      <img className="screenshot" src={recordings[`../../assets/demos/${name}.webp`]} alt={label} width={1920} height={1080} loading="lazy" decoding="async" />
+      <span className="button">
+        {/* Drawn here because the icon set's chunk is one the home page loads too. */}
+        <svg className="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M3 1.5v13L14 8z" />
+        </svg>
+        Play the recording
+      </span>
+    </a>
   );
 }
 

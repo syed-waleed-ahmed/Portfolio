@@ -205,12 +205,16 @@ not the API's JSON; the form treats it as it treats any 429.
 
 ## Demo videos
 
-Three case studies carry a silent WebM recording of the project's demo.
-`preload="none"` keeps it off the wire until the visitor presses play; only
-its poster loads with the page. Cloudflare answers a `Range` request for a
-static asset with the whole file and a 200. Safari does not play a video from
-such a server, and other browsers cannot jump ahead in one, so
-`wrangler.jsonc` sends `/assets/*.webm` to the Worker first.
+Three case studies carry a silent WebM recording of the project's demo. The
+page holds only its poster, as a link to the file, and a click puts the
+player in the link's place. A `<video preload="none">` from the start would
+be simpler, but that attribute is a hint: the browser suite caught WebKit
+fetching the whole recording in spite of it. Without JavaScript the link
+opens the file.
+
+Cloudflare answers a `Range` request for a static asset with the whole file
+and a 200. Safari does not play a video from such a server, and other
+browsers cannot jump ahead in one, so `wrangler.jsonc` sends `/assets/*.webm` to the Worker first.
 `worker/media.ts` reads the file through the assets binding, which keeps its
 headers, and answers 206 with the part asked for, or 416 past the end.
 `verify-deploy.mjs` asks the live site for a range after each deploy.

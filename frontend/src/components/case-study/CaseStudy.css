@@ -335,6 +335,17 @@
     background-color: var(--color-sunk);
   }
 
+  /* A recording's poster, with its button over the middle. */
+  .demo {
+    display: grid;
+    text-decoration: none;
+
+    & > * {
+      grid-area: 1 / 1;
+      margin: auto;
+    }
+  }
+
   /* A diagram keeps a readable size and scrolls sideways on a narrow
      screen rather than shrinking its text to nothing: 50rem holds its
      smallest labels near 10px, and still fits a 1280px laptop whole. */
