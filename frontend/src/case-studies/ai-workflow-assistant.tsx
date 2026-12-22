@@ -1,6 +1,6 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Screenshot } from "@/components/case-study/Figure";
+import Figure, { Demo, Screenshot } from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, docs/architecture.md, docs/deployment.md,
@@ -96,6 +96,9 @@ export default function AiWorkflowAssistantCaseStudy() {
               </p>
               <Figure caption="A finished report on the bundled sample dataset, with the banner confirming its figures were verified.">
                 <Screenshot image="ai-workflow-assistant" alt="A finished report on the bundled sales dataset: the question asked, a banner confirming all 29 figures were verified against computed results, the run's details and a summary." />
+              </Figure>
+              <Figure caption="A silent recording of the app on a local copy, made in two takes of one report. The bundled sales sheet is uploaded, a question about regional performance is asked, and the activity list shows the plan and five computations as they run. The report opens with a banner saying that all 27 figures match computed results, which covers the numbers and not the interpretation. A key metric's reference then opens the table behind it and the tool call that produced it.">
+                <Demo name="ai-workflow-assistant" label="Recording of an analysis in the AI Workflow Assistant, from the uploaded sheet to the evidence for a figure" />
               </Figure>
             </>
           ),

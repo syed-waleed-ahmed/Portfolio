@@ -1,8 +1,8 @@
 # Architecture
 
 The site is a set of prerendered pages served as static files by Cloudflare,
-plus one small Worker that receives the contact form. There is no database,
-no login and no cookie.
+plus one small Worker that receives the contact form and serves the demo
+videos in byte ranges. There is no database, no login and no cookie.
 
 ```text
 Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
@@ -10,6 +10,8 @@ Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
    ├── POST /api/contact ──> Worker (frontend/worker) ──> Resend ──> inbox
    │                           ├── Turnstile siteverify (is the token a person's?)
    │                           └── ContactLimiter (Durable Object, one per client)
+   │
+   ├── GET /assets/*.webm ──> Worker ──> static assets (the part the player asked for)
    │
    ├── near the form ──> Cloudflare Turnstile widget (earns the token)
    │
@@ -23,14 +25,14 @@ frontend/
   src/
     content/       Facts as typed data: person, projects, experience, skills
     case-studies/  One TSX file per project, the long-form page
-    assets/        Case study screenshots, AVIF and WebP at four widths
+    assets/        Case study screenshots, AVIF and WebP at four widths, and demo videos
     components/    home/, case-study/, layout/, ui/
     pages/         Home, 404
     shared/        Code the page and the Worker both import (the form's rules)
     styles/        Tokens, base, layout, components, print; one stylesheet
     routes.ts      Every page, its URL and its metadata
     head.ts        Each page's <head> and structured data
-  worker/          The contact API, its Turnstile check and rate limiter, with tests
+  worker/          The contact API, its Turnstile check and rate limiter, and the videos' byte ranges, with tests
   scripts/         prerender.mjs, verify-deploy.mjs, indexnow.ts
   test/            Content and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
@@ -201,6 +203,18 @@ address that sends more than 20 requests in 10 seconds to a path under
 `/api/` ([deployment](deployment.md#domain)). That answer is Cloudflare's,
 not the API's JSON; the form treats it as it treats any 429.
 
+## Demo videos
+
+Three case studies carry a silent WebM recording of the project's demo.
+`preload="none"` keeps it off the wire until the visitor presses play; only
+its poster loads with the page. Cloudflare answers a `Range` request for a
+static asset with the whole file and a 200. Safari does not play a video from
+such a server, and other browsers cannot jump ahead in one, so
+`wrangler.jsonc` sends `/assets/*.webm` to the Worker first.
+`worker/media.ts` reads the file through the assets binding, which keeps its
+headers, and answers 206 with the part asked for, or 416 past the end.
+`verify-deploy.mjs` asks the live site for a range after each deploy.
+
 ## Security and privacy
 
 - **Content Security Policy:** `default-src 'self'` with no inline script or
@@ -276,6 +290,7 @@ not the API's JSON; the form treats it as it treats any 429.
 | Cloudflare Turnstile on the form, checked before any quota | The honeypot and the limits alone; a puzzle CAPTCHA | The honeypot stops only bots that fill every input, and the cap still let a script with many addresses use the day's allowance and shut the form for real visitors. Turnstile sets no puzzle and asks only some visitors for a click, sets no cookie on this site, and is Cloudflare's, which already serves the site. Its script loads only near the form. The cost: sending needs JavaScript, one more script and frame from another host, and a Worker secret without which the form answers 503. |
 | Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
 | Cloudflare Web Analytics, from a snippet in `head.ts` | Google Analytics behind a consent banner; no analytics at all | Google Analytics was the heaviest script on the page (179 kB), the only reason for cookies, and in the EU needs consent first, so it counts only those who accept. The beacon sets no cookie and needs no banner, and shows the pages read, where visitors came from and real load timings. Cloudflare's automatic setup does not reach pages the Worker's assets serve, hence the snippet. The cost is one script from another host, and less detail than Google's. |
+| Demo videos on this origin, their ranges served by the Worker | An embedded YouTube or Vimeo player | A player from another host brings its scripts and cookies, and the CSP and the privacy note would have to allow them. The cost is one Worker request for each range, a few megabytes in the repository, and WebM alone: a browser that cannot play VP9 leaves its reader the text beside the video. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |
 | Remove the globe, the contribution graph and the reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. |

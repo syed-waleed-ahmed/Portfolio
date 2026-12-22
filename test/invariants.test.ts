@@ -168,7 +168,7 @@ test("the Worker publishes the build, runs the API first, and names one origin",
   assert.equal(value("not_found_handling"), "404-page", "unknown paths must get dist/404.html");
   assert.equal(value("binding"), "ASSETS", "the Worker reaches the build through the ASSETS binding");
   assert.ok(existsSync(join(ROOT, "frontend", value("main") ?? "missing")), "wrangler.jsonc main must point at the Worker entry");
-  assert.match(config, /"run_worker_first":\s*\[\s*"\/api\/\*"\s*\]/, "only /api/* should reach the Worker before the assets");
+  assert.match(config, /"run_worker_first":\s*\[\s*"\/api\/\*",\s*"\/assets\/\*\.webm"\s*\]/, "only /api/* and the videos should reach the Worker before the assets");
   assert.match(config, /"workers_dev":\s*false/, "workers_dev: false keeps the site off a second, workers.dev address");
   assert.doesNotMatch(config, /"account_id"/, "the account comes from a repository variable, not this public file");
   const domain = config.match(/"pattern":\s*"([^"]+)",\s*"custom_domain":\s*true/)?.[1];
@@ -259,7 +259,7 @@ test("the shared modules import only relative .ts files", () => {
 
 test("no file uses an em dash", () => {
   const EM_DASH = String.fromCharCode(0x2014);
-  const BINARY = new Set([".png", ".jpg", ".ico", ".webp", ".avif", ".woff2", ".pdf"]);
+  const BINARY = new Set([".png", ".jpg", ".ico", ".webp", ".avif", ".webm", ".woff2", ".pdf"]);
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" })
     .split("\0")
     .filter((file) => file && !BINARY.has(extname(file).toLowerCase()) && existsSync(join(ROOT, file)));

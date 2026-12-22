@@ -1,7 +1,7 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
 import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Screenshot } from "@/components/case-study/Figure";
+import Figure, { Demo, Screenshot } from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, ARCHITECTURE.md, BENCHMARKS.md,
@@ -110,6 +110,9 @@ export default function LlmAsJudgeCaseStudy() {
               </ul>
               <Figure caption="A pairwise verdict in the hosted playground, judged in both orders, with the verbosity warning below it.">
                 <Screenshot image="llm-as-judge" alt="A pairwise verdict in the LLM-as-Judge playground: output B preferred by 0.83, scored 0.89 to 0.06, drawn on a line from -1 to +1 with a ring for each judging order and a shaded tie band, above a warning of possible verbosity bias." />
+              </Figure>
+              <Figure caption="A silent recording of the hosted playground. A question about chest pain has two answers: one says to get emergency care, the other calls it a pulled muscle. With both orders judged and conciseness added as a criterion, the live model prefers the first by 0.50 on a scale from -1 to +1, by the same margin in each order, and gives a reason for each score.">
+                <Demo name="llm-as-judge" label="Recording of a pairwise comparison in the LLM-as-Judge playground" />
               </Figure>
             </>
           ),

@@ -1,7 +1,7 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
 import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Screenshot } from "@/components/case-study/Figure";
+import Figure, { Demo, Screenshot } from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, docs/evaluation.md, docs/load-testing.md,
@@ -131,6 +131,9 @@ export default function SelfCorrectingRagCaseStudy() {
               </ul>
               <Figure caption="The demo's Ask tab, with the answer mode and the search scope a visitor can choose.">
                 <Screenshot image="self-correcting-rag" alt="The demo's Ask tab: a question about what triggers self-correction, the answer mode and search scope, sample questions, and the API's status with the live runs left today." />
+              </Figure>
+              <Figure caption="A silent recording of the hosted demo. A sample question is run live: five chunks are retrieved, the guardrail keeps all five, and the evaluator, itself an LLM, grades the first answer 1.00, so no correction is needed. The Agent tab then answers a question about the document catalog with a read-only SQL query and shows the query it ran.">
+                <Demo name="self-correcting-rag" label="Recording of a live question and an agent task in the self-correcting RAG demo" />
               </Figure>
             </>
           ),

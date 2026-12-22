@@ -360,6 +360,37 @@ test.describe("case studies", () => {
     });
   }
 
+  test("a demo video loads when it is played, not before, and can be jumped through", async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith(".webm")) requested.push(request.url());
+    });
+    for (const slug of ["self-correcting-rag", "llm-as-judge", "ai-workflow-assistant"]) {
+      requested.length = 0;
+      await page.goto(`/work/${slug}/`);
+      const video = page.locator("video");
+      await expect(video).toHaveCount(1);
+      await expect(video).toHaveAccessibleName(/^Recording of /);
+      await video.scrollIntoViewIfNeeded();
+      expect(await video.evaluate((element: HTMLVideoElement) => [element.controls, element.autoplay, element.paused])).toEqual([true, false, true]);
+      expect(requested, "the video was fetched before anyone played it").toEqual([]);
+
+      const state = await video.evaluate(async (element: HTMLVideoElement) => {
+        await element.play();
+        element.pause();
+        const { videoWidth, videoHeight, duration, clientWidth, clientHeight } = element;
+        element.currentTime = duration - 1;
+        await new Promise((resolve) => element.addEventListener("seeked", resolve, { once: true }));
+        return { size: [videoWidth, videoHeight], duration, box: clientWidth / clientHeight, at: element.currentTime };
+      });
+      expect(state.size).toEqual([1920, 1080]);
+      expect(state.duration).toBeLessThan(60);
+      expect(state.at).toBeCloseTo(state.duration - 1, 0);
+      expect(state.box, "the video is not stretched").toBeCloseTo(16 / 9, 1);
+      expect(requested.length).toBeGreaterThan(0);
+    }
+  });
+
   test("on a phone the contents fold above the article, and choosing a section goes there", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/work/remindrai/");

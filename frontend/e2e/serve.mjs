@@ -5,8 +5,9 @@
 // sends the "/*" block of dist/_headers with every response, so the suite
 // runs under the policy visitors get. Like Cloudflare it applies
 // dist/_redirects, serves a directory's index.html, and answers unknown paths
-// with 404.html and a 404. The contact API is not served here: the tests answer
-// it themselves. Node built-ins only.
+// with 404.html and a 404. It answers a byte range of a video, as
+// worker/media.ts does. The contact API is not served here: the tests answer it
+// themselves. Node built-ins only.
 import { createServer } from "node:http";
 import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -31,6 +32,7 @@ const TYPES = {
   ".ico": "image/x-icon",
   ".webp": "image/webp",
   ".avif": "image/avif",
+  ".webm": "video/webm",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
@@ -102,7 +104,18 @@ createServer(async (req, res) => {
     body = await readFile(file);
   }
 
-  res.writeHead(status, { ...HEADERS, "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+  const headers = { ...HEADERS, "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" };
+  // Players ask for "bytes=0-" and "bytes=100-199", never for a last part.
+  const range = extname(file) === ".webm" && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+  if (range) {
+    const start = Number(range[1]);
+    const end = Math.min(range[2] ? Number(range[2]) : Infinity, body.length - 1);
+    res.writeHead(206, { ...headers, "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${body.length}` });
+    res.end(body.subarray(start, end + 1));
+    return;
+  }
+
+  res.writeHead(status, headers);
   res.end(body);
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`e2e/serve.mjs: serving frontend/dist with its headers on http://127.0.0.1:${PORT}`);
