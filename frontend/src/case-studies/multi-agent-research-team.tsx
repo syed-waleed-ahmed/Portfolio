@@ -96,7 +96,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 gives running jobs about 80 seconds to finish.
               </p>
               <Figure caption="A completed run with each stage's timing, searches and model requests.">
-                <Screenshot image="research-team" alt="A completed research run on rate limiting a public REST API: the research, coding and manager agents each marked completed, with their timings, web searches and model requests." />
+                <Screenshot image="research-team" alt="A completed research run on vector databases for retrieval-augmented generation: the research, coding and manager agents each marked completed, with their timings, web searches and model requests, beside the free-tier quota." />
               </Figure>
             </>
           ),

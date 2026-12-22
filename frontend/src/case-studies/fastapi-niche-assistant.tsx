@@ -117,7 +117,7 @@ export default function FastApiNicheAssistantCaseStudy() {
                 </li>
               </ul>
               <Figure caption="The web UI, served by the same Worker, with the fine-tuned model's version shown as ready.">
-                <Screenshot image="fastapi-assistant" alt="The assistant's web UI: a prompt to ask anything about FastAPI, the fine-tuned model's version marked ready, a note that the public demo needs no key, four example questions, and the settings panel beside them." />
+                <Screenshot image="fastapi-assistant" alt="The assistant's web UI: a prompt to ask anything about FastAPI, the fine-tuned model's version marked ready, a note that the public demo needs no key, three example questions, and the settings panel beside them." />
               </Figure>
             </>
           ),
