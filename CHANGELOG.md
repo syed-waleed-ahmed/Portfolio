@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.8.1] - 2026-12-22
+
+Four case studies show their project's redesigned interface, and the AI Workflow Assistant case study counts its frontend tests again.
+
 ### Changed
 
 - The Self-Correcting RAG, LLM-as-Judge, FastAPI assistant and Multi-Agent Research Team case studies show each project's redesigned interface, in screenshots taken from the live demos in December 2026.
@@ -734,7 +738,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...HEAD
+[4.8.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...v4.8.1
 [4.8.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...v4.8.0
 [4.7.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...v4.7.1
 [4.7.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.6.0...v4.7.0
