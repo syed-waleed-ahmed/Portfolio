@@ -4,9 +4,13 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-12-22
+
+Three case studies show their project at work in a short silent video.
+
 ### Added
 
-- The Self-Correcting RAG, LLM-as-Judge and AI Workflow Assistant case studies each show their demo at work in a short silent video. It loads only when played, and its caption says in words what it shows.
+- The Self-Correcting RAG, LLM-as-Judge and AI Workflow Assistant case studies each show their demo at work in a short silent video. It loads only when played, in every browser, and its caption says in words what it shows.
 
 ### Changed
 
@@ -755,7 +759,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.2...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.0...HEAD
+[4.9.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.2...v4.9.0
 [4.8.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...v4.8.2
 [4.8.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...v4.8.1
 [4.8.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...v4.8.0
