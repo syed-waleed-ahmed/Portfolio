@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The LLM-as-Judge case study counts 641 tests and the Multi-Agent Research Team case study 56 frontend tests, as their repositories run in CI in December 2026.
+
 ## [4.8.2] - 2026-12-22
 
 The AI Workflow Assistant case study shows its project's redesigned interface, and the About section counts 18 open pull requests.
