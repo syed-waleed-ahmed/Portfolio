@@ -145,8 +145,10 @@ and spells out the address of each external link.
   the script stops on text that would run off a card or that the font subset
   cannot draw.
 - Case study screenshots in `src/assets/projects/` are taken from each
-  project's live demo at two or three device pixels to one (RemindrAI's is
-  drawn from the author's thesis poster at four), framed 2:1 and saved 480,
-  960, 1440 and 1920px wide as AVIF and WebP. A figure is up to 968px wide,
-  so the widest file serves a screen with two device pixels to one; a
-  narrower master would be stretched there.
+  project's live demo at two or three device pixels to one, framed 2:1 and
+  saved 480, 960, 1440 and 1920px wide as AVIF and WebP. Two differ:
+  RemindrAI's is drawn from the author's thesis poster at four, and the AI
+  Workflow Assistant's is taken from a local run, because its live demo needs
+  an account. A figure is up to 968px wide, so the widest file serves a
+  screen with two device pixels to one; a narrower master would be stretched
+  there.
