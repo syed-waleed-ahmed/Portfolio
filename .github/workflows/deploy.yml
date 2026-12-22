@@ -26,6 +26,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # One deploy at a time, in order: a second one waits rather than racing the
     # first to decide which build is live.
     concurrency:
