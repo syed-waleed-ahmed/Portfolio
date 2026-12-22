@@ -108,8 +108,8 @@ export default function LlmAsJudgeCaseStudy() {
                   verdict from a different judge is a different measurement.
                 </li>
               </ul>
-              <Figure caption="A pairwise verdict in the hosted playground, with the verbosity warning shown beside the scores.">
-                <Screenshot image="llm-as-judge" alt="A pairwise verdict in the LLM-as-Judge playground: output B preferred at 0.89 to 0.11, with a warning of possible verbosity bias and a bar chart of scores." />
+              <Figure caption="A pairwise verdict in the hosted playground, judged in both orders, with the verbosity warning below it.">
+                <Screenshot image="llm-as-judge" alt="A pairwise verdict in the LLM-as-Judge playground: output B preferred by 0.83, scored 0.89 to 0.06, drawn on a line from -1 to +1 with a ring for each judging order and a shaded tie band, above a warning of possible verbosity bias." />
               </Figure>
             </>
           ),
