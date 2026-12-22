@@ -4,6 +4,11 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The Self-Correcting RAG, LLM-as-Judge, FastAPI assistant and Multi-Agent Research Team case studies show each project's redesigned interface, in screenshots taken from the live demos in December 2026.
+- The AI Workflow Assistant case study counts 138 frontend tests, as its repository now runs.
+
 ## [4.8.0] - 2026-12-21
 
 After each deploy, search engines that take IndexNow hear which pages changed, and the About section counts 73 reviews.
