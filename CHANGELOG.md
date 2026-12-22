@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The About section counts 18 open pull requests in other projects, with the two TensorPass AI Connect fixes of December 2026.
+
 ## [4.8.0] - 2026-12-21
 
 After each deploy, search engines that take IndexNow hear which pages changed, and the About section counts 73 reviews.
