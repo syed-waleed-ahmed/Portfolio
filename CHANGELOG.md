@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.8.2] - 2026-12-22
+
+The AI Workflow Assistant case study shows its project's redesigned interface, and the About section counts 18 open pull requests.
+
 ### Changed
 
 - The About section counts 18 open pull requests in other projects, with the two TensorPass AI Connect fixes of December 2026.
@@ -743,7 +747,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.2...HEAD
+[4.8.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...v4.8.2
 [4.8.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...v4.8.1
 [4.8.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.1...v4.8.0
 [4.7.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.7.0...v4.7.1
