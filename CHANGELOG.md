@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The About section counts 18 open pull requests in other projects, with the two TensorPass AI Connect fixes of December 2026.
+
 ## [4.8.1] - 2026-12-22
 
 Four case studies show their project's redesigned interface, and the AI Workflow Assistant case study counts its frontend tests again.
