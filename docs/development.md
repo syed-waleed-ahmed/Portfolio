@@ -88,7 +88,8 @@ Adding a project means an entry in `projects.ts` with `published` and
 `updated` set to the day it goes live, a case study in
 `src/case-studies/` named by its slug, and optionally screenshots in
 `src/assets/projects/` (`<name>-480`, `-960`, `-1440` and `-1920`, each
-`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide). Its social
+`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide) and a demo
+video in `src/assets/demos/` ([design](design.md#generated-assets)). Its social
 card is drawn from the entry: run `scripts/gen-og-card.mjs` as
 [design](design.md#generated-assets) describes and commit
 `public/images/og/<slug>.png`; the content tests fail until it is there, and

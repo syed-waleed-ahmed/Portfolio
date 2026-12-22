@@ -159,6 +159,24 @@ test("the API sends the same HSTS header as the pages", () => {
   assert.equal(api, pages, "worker/contact.ts and public/_headers state different HSTS values");
 });
 
+// ----- Demo videos ----------------------------------------------------------
+
+// With the index at the end, where FFmpeg puts it unless told otherwise, WebKit
+// fails when a visitor jumps ahead as soon as the video starts.
+test("each demo video has a poster, and its index comes before its frames", () => {
+  const CLUSTER = Buffer.from("1f43b675", "hex");
+  const CUES = Buffer.from("1c53bb6b", "hex");
+  const videos = walk("frontend/src/assets/demos", (path) => extname(path) === ".webm");
+  assert.ok(videos.length > 0);
+  for (const video of videos) {
+    assert.ok(existsSync(join(ROOT, video.replace(".webm", ".webp"))), `${video} has no poster`);
+    const bytes = readFileSync(join(ROOT, video));
+    const header = bytes.subarray(0, bytes.indexOf(CLUSTER));
+    // The header's table of contents names the index once, wherever it is.
+    assert.ok(header.indexOf(CUES, header.indexOf(CUES) + 1) > 0, `${video}: write it with -cues_to_front 1 (docs/design.md, Generated assets)`);
+  }
+});
+
 // ----- Deployment -----------------------------------------------------------
 
 test("the Worker publishes the build, runs the API first, and names one origin", () => {
@@ -168,7 +186,7 @@ test("the Worker publishes the build, runs the API first, and names one origin",
   assert.equal(value("not_found_handling"), "404-page", "unknown paths must get dist/404.html");
   assert.equal(value("binding"), "ASSETS", "the Worker reaches the build through the ASSETS binding");
   assert.ok(existsSync(join(ROOT, "frontend", value("main") ?? "missing")), "wrangler.jsonc main must point at the Worker entry");
-  assert.match(config, /"run_worker_first":\s*\[\s*"\/api\/\*"\s*\]/, "only /api/* should reach the Worker before the assets");
+  assert.match(config, /"run_worker_first":\s*\[\s*"\/api\/\*",\s*"\/assets\/\*\.webm"\s*\]/, "only /api/* and the videos should reach the Worker before the assets");
   assert.match(config, /"workers_dev":\s*false/, "workers_dev: false keeps the site off a second, workers.dev address");
   assert.doesNotMatch(config, /"account_id"/, "the account comes from a repository variable, not this public file");
   const domain = config.match(/"pattern":\s*"([^"]+)",\s*"custom_domain":\s*true/)?.[1];
@@ -259,7 +277,7 @@ test("the shared modules import only relative .ts files", () => {
 
 test("no file uses an em dash", () => {
   const EM_DASH = String.fromCharCode(0x2014);
-  const BINARY = new Set([".png", ".jpg", ".ico", ".webp", ".avif", ".woff2", ".pdf"]);
+  const BINARY = new Set([".png", ".jpg", ".ico", ".webp", ".avif", ".webm", ".woff2", ".pdf"]);
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" })
     .split("\0")
     .filter((file) => file && !BINARY.has(extname(file).toLowerCase()) && existsSync(join(ROOT, file)));

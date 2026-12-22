@@ -62,6 +62,9 @@ const get = (url) => fetch(origin + url, { redirect: "manual" });
 // What the checks compare the origin with, read once.
 const entry = readFileSync(path.join(DIST, "index.html"), "utf8").match(/\/assets\/index-[\w-]+\.js/)?.[0];
 if (!entry) throw new Error("could not find the entry script in dist/index.html");
+const demo = readdirSync(path.join(DIST, "assets")).find((name) => name.endsWith(".webm"));
+if (!demo) throw new Error("could not find a demo video in dist/assets");
+const video = `/assets/${demo}`;
 const everywhere = rules.find((rule) => rule.pattern === "/*")?.headers ?? [];
 const title = readFileSync(path.join(DIST, "404.html"), "utf8").match(/<title>([^<]+)<\/title>/)?.[1];
 const { protocol, host } = new URL(origin);
@@ -133,7 +136,15 @@ const check = async () => {
   const hsts = everywhere.find(([name]) => name === "strict-transport-security")?.[1];
   if (hsts && !same(health.headers.get("strict-transport-security") ?? "", hsts)) problems.push(`/api/health: strict-transport-security is ${JSON.stringify(health.headers.get("strict-transport-security"))}, expected ${JSON.stringify(hsts)}`);
 
-  // 5. Plain HTTP goes to HTTPS, and every other hostname the Worker is
+  // 5. A video is served in byte ranges, by the Worker. Without them Safari
+  //    does not play it, and no other browser would show the fault.
+  const response = await fetch(origin + video, { headers: { Range: "bytes=0-99" } });
+  const range = response.headers.get("content-range") ?? "";
+  if (response.status !== 206 || !range.startsWith("bytes 0-99/")) {
+    problems.push(`${video}: a request for its first 100 bytes answered ${response.status}${range ? ` with ${range}` : ""}, expected 206`);
+  }
+
+  // 6. Plain HTTP goes to HTTPS, and every other hostname the Worker is
   //    attached to goes to this origin. Both are settings in the Cloudflare
   //    zone ("Always Use HTTPS" and a redirect rule), not files in the
   //    repository, so nothing else would notice either being switched off.

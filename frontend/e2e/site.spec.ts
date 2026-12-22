@@ -360,6 +360,50 @@ test.describe("case studies", () => {
     });
   }
 
+  for (const slug of ["self-correcting-rag", "llm-as-judge", "ai-workflow-assistant"]) {
+    test(`${slug}: the demo video loads when it is played, not before, and can be jumped through`, async ({ page }) => {
+      const requested: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().endsWith(".webm")) requested.push(request.url());
+      });
+      await page.goto(`/work/${slug}/`);
+      const play = page.getByRole("link", { name: /^Recording of .+ Play the recording$/ });
+      await play.scrollIntoViewIfNeeded();
+      await expect(play.locator("img")).toHaveJSProperty("complete", true);
+      await page.waitForLoadState("networkidle");
+      expect(requested, "the video was fetched before anyone played it").toEqual([]);
+
+      const poster = await play.locator("img").boundingBox();
+      await play.click();
+      const video = page.locator("video");
+      await expect(video).toBeFocused();
+      await expect(video).toHaveAccessibleName(/^Recording of /);
+      await expect(video).toHaveJSProperty("controls", true);
+      expect((await video.boundingBox())!.height, "the player moves the page").toBeCloseTo(poster!.height, 0);
+      await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime), "it plays at once").toBeGreaterThan(0);
+
+      // Straight away, while the file is still arriving: the hardest moment.
+      const { size, duration } = await video.evaluate((element: HTMLVideoElement) => {
+        element.currentTime = 30;
+        return { size: [element.videoWidth, element.videoHeight], duration: element.duration };
+      });
+      expect(size).toEqual([1920, 1080]);
+      expect(duration).toBeLessThan(60);
+      const playingFrom30 = () => video.evaluate((element: HTMLVideoElement) => !element.error && !element.seeking && element.currentTime > 30);
+      await expect.poll(playingFrom30, { message: "it jumps ahead and plays on", timeout: 10_000 }).toBe(true);
+    });
+  }
+
+  test("without JavaScript a demo's poster links to its recording", async ({ browser, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/work/llm-as-judge/");
+    const href = await page.getByRole("link", { name: /Play the recording$/ }).getAttribute("href");
+    const range = await request.get(href!, { headers: { Range: "bytes=0-99" } });
+    expect([range.status(), range.headers()["content-type"]]).toEqual([206, "video/webm"]);
+    await context.close();
+  });
+
   test("on a phone the contents fold above the article, and choosing a section goes there", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/work/remindrai/");

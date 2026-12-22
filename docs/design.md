@@ -114,7 +114,7 @@ Chromium, Firefox and WebKit in CI.
 ## Motion
 
 Only colour and border transitions on hover and focus, and the caret. Nothing
-moves on scroll.
+moves on scroll, and a demo video plays only when the visitor presses play.
 
 A transition is declared on the `:hover` state, not on the element at rest:
 a colour eases in under the pointer and returns at once. Declared at rest it
@@ -152,3 +152,13 @@ and spells out the address of each external link.
   an account. A figure is up to 968px wide, so the widest file serves a
   screen with two device pixels to one; a narrower master would be stretched
   there.
+- Demo videos in `src/assets/demos/`, one `<slug>.webm` with its poster,
+  `<slug>.webp`: VP9, 1920x1080, silent, under 45 seconds and about 4 MB at
+  most, with a keyframe every five seconds. The file's index comes before its
+  frames (FFmpeg's `-cues_to_front 1`): at the end, where a WebM has it by
+  default, WebKit failed when a visitor jumped ahead at once. Each shows a real run, recorded in a scripted browser, with captions
+  drawn into the picture that state only what is on screen; a part that is
+  sped up says so there, and joined takes in the caption. A silent video
+  needs a text equivalent, so its figure's caption says in words what happens
+  and with which result. A new recording of a demo can end in other figures:
+  change the caption with it.

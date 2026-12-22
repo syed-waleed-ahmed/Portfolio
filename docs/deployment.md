@@ -256,7 +256,8 @@ A rule in `_headers` applies to its path whatever the status, and Cloudflare
 answers a path that matches no file itself, without running the Worker. So a
 404 under `/assets/` or `/fonts/` carries the year-long rule too, and nothing
 in the repository can change that short of sending every file request
-through the Worker. The names there are content hashes, so a browser meets
+through the Worker, as the demo videos are for their byte ranges
+([architecture](architecture.md#demo-videos)). The names there are content hashes, so a browser meets
 such a 404 only by asking for a new file in the seconds a deploy takes to
 reach every location.
 

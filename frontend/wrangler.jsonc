@@ -1,5 +1,5 @@
 // Cloudflare Workers configuration: the prerendered site as static assets,
-// plus a small Worker for the contact API (worker/index.ts).
+// plus a small Worker for the contact API and the demo videos (worker/index.ts).
 //
 // .github/workflows/deploy.yml runs `wrangler deploy` from this directory after
 // a build. The mail settings are secrets, set once with `wrangler secret put`
@@ -25,8 +25,9 @@
     "binding": "ASSETS",
     // Unknown paths get dist/404.html with a 404 status.
     "not_found_handling": "404-page",
-    // Files are served without running the Worker; only the API runs it first.
-    "run_worker_first": ["/api/*"]
+    // Files are served without running the Worker; only the API and the demo
+    // videos, which need byte ranges (worker/media.ts), run it first.
+    "run_worker_first": ["/api/*", "/assets/*.webm"]
   },
   // The contact form's rate limiter: one SQLite-backed Durable Object per
   // client address and one for every client together, available on the free

@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Added
+
+- The Self-Correcting RAG, LLM-as-Judge and AI Workflow Assistant case studies each show their demo at work in a short silent video. It loads only when played, and its caption says in words what it shows.
+
 ### Changed
 
 - The LLM-as-Judge case study counts 641 tests and the Multi-Agent Research Team case study 56 frontend tests, as their repositories run in CI in December 2026.
