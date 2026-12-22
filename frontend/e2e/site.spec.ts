@@ -366,7 +366,6 @@ test.describe("case studies", () => {
       page.on("request", (request) => {
         if (request.url().endsWith(".webm")) requested.push(request.url());
       });
-      page.on("response", (r) => { if (r.url().endsWith(".webm")) console.log("DIAG", slug, r.request().headers().range, r.status(), r.headers()["content-range"]); }); // DIAG
       await page.goto(`/work/${slug}/`);
       const play = page.getByRole("link", { name: /^Recording of .+ Play the recording$/ });
       await play.scrollIntoViewIfNeeded();
@@ -383,15 +382,15 @@ test.describe("case studies", () => {
       expect((await video.boundingBox())!.height, "the player moves the page").toBeCloseTo(poster!.height, 0);
       await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime), "it plays at once").toBeGreaterThan(0);
 
+      // Straight away, while the file is still arriving: the hardest moment.
       const { size, duration } = await video.evaluate((element: HTMLVideoElement) => {
         element.currentTime = 30;
         return { size: [element.videoWidth, element.videoHeight], duration: element.duration };
       });
       expect(size).toEqual([1920, 1080]);
       expect(duration).toBeLessThan(60);
-      const position = () => video.evaluate((element: HTMLVideoElement) => { console.log("x"); return !element.seeking && element.readyState >= 2 && element.currentTime >= 30; });
-      await page.waitForTimeout(6000); console.log("DIAG", slug, JSON.stringify(await video.evaluate((e: HTMLVideoElement) => ({ t: e.currentTime, seeking: e.seeking, ready: e.readyState, net: e.networkState, paused: e.paused, err: e.error?.message, dur: e.duration, buf: e.buffered.length ? [e.buffered.start(0), e.buffered.end(e.buffered.length - 1)] : [], seekable: e.seekable.length ? e.seekable.end(0) : null })))); // DIAG
-      await expect.poll(position, "it jumps ahead").toBe(true);
+      const playingFrom30 = () => video.evaluate((element: HTMLVideoElement) => !element.error && !element.seeking && element.currentTime > 30);
+      await expect.poll(playingFrom30, { message: "it jumps ahead and plays on", timeout: 10_000 }).toBe(true);
     });
   }
 

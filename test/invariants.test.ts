@@ -159,6 +159,24 @@ test("the API sends the same HSTS header as the pages", () => {
   assert.equal(api, pages, "worker/contact.ts and public/_headers state different HSTS values");
 });
 
+// ----- Demo videos ----------------------------------------------------------
+
+// With the index at the end, where FFmpeg puts it unless told otherwise, WebKit
+// fails when a visitor jumps ahead as soon as the video starts.
+test("each demo video has a poster, and its index comes before its frames", () => {
+  const CLUSTER = Buffer.from("1f43b675", "hex");
+  const CUES = Buffer.from("1c53bb6b", "hex");
+  const videos = walk("frontend/src/assets/demos", (path) => extname(path) === ".webm");
+  assert.ok(videos.length > 0);
+  for (const video of videos) {
+    assert.ok(existsSync(join(ROOT, video.replace(".webm", ".webp"))), `${video} has no poster`);
+    const bytes = readFileSync(join(ROOT, video));
+    const header = bytes.subarray(0, bytes.indexOf(CLUSTER));
+    // The header's table of contents names the index once, wherever it is.
+    assert.ok(header.indexOf(CUES, header.indexOf(CUES) + 1) > 0, `${video}: write it with -cues_to_front 1 (docs/design.md, Generated assets)`);
+  }
+});
+
 // ----- Deployment -----------------------------------------------------------
 
 test("the Worker publishes the build, runs the API first, and names one origin", () => {
