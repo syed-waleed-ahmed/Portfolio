@@ -19,7 +19,7 @@ const pipeline: DiagramSpec = {
     { id: "train", label: "LoRA fine-tune", note: "Kaggle T4, fp16", x: 340, y: 60 },
     { id: "gate1", label: "Gate 1", note: "beats its base model", x: 570, y: 60 },
     { id: "gguf", label: "Merge, quantize", note: "Q4_K_M GGUF, 1 GB", x: 800, y: 60, width: 190 },
-    { id: "hub", label: "Hugging Face Hub", note: "pinned, SHA-256 checked", x: 800, y: 190, width: 200, kind: "external" },
+    { id: "hub", label: "Hugging Face Hub", note: "pinned, copied to GitHub", x: 800, y: 190, width: 200, kind: "external" },
     { id: "gate2", label: "Gate 2", note: "within 0.02 of live", x: 500, y: 190 },
     { id: "client", label: "Client", note: "OpenAI-compatible API", x: 110, y: 330, kind: "actor" },
     { id: "edge", label: "Cloudflare Worker", note: "limits, cache, failover", x: 360, y: 330, width: 190 },
@@ -97,7 +97,7 @@ export default function FastApiNicheAssistantCaseStudy() {
                 <Diagram
                   spec={pipeline}
                   title="FastAPI Niche Assistant pipeline"
-                  description="502 question and answer pairs train a LoRA fine-tune on a Kaggle T4. Gate 1 requires it to beat its base model; it is then merged, quantized to a 1 GB Q4_K_M GGUF and pushed to the Hugging Face Hub, pinned and checksummed. Gate 2 requires the candidate to score within 0.02 of the live model, and a release pull request deploys it. At serving time a client calls an OpenAI-compatible API through a Cloudflare Worker that rate-limits, caches and fails over, and the Worker calls a Cloud Run origin running FastAPI and llama.cpp on CPU, which downloads the weights from the Hub at boot."
+                  description="502 question and answer pairs train a LoRA fine-tune on a Kaggle T4. Gate 1 requires it to beat its base model; it is then merged, quantized to a 1 GB Q4_K_M GGUF and pushed to the Hugging Face Hub, pinned and checksummed. Gate 2 requires the candidate to score within 0.02 of the live model, and a release pull request deploys it. At serving time a client calls an OpenAI-compatible API through a Cloudflare Worker that rate-limits, caches and fails over, and the Worker calls a Cloud Run origin running FastAPI and llama.cpp on CPU, which downloads the weights at boot from a copy in a GitHub release, or from the Hub if that copy fails, and checks their SHA-256 either way."
                 />
               </Figure>
               <ul>
@@ -133,7 +133,9 @@ export default function FastApiNicheAssistantCaseStudy() {
               </li>
               <li>
                 <strong>Weights downloaded at boot, not baked into the image.</strong> The free container registry holds 0.5 GB;
-                the model is 1 GB. The download is pinned to a tag and refused if its checksum does not match.
+                the model is 1 GB. The service first tries a copy in a GitHub release, because the Hub limits downloads
+                per IP address and Cloud Run&apos;s are shared, and then the Hub itself at a pinned tag. Weights whose checksum
+                does not match are refused.
               </li>
               <li>
                 <strong>The instance limit is the spend limit.</strong> One instance at most means the worst case is bounded by

@@ -122,7 +122,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 Ollama; the live demo&apos;s fallback is a second, smaller Groq model.
               </li>
               <li>
-                <strong>Quotas that keep the demo free.</strong> Ten runs per visitor and sixty in total a day, one running at a
+                <strong>Quotas that keep the demo free.</strong> Ten runs per visitor and twenty in total a day, one running at a
                 time and five queued.
               </li>
             </ul>
