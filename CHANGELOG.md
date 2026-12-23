@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 715 tests, as the repository runs in CI in December 2026.
+
 ## [4.9.0] - 2026-12-22
 
 Three case studies show their project at work in a short silent video.

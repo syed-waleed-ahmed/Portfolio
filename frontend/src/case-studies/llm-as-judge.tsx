@@ -6,7 +6,8 @@ import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, ARCHITECTURE.md, BENCHMARKS.md,
 // SECURITY.md and src/llm_judge (diagnostics.py, judge.py, scoring.py), and
-// CI run 43702401562 for the test and coverage figures.
+// CI run 51217546944 for the test and coverage figures. The agreement figures
+// are BENCHMARKS.md's first section, from benchmarks/mtbench/gpt-oss-120b.csv.
 const project = projectBySlug("llm-as-judge")!;
 
 const flow: DiagramSpec = {
@@ -44,7 +45,7 @@ export default function LlmAsJudgeCaseStudy() {
         },
         {
           label: "Validity",
-          value: "Not yet measured. No agreement study against human labels exists, so its verdicts are untested as measurements, however well the software works.",
+          value: "One small check. On 30 MT-Bench pairs the default judge matched 72% of the human votes (95% interval 54% to 85%), too few pairs to rank it against GPT-4 or against people.",
         },
         {
           label: "Bias handling",
@@ -52,7 +53,7 @@ export default function LlmAsJudgeCaseStudy() {
         },
         {
           label: "Software quality",
-          value: "641 tests on Python 3.11 to 3.14 and 98% line coverage of the library package in CI; the dashboard is outside that figure.",
+          value: "715 tests on Python 3.11 to 3.14 and 98% line coverage of the library package in CI; the dashboard is outside that figure.",
         },
       ]}
       sections={[
@@ -163,30 +164,62 @@ export default function LlmAsJudgeCaseStudy() {
           content: (
             <>
               <p className="callout">
-                The software is well tested; the judge as a measuring instrument is not. There is no study of how often its
-                verdicts agree with human preferences, no published position-flip rate, and the library&apos;s agreement
-                statistics (Cohen&apos;s kappa, Spearman correlation) have so far only compared one judge run with another.
+                The software is well tested; the judge as a measuring instrument has had one small check. On 30 pairs with
+                public human votes it did better than a coin flip where neither side called a tie, and the intervals are too
+                wide to rank it against GPT-4 or against people.
+              </p>
+              <p>
+                The pairs are a fixed random sample of first turns from MT-Bench&apos;s human judgments. The default judge,
+                gpt-oss-120b on Groq, read each pair in both orders, and its verdicts were compared with 57 expert votes:
+              </p>
+              <DataTable caption="Agreement with human votes on 30 MT-Bench pairs, with 95% intervals">
+                <thead>
+                  <tr>
+                    <th scope="col">Judge</th>
+                    <th scope="col">Matches a human vote</th>
+                    <th scope="col">Where neither side said tie</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Default judge, both orders</th>
+                    <td>71.9% (54.3% to 84.7%)</td>
+                    <td>81.6% (63.5% to 91.9%)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">GPT-4, published verdicts</th>
+                    <td>61.4% (43.8% to 76.5%)</td>
+                    <td>78.6% (59.0% to 90.3%)</td>
+                  </tr>
+                </tbody>
+              </DataTable>
+              <p>
+                The two rows are not a ranking, because their intervals overlap widely. Always giving the most common vote
+                would match 49.1% of the votes, and on the 15 pairs with several votes two people agreed with each other 65.6%
+                of the time (40.7% to 84.1%). Swapping the answers changed the verdict on one pair of the 30 (3.3%, 0.6% to
+                17.0%). Where both sides picked a winner, the judge chose the longer answer in 65.3% of the votes and people in
+                63.3%, a gap too uncertain to rule a length bias in or out.
+              </p>
+              <p>
+                MT-Bench is public and dates from 2023, so the judge&apos;s model may have seen it in training, and agreement on
+                general chat answers does not carry over to another task. The repository&apos;s validate command measures the
+                same things on anyone&apos;s own labelled pairs.
               </p>
               <p>
                 The nine bundled benchmark sets are small and synthetic, 49 rows in all, built so that one system&apos;s answers
-                are better. The one live result, on six instruction-following rows, scored the stronger system 1.000 and the
-                weaker 0.074, which shows the pipeline works end to end and nothing more; the repository says six rows are far
-                too few for any statistical claim.
+                are better. The one live result on them, over six instruction-following rows, scored the stronger system 1.000
+                and the weaker 0.074, which shows the pipeline works end to end and nothing more; the repository says six rows
+                are far too few for any statistical claim.
               </p>
-              <p>What has been measured is the engineering:</p>
+              <p>The engineering has been measured more thoroughly:</p>
               <ul>
-                <li>641 tests pass in CI on Python 3.11, 3.12, 3.13 and 3.14, with 26 more against Postgres.</li>
-                <li>Line coverage of the library package is 98%; the Streamlit dashboard, about 2,200 lines, is not counted.</li>
+                <li>715 tests pass in CI on Python 3.11, 3.12, 3.13 and 3.14, with 26 more against Postgres.</li>
+                <li>Line coverage of the library package is 98%; the Streamlit dashboard, about 2,600 lines, is not counted.</li>
                 <li>
-                  The judging machinery adds 0.23 ms per judgment at the median, and a live judgment takes about a second, almost
+                  The judging machinery adds 0.19 ms per judgment at the median, and a live judgment takes about a second, almost
                   all of it the model.
                 </li>
               </ul>
-              <p>
-                The study that would make it a measurement is clear: run it against a public set of human preference labels,
-                such as MT-Bench&apos;s human judgments, with order swapping on, and report agreement and the flip rate with
-                intervals. It needs a model provider&apos;s quota rather than new code, since the statistics already exist.
-              </p>
             </>
           ),
         },
@@ -195,11 +228,17 @@ export default function LlmAsJudgeCaseStudy() {
           title: "Limitations and next steps",
           content: (
             <ul>
-              <li>No validation against human labels, so its scores should be read as relative, not calibrated.</li>
+              <li>
+                Checked against human votes on 30 pairs of general chat answers only, with one judge model, so its scores
+                should be read as relative, not calibrated.
+              </li>
               <li>Biases are mitigated or flagged, not removed, and order swapping is off unless asked for.</li>
               <li>The REST API is not hosted publicly; the demo runs the library inside Streamlit, capped per session and per day.</li>
               <li>Jobs run on a single node with an in-process queue.</li>
-              <li>Next: the human-agreement study above, then making order swapping the default if the flip rate warrants it.</li>
+              <li>
+                Next: more of the 906 usable pairs, at about 50 a day on Groq&apos;s free plan. Judging both orders gained 1.8
+                points of agreement on the first 30 (0.0 to 6.4), too little evidence yet to make it the default.
+              </li>
             </ul>
           ),
         },
