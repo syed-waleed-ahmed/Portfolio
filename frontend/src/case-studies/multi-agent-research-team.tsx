@@ -5,7 +5,7 @@ import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md,
 // SECURITY.md, docs/EVALUATION.md, src (crew.py, agents.py, report.py,
-// claims.py, providers.py, web/jobs.py) and CI run 51364883176 for the test
+// claims.py, providers.py, web/jobs.py) and CI run 51374328822 for the test
 // counts.
 const project = projectBySlug("multi-agent-research-team")!;
 
@@ -158,8 +158,8 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 </li>
               </ul>
               <p>
-                The software around the agents is tested: 301 backend tests (two of them against Postgres), 56 frontend tests and
-                19 end-to-end browser tests in CI, with 91% backend coverage.
+                The software around the agents is tested: 346 backend tests (two of them against Postgres), 56 frontend tests and
+                19 end-to-end browser tests in CI, with 92% backend coverage.
               </p>
             </>
           ),
