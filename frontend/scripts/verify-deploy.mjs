@@ -59,12 +59,18 @@ const same = (a, b) => a.replace(/\s+/g, "").toLowerCase() === b.replace(/\s+/g,
 
 const get = (url) => fetch(origin + url, { redirect: "manual" });
 
+// How many seconds a Cache-Control value lets a browser keep an answer.
+const maxAge = (value) => (/\bno-store\b/.test(value) ? 0 : Number(value.match(/\bmax-age=(\d+)/)?.[1] ?? 0));
+
 // What the checks compare the origin with, read once.
 const entry = readFileSync(path.join(DIST, "index.html"), "utf8").match(/\/assets\/index-[\w-]+\.js/)?.[0];
 if (!entry) throw new Error("could not find the entry script in dist/index.html");
 const demo = readdirSync(path.join(DIST, "assets")).find((name) => name.endsWith(".webm"));
 if (!demo) throw new Error("could not find a demo video in dist/assets");
 const video = `/assets/${demo}`;
+// Every script and stylesheet of the build. A page cannot run without its own,
+// and the entry can be in place at a location before the rest are.
+const code = readdirSync(path.join(DIST, "assets")).filter((name) => /\.(js|css)$/.test(name)).map((name) => `/assets/${name}`);
 const everywhere = rules.find((rule) => rule.pattern === "/*")?.headers ?? [];
 const title = readFileSync(path.join(DIST, "404.html"), "utf8").match(/<title>([^<]+)<\/title>/)?.[1];
 const { protocol, host } = new URL(origin);
@@ -87,6 +93,11 @@ const check = async () => {
     problems.push(`/ does not reference ${entry}: the origin is serving another build`);
   }
 
+  //    So does every other script and stylesheet of it.
+  for (const { url, status } of await Promise.all(code.map(async (url) => ({ url, status: (await get(url)).status })))) {
+    if (status !== 200) problems.push(`${url}, in this build, answered ${status}`);
+  }
+
   // 2. Every rule in _headers is applied.
   for (const rule of rules) {
     const url = sample(rule.pattern);
@@ -106,6 +117,16 @@ const check = async () => {
   const missing = await get("/verify-deploy-no-such-page");
   if (missing.status !== 404) problems.push(`an unknown path answered ${missing.status}, expected 404`);
   if (title && !(await missing.text()).includes(title)) problems.push("an unknown path did not get the 404.html page");
+  //    A file missing from a directory whose files are kept for a year is not
+  //    kept itself: a browser that asked for a new script seconds too early
+  //    would go without it for that year (worker/notFound.ts).
+  for (const { pattern } of rules.filter((rule) => rule.headers.some(([name, value]) => name === "cache-control" && maxAge(value) > 0))) {
+    const url = pattern.replace("*", "verify-deploy-no-such-file.js");
+    const response = await get(url);
+    const cache = response.headers.get("cache-control");
+    if (response.status !== 404) problems.push(`${url} answered ${response.status}, expected 404`);
+    else if (cache === null || maxAge(cache) > 0) problems.push(`${url}, a 404, is cached: cache-control is ${JSON.stringify(cache)}`);
+  }
   for (const path of sitemapPaths) {
     const response = await get(path);
     if (response.status !== 200) problems.push(`${path}, in the sitemap, answered ${response.status}`);
@@ -184,6 +205,6 @@ if (result.problems.length) {
   process.exit(1);
 }
 console.log(
-  `verify-deploy: ${origin} serves ${entry}, applies all ${rules.length} _headers rules and all ${redirectRules.length} _redirects rules, answers all ${sitemapPaths.length} pages and its API, and 404s with the 404 page` +
+  `verify-deploy: ${origin} serves ${entry} and all ${code.length} scripts and stylesheets of its build, applies all ${rules.length} _headers rules and all ${redirectRules.length} _redirects rules, answers all ${sitemapPaths.length} pages and its API, and 404s with the 404 page, which no browser keeps` +
     (result.redirects ? `; ${result.redirects} redirects to it are in place.` : ".")
 );

@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import "@/styles/index.css";
 import Page from "@/Page";
 import { matchRoute, type Route } from "@/routes.ts";
+import { startOver } from "@/startOver.ts";
 
 // Every page's body is a chunk of its own, loaded before hydration so the
 // tree matches the prerendered HTML. The prerender preloads the page's chunk,
@@ -16,7 +17,7 @@ const pages: Record<Exclude<Route["kind"], "case-study">, Load> = {
 
 const route = matchRoute(window.location.pathname);
 const load = route.kind === "case-study" ? caseStudies[`./case-studies/${route.project.slug}.tsx`] : pages[route.kind];
-const Body = load ? (await load()).default : undefined;
+const Body = load ? (await load().catch(startOver)).default : undefined;
 
 const container = document.getElementById("root")!;
 const app = (
