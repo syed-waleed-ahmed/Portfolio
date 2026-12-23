@@ -31,10 +31,12 @@ flowchart TD
    Cloudflare switches to the new version only when the upload has finished,
    so a cancelled run leaves the previous one live.
 3. `scripts/verify-deploy.mjs` then checks the live origin: it serves this
-   build's entry script, applies every rule in `_headers`, answers every page
+   build's entry script and every other script and stylesheet of the build,
+   applies every rule in `_headers`, answers every page
    in the sitemap, follows every rule in `_redirects` with a 301 (each of those
    pages asked for without its trailing slash, and the address of a retired
-   page), answers unknown paths with the 404 page and a 404,
+   page), answers unknown paths with the 404 page and a 404, which no browser
+   keeps even under `/assets/` or `/fonts/`,
    redirects HTTP and the bare domain to `https://www.`, and reports the Worker healthy with
    its mail and Turnstile secrets set and its own HSTS header. Any failure fails the run.
 4. `scripts/indexnow.ts` then sends IndexNow the pages that are new, whose
@@ -252,14 +254,21 @@ names and revalidates. `/sw.js` is a kill switch that unregisters a service
 worker an old version of the site installed; it stays, because removing it
 would leave such a worker running.
 
-A rule in `_headers` applies to its path whatever the status, and Cloudflare
-answers a path that matches no file itself, without running the Worker. So a
-404 under `/assets/` or `/fonts/` carries the year-long rule too, and nothing
-in the repository can change that short of sending every file request
-through the Worker, as the demo videos are for their byte ranges
-([architecture](architecture.md#demo-videos)). The names there are content hashes, so a browser meets
-such a 404 only by asking for a new file in the seconds a deploy takes to
-reach every location.
+A rule in `_headers` applies to its path whatever the status. A new version
+takes seconds to reach every location, and with Cloudflare's own `404-page`
+handling a browser that asked for a new script in between got a 404 it kept
+for a year: the page could be read, but nothing on it that needs the script
+worked, the form included. So `not_found_handling` in `wrangler.jsonc` is
+`none`, which sends a path that matches no file, and only such a path, to the
+Worker. `worker/notFound.ts` answers it with `404.html` under that page's own
+headers, `max-age=0, must-revalidate`. `verify-deploy.mjs` asks for a missing
+file in each directory whose files are kept.
+
+A browser can still be a few seconds early, or hold such a 404 from before.
+If a page's own chunk does not load, `src/startOver.ts` asks for the page's
+scripts past the cache and reloads the page, once. It cannot help when the
+entry script or a chunk the entry imports is the one missing, since then
+nothing of the page's runs; the next visit asks for it again.
 
 ## Rolling back
 

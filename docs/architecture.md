@@ -1,8 +1,9 @@
 # Architecture
 
 The site is a set of prerendered pages served as static files by Cloudflare,
-plus one small Worker that receives the contact form and serves the demo
-videos in byte ranges. There is no database, no login and no cookie.
+plus one small Worker that receives the contact form, serves the demo videos
+in byte ranges and answers a path that matches no file. There is no database,
+no login and no cookie.
 
 ```text
 Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
@@ -12,6 +13,8 @@ Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
    │                           └── ContactLimiter (Durable Object, one per client)
    │
    ├── GET /assets/*.webm ──> Worker ──> static assets (the part the player asked for)
+   │
+   ├── a path with no file ──> Worker ──> the 404 page, which no browser keeps
    │
    ├── near the form ──> Cloudflare Turnstile widget (earns the token)
    │
@@ -62,7 +65,10 @@ docs/              This file, development, deployment, design
 In the browser, `main.tsx` matches the URL to a route, loads that page's body,
 which is a chunk of its own (the home page, each case study, 404), and
 hydrates. A page never downloads another page's code, and because the chunk is
-preloaded the wait costs no extra round trip. Navigation between pages is
+preloaded the wait costs no extra round trip. If the chunk does not load,
+`startOver.ts` asks for the page's scripts once more, past the browser's
+cache, and reloads the page once they are there
+([deployment](deployment.md#caching)). Navigation between pages is
 ordinary links: there is no client-side router, because every page is already
 a file.
 
@@ -294,6 +300,7 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 | Cloudflare Turnstile on the form, checked before any quota | The honeypot and the limits alone; a puzzle CAPTCHA | The honeypot stops only bots that fill every input, and the cap still let a script with many addresses use the day's allowance and shut the form for real visitors. Turnstile sets no puzzle and asks only some visitors for a click, sets no cookie on this site, and is Cloudflare's, which already serves the site. Its script loads only near the form. The cost: sending needs JavaScript, one more script and frame from another host, and a Worker secret without which the form answers 503. |
 | Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
 | Cloudflare Web Analytics, from a snippet in `head.ts` | Google Analytics behind a consent banner; no analytics at all | Google Analytics was the heaviest script on the page (179 kB), the only reason for cookies, and in the EU needs consent first, so it counts only those who accept. The beacon sets no cookie and needs no banner, and shows the pages read, where visitors came from and real load timings. Cloudflare's automatic setup does not reach pages the Worker's assets serve, hence the snippet. The cost is one script from another host, and less detail than Google's. |
+| The 404 page from the Worker (`worker/notFound.ts`) | Cloudflare's own `404-page` handling | Cloudflare's answer takes the headers of the path that was asked for, so a script missing for the seconds of a deploy was remembered as missing for a year. The cost is one Worker request for each path that matches no file, out of the free plan's 100,000 a day that the form and the videos share. |
 | Demo videos on this origin, their ranges served by the Worker | An embedded YouTube or Vimeo player | A player from another host brings its scripts and cookies, and the CSP and the privacy note would have to allow them. The cost is one Worker request for each range, a few megabytes in the repository, and WebM alone: a browser that cannot play VP9 leaves its reader the text beside the video. |
 | Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |

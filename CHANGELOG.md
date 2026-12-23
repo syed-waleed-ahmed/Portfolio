@@ -11,6 +11,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 - The FastAPI Niche Assistant case study says where a cold start gets the model's weights since release 2.4.3: from a checked copy in a GitHub release first, and from the Hugging Face Hub if that copy fails.
 - The Multi-Agent Research Team case study gives the demo's current daily limit, twenty runs in total instead of sixty.
 
+### Fixed
+
+- A visit in the seconds a deploy takes to reach every location could leave a browser with a script remembered as missing for a year, and with it a page whose contact form did not work. A missing file is no longer remembered, and a page whose own script did not load asks for it again and reloads once.
+
 ## [4.9.0] - 2026-12-22
 
 Three case studies show their project at work in a short silent video.

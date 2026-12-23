@@ -18,6 +18,10 @@ export default defineConfig({
     // prerender can preload exactly what a page will load. Read and deleted
     // by scripts/prerender.mjs; never deployed.
     manifest: true,
+    // No script to imitate modulepreload where a browser lacks it (Safari
+    // before 17, Firefox before 115). There a page's chunk loads one round
+    // trip later, and nobody else downloads the imitation.
+    modulePreload: { polyfill: false },
   },
   define: {
     // Fixed at build time so the prerendered HTML and the hydrating client

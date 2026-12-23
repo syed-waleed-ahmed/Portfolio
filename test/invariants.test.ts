@@ -183,7 +183,9 @@ test("the Worker publishes the build, runs the API first, and names one origin",
   const config = read("frontend/wrangler.jsonc");
   const value = (key: string) => config.match(new RegExp(`"${key}":\\s*"([^"]+)"`))?.[1];
   assert.equal(value("directory"), "./dist", "assets.directory must be the Vite build output");
-  assert.equal(value("not_found_handling"), "404-page", "unknown paths must get dist/404.html");
+  // With "404-page" the host answers them itself, and gives a missing file in
+  // /assets/ the year-long cache rule of the files that are there.
+  assert.equal(value("not_found_handling"), "none", "unknown paths must reach the Worker, which serves dist/404.html");
   assert.equal(value("binding"), "ASSETS", "the Worker reaches the build through the ASSETS binding");
   assert.ok(existsSync(join(ROOT, "frontend", value("main") ?? "missing")), "wrangler.jsonc main must point at the Worker entry");
   assert.match(config, /"run_worker_first":\s*\[\s*"\/api\/\*",\s*"\/assets\/\*\.webm"\s*\]/, "only /api/* and the videos should reach the Worker before the assets");
