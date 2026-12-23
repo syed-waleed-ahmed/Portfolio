@@ -8,6 +8,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { projects } from "../src/content/projects.ts";
 import { PERSON, SECTIONS, SITE } from "../src/content/site.ts";
 import { RETIRED } from "../src/routes.ts";
+import { TURNSTILE_SITE_KEY } from "../src/shared/contact.ts";
 
 const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
 
@@ -567,14 +568,15 @@ test.describe("contact form", () => {
       received.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
     });
-    // The widget sits above the button, for this form, with the test key
-    // anywhere but the site itself.
+    // The widget sits above the button, for this form, with the site's own key
+    // on the site itself and Cloudflare's test key anywhere else.
     await page.waitForFunction(() => "turnstileOptions" in window);
     const options = await page.evaluate(() => {
       const { sitekey, action, theme } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
       return [sitekey, action, theme];
     });
-    expect(options).toEqual(["1x00000000000000000000AA", "contact", "auto"]);
+    const live = new URL(page.url()).origin === SITE.url;
+    expect(options).toEqual([live ? TURNSTILE_SITE_KEY : "1x00000000000000000000AA", "contact", "auto"]);
     await expect(page.locator(".contact-form__footer > .contact-form__check + button")).toHaveCount(1);
     await fill(page);
     await page.getByRole("button", { name: "Send message" }).click();
