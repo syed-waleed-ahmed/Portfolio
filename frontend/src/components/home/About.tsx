@@ -28,7 +28,7 @@ export default function About() {
             similarity search returned the least similar rows first; and in{" "}
             <ExternalLink href="https://github.com/bytedance/deer-flow/pull/9479">DeerFlow</ExternalLink>, a settings
             file saved with a byte order mark lost its first setting without a warning. Each of these carries a regression
-            test and is under review, not merged. In December 2026 I had 18 pull requests open in other projects (the{" "}
+            test and is under review, not merged. In December 2026 I had 19 pull requests open in other projects (the{" "}
             <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
               full list
             </ExternalLink>{" "}

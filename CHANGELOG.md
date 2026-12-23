@@ -6,7 +6,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Changed
 
-- The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 715 tests, as the repository runs in CI in December 2026.
+- The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 764 tests, as the repository runs in CI in December 2026.
+- The home page counts 19 pull requests open in other projects, up from 18.
+- The FastAPI Niche Assistant case study says where a cold start gets the model's weights since release 2.4.3: from a checked copy in a GitHub release first, and from the Hugging Face Hub if that copy fails.
+- The Multi-Agent Research Team case study gives the demo's current daily limit, twenty runs in total instead of sixty.
 
 ## [4.9.0] - 2026-12-22
 

@@ -53,7 +53,7 @@ export default function LlmAsJudgeCaseStudy() {
         },
         {
           label: "Software quality",
-          value: "715 tests on Python 3.11 to 3.14 and 98% line coverage of the library package in CI; the dashboard is outside that figure.",
+          value: "764 tests on Python 3.11 to 3.14 and 98% line coverage of the library package in CI; the dashboard is outside that figure.",
         },
       ]}
       sections={[
@@ -213,8 +213,8 @@ export default function LlmAsJudgeCaseStudy() {
               </p>
               <p>The engineering has been measured more thoroughly:</p>
               <ul>
-                <li>715 tests pass in CI on Python 3.11, 3.12, 3.13 and 3.14, with 26 more against Postgres.</li>
-                <li>Line coverage of the library package is 98%; the Streamlit dashboard, about 2,600 lines, is not counted.</li>
+                <li>764 tests pass in CI on Python 3.11, 3.12, 3.13 and 3.14, with 11 more in a Postgres job.</li>
+                <li>Line coverage of the library package is 98%; the Streamlit dashboard, about 2,900 lines, is not counted.</li>
                 <li>
                   The judging machinery adds 0.19 ms per judgment at the median, and a live judgment takes about a second, almost
                   all of it the model.
