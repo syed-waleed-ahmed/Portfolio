@@ -4,8 +4,9 @@ import Figure, { Screenshot } from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md,
-// SECURITY.md, src (crew.py, agents.py, report.py, providers.py,
-// web/jobs.py) and CI run 43831026791 for the test counts.
+// SECURITY.md, docs/EVALUATION.md, src (crew.py, agents.py, report.py,
+// claims.py, providers.py, web/jobs.py) and CI run 51364883176 for the test
+// counts.
 const project = projectBySlug("multi-agent-research-team")!;
 
 const flow: DiagramSpec = {
@@ -46,7 +47,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
         },
         {
           label: "Checks on the report",
-          value: "Links must be URLs the search actually returned, and code blocks must parse. Nothing checks that a source supports its claim, or that the code runs.",
+          value: "Links must be URLs the search actually returned, and code blocks must parse. The app does not check that a source supports its claim; a command-line option does. The code is never run.",
         },
         {
           label: "Resilience",
@@ -54,7 +55,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
         },
         {
           label: "Quality",
-          value: "Not measured. One recorded live run took about a minute and retrieved nine sources; that is an anecdote, not an evaluation.",
+          value: "Not measured yet. An evaluation on twelve topics is written and running, but has no results. One recorded live run took 76 seconds and retrieved ten sources; that is an anecdote.",
         },
       ]}
       sections={[
@@ -134,15 +135,22 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <>
               <p className="callout">
-                The report&apos;s quality has not been measured. There is no set of topics with reference reports, no rubric, and
-                no human rating of the output.
+                The report&apos;s quality has not been measured yet. The evaluation for it exists, but the comparison is still
+                running and there are no results. No person has rated the reports.
               </p>
-              <p>What is checked is narrower, and the report states it in its own methodology section:</p>
+              <p>
+                The evaluation has 12 topics with 70 points, each taken from a named source before the reports were written. A
+                judge model from another family scores how many points a report covers and whether the cited pages support it.
+                The baseline is a single agent with the same model and search budget, which tests whether three agents are worth
+                it. With twelve topics, only a large difference can show.
+              </p>
+              <p>What the app checks on every run is narrower, and the report states it in its own methodology section:</p>
               <ul>
                 <li>
                   <strong>Citations.</strong> Every link in the report is compared with the URLs the search tool actually
                   returned; links that were not retrieved are flagged. This catches invented URLs. It does not check that a
-                  retrieved page says what the report says it does, and a failed check does not stop the report.
+                  retrieved page says what the report says it does, and a failed check does not stop the report. On the command
+                  line, <code>--check-claims</code> opens the cited pages and names the statements they do not support.
                 </li>
                 <li>
                   <strong>Code.</strong> Python blocks are parsed to confirm they are syntactically valid. They are never run, so
@@ -150,8 +158,8 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 </li>
               </ul>
               <p>
-                The software around the agents is tested: 185 backend tests (two of them against Postgres), 56 frontend tests and
-                19 end-to-end browser tests in CI, with 90% backend coverage.
+                The software around the agents is tested: 301 backend tests (two of them against Postgres), 56 frontend tests and
+                19 end-to-end browser tests in CI, with 91% backend coverage.
               </p>
             </>
           ),
@@ -161,12 +169,12 @@ export default function MultiAgentResearchTeamCaseStudy() {
           title: "Limitations and next steps",
           content: (
             <ul>
-              <li>No measurement of research quality or factual accuracy.</li>
+              <li>No results yet for research quality or factual accuracy.</li>
               <li>A job interrupted mid-run is marked failed, not resumed from its last completed stage.</li>
               <li>A single instance; the demo&apos;s fallback stays within one provider.</li>
               <li>
-                Next: a dozen topics with hand-written reference points, a check that each cited page contains the claim it
-                supports, and resuming an interrupted job from its last finished stage.
+                Next: the results of the comparison with a single agent, and resuming an interrupted job from its last finished
+                stage.
               </li>
             </ul>
           ),
