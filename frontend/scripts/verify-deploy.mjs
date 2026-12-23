@@ -120,8 +120,9 @@ const check = async () => {
   //    A file missing from a directory whose files are kept for a year is not
   //    kept itself: a browser that asked for a new script seconds too early
   //    would go without it for that year (worker/notFound.ts).
-  for (const { pattern } of rules.filter((rule) => rule.headers.some(([name, value]) => name === "cache-control" && maxAge(value) > 0))) {
-    const url = pattern.replace("*", "verify-deploy-no-such-file.js");
+  const kept = ({ pattern, headers }) => pattern.endsWith("/*") && headers.some(([name, value]) => name === "cache-control" && maxAge(value) > 0);
+  for (const { pattern } of rules.filter(kept)) {
+    const url = `${pattern.slice(0, -1)}verify-deploy-no-such-file.js`;
     const response = await get(url);
     const cache = response.headers.get("cache-control");
     if (response.status !== 404) problems.push(`${url} answered ${response.status}, expected 404`);
