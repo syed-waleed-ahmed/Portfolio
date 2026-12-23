@@ -96,11 +96,11 @@ export const projects: Project[] = [
     decision:
       "A pair can be judged in both orders, in parallel, and a winner that changes with the order is flagged, because LLM judges favour whichever answer they read first. The numbers in a verdict always override the judge's prose.",
     evidence:
-      "Published on PyPI with 98% line coverage of the library in CI. It is not yet validated against human labels, and apart from the order check its bias flags are heuristics, such as a 2x length ratio.",
+      "On PyPI, with 98% line coverage of the library in CI. Its default judge matched 72% of human votes on only 30 public pairs (95% interval 54% to 85%), and apart from the order check its bias flags are heuristics.",
     stack: ["Python", "Pydantic", "FastAPI", "Streamlit", "Groq / Ollama"],
     languages: ["Python"],
     published: "2026-11-26",
-    updated: "2026-12-22",
+    updated: "2026-12-23",
     source: { kind: "public", repository: "https://github.com/syed-waleed-ahmed/LLM-as-Judge" },
     demo: "https://llm-as-judge.streamlit.app/",
   },
