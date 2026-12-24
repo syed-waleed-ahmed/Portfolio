@@ -19,14 +19,15 @@ export default function About() {
           </p>
           <h3 className="subhead">Open source</h3>
           <p>
-            I send fixes to LLM observability tools, SDKs, agent frameworks and apps. Five are merged: one in{" "}
+            I send fixes to LLM observability tools, SDKs, agent frameworks and apps. Six are merged: one in{" "}
             <ExternalLink href="https://github.com/google/adk-python/commit/3cd1696">Google ADK</ExternalLink>, where a
-            search tool gave the model a printed object instead of the answer&apos;s text; one in{" "}
+            search tool gave the model a printed object instead of the answer&apos;s text; two in{" "}
             <ExternalLink href="https://github.com/tensorpass/aiconnect/pull/916">AI Connect</ExternalLink>, where
-            requests that set Anthropic&apos;s speed option were refused; and three in{" "}
+            requests that set Anthropic&apos;s speed option were refused and some pages showed the chat button twice; and
+            three in{" "}
             <ExternalLink href="https://github.com/dreamshiftdev/dreamshift/pull/7821">Dreamshift</ExternalLink>, where
-            two chats that started a dev server together got the same port, some models ran with the wrong context
-            window, and a request the model declined ended in an empty chat. Others are under review, for example in{" "}
+            two chats&apos; dev servers could get the same port, some models ran with the wrong context window, and a
+            request the model declined ended in an empty chat. Others are under review, for example in{" "}
             <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink> and{" "}
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>. Each
             has a regression test. In December 2026 I had 20 pull requests open in other projects (the{" "}
