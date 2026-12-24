@@ -19,16 +19,16 @@ export default function About() {
           </p>
           <h3 className="subhead">Open source</h3>
           <p>
-            I send fixes to LLM observability tools and agent frameworks. In{" "}
+            I send fixes to LLM observability tools and agent frameworks. One is merged in{" "}
+            <ExternalLink href="https://github.com/google/adk-python/commit/3cd1696">Google ADK</ExternalLink>, where a
+            search tool gave the model a printed object instead of the answer&apos;s text. Others are under review: in{" "}
             <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink>, code
             evaluators silently ignored an input mapping; in{" "}
             <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>, a
-            Bedrock agent stream left early never ended its trace span; in{" "}
-            <ExternalLink href="https://github.com/google/adk-python/pull/8698">Google ADK</ExternalLink>, Spanner
-            similarity search returned the least similar rows first; and in{" "}
+            Bedrock agent stream left early never ended its trace span; and in{" "}
             <ExternalLink href="https://github.com/bytedance/deer-flow/pull/9479">DeerFlow</ExternalLink>, a settings
-            file saved with a byte order mark lost its first setting without a warning. Each has a regression test and is
-            under review, not merged. In December 2026 I had 20 pull requests open in other projects (the{" "}
+            file saved with a byte order mark lost its first setting without a warning. Each has a regression test. In
+            December 2026 I had 19 pull requests open in other projects (the{" "}
             <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
               full list
             </ExternalLink>{" "}
