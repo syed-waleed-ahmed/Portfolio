@@ -606,6 +606,25 @@ test.describe("contact form", () => {
     expect(requests).toBe(0);
   });
 
+  test("a check that could not load is tried again with the next send", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/contact", async (route) => {
+      requests += 1;
+      await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    });
+    await page.route(TURNSTILE, (route) => route.abort());
+    await page.reload();
+    await hydrated(page);
+    await fill(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".form-feedback--warning")).toContainText("could not load");
+    // The network is back, and the page was not loaded again.
+    await page.unroute(TURNSTILE);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".contact-form__status")).toContainText("your message is on its way");
+    expect(requests).toBe(1);
+  });
+
   test("a check that needs the visitor says so, and sends nothing", async ({ page }) => {
     let requests = 0;
     await page.route("**/api/contact", (route) => {

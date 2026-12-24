@@ -69,6 +69,7 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
     state.start = () => {
       if (started) return;
       started = true;
+      state.failed = false;
       observer?.disconnect();
       loadTurnstile().then(
         (turnstile) => {
@@ -108,6 +109,8 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
             }) ?? "";
         },
         () => {
+          // The next send tries again: the network may be back by then.
+          started = false;
           state.failed = true;
           changed();
         }
