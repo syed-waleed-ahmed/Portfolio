@@ -15,6 +15,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Fixed
 
+- The contact form tries again when Cloudflare's check could not load. One lost request blocked the form until the page was reloaded.
 - A visit in the seconds a deploy takes to reach every location could leave a browser with a script remembered as missing for a year, and with it a page whose contact form did not work. A missing file is no longer remembered, and a page whose own script did not load asks for it again and reloads once.
 
 ## [4.9.0] - 2026-12-22
