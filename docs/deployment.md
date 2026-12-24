@@ -230,7 +230,7 @@ They live in accounts, not in the repository:
 
 | Service | What is set up | Kept by |
 |---|---|---|
-| Google Search Console | A Domain property, `syedwaleedahmed.me`, which covers every host and protocol, and a property for `https://www.syedwaleedahmed.me/`; the sitemap is submitted to both | A `google-site-verification` TXT record at the zone's apex verifies the Domain property, and through it the other. Delete the record and the account loses the site; `health.yml` checks it daily |
+| Google Search Console | One property, `https://www.syedwaleedahmed.me/`, with the sitemap submitted. The Domain property was removed on 2026-12-24, so old addresses without `www` no longer appear in the reports | A `google-site-verification` TXT record at the zone's apex, which verifies the property. Delete the record and the account can lose the site; `health.yml` checks it daily |
 | Bing Webmaster Tools | The site `https://www.syedwaleedahmed.me/`, imported from Search Console with its sitemap; its pages were also submitted by URL on 2026-12-19 and 2026-12-21 | The import from Search Console, which verified it |
 | IndexNow | No account. After each deploy `scripts/indexnow.ts` posts the changed pages to `api.indexnow.org`, which shares them with Bing, Yandex, Seznam, Naver and Yep | The key file `public/<key>.txt`, whose name and content are the key. Delete or rename it and every submission answers 403 |
 | Cloudflare Web Analytics | The site `www.syedwaleedahmed.me`, installed as a JS snippet | The token in `head.ts`. Delete the site in the dashboard and the beacon still loads but nothing is counted |

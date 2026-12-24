@@ -87,7 +87,7 @@ jobs:
             fi
           }
           expect "$DOMAIN" TXT 'any(. == "v=spf1 -all")' "anyone may then send mail as the bare domain."
-          expect "$DOMAIN" TXT 'any(startswith("google-site-verification="))' "Search Console loses its Domain property."
+          expect "$DOMAIN" TXT 'any(startswith("google-site-verification="))' "Search Console can no longer verify the site."
           expect "$DOMAIN" CAA 'any(startswith("0 issue \"pki.goog"))' "any authority may then issue a certificate for the domain."
           expect "_dmarc.$DOMAIN" TXT 'any(test("^v=DMARC1; *p=reject"))' "receivers no longer reject mail forged as the domain."
           expect "resend._domainkey.$DOMAIN" TXT 'any(startswith("p="))' "the form's mail fails DKIM and stops arriving."
