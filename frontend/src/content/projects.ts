@@ -116,7 +116,7 @@ export const projects: Project[] = [
     decision:
       "Two evaluation gates decide a release: a fine-tune must beat its own base model, and a new release may fall at most 0.02 below the deployed one, re-scored on the same machine.",
     evidence:
-      "On 108 held-out items the fine-tune beat its untuned base model by 0.102 (95% CI 0.057 to 0.147, paired bootstrap; 0.114 with the training run's scorer), on a composite of keyword recall, code that parses and ROUGE-L. Training and evaluation data came from the same partly model-drafted process, and no human has graded the answers.",
+      "On 108 held-out items the fine-tune beat its untuned base model by 0.096 (95% CI 0.051 to 0.141, paired bootstrap; 0.114 with the training run's scorer), on a composite of keyword recall, code that parses and ROUGE-L. Training and evaluation data came from the same partly model-drafted process, and no human has graded the answers.",
     stack: ["Python", "LoRA / PEFT", "llama.cpp", "FastAPI", "Cloudflare Workers"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",

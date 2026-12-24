@@ -143,7 +143,12 @@ export default function AiWorkflowAssistantCaseStudy() {
               <li>Uploads are typed by their bytes, not their names, and checked for zip bombs; spreadsheet formulas are never evaluated, and exports escape cells that could become formulas.</li>
               <li>Calculated columns are parsed into a syntax tree that allows arithmetic only, tested against about 30 injection payloads.</li>
               <li>The service refuses to start with an unsafe production configuration.</li>
-              <li>CI runs 440 backend tests against both SQLite and Postgres and 138 frontend tests on every change.</li>
+              <li>CI runs 500 backend tests against both SQLite and Postgres and 139 frontend tests on every change.</li>
+              <li>
+                One group of tests writes 2,400 sample orders in ten notations, such as US, Italian and German files, and
+                compares 51 figures per notation with answers computed in plain Python: all 510 match. It checks how files
+                are read and computed, not which tool the model picks.
+              </li>
             </ul>
           ),
         },
