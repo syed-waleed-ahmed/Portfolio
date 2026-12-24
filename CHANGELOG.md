@@ -7,7 +7,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Changed
 
 - The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 764 tests, as the repository runs in CI in December 2026.
-- The home page names the first fix merged in another project, in Google ADK, and counts 19 pull requests open and 53 reviewed.
+- The home page names the four fixes merged in other projects, one in Google ADK, one in AI Connect and two in Dreamshift, and counts 18 pull requests open and 53 reviewed.
 - The AI Workflow Assistant case study counts 440 backend tests, as the repository runs in CI since release 1.2.4.
 - The Multi-Agent Research Team case study counts 58 frontend tests, as the repository runs in CI in December 2026.
 - The FastAPI Niche Assistant case study says where a cold start gets the model's weights since release 2.4.3: from a checked copy in a GitHub release first, and from the Hugging Face Hub if that copy fails.
