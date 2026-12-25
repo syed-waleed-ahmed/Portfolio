@@ -1,6 +1,4 @@
-// Size budgets, checked by `npm run size` after a build. None is looser than
-// the budget it replaced in 3.0.0, though the page budgets now also count the
-// modules each page preloads.
+// Size budgets, checked by `npm run size` after a build.
 //
 // Vite names a shared chunk after the module it starts with, so the files a
 // page loads change name as the code changes. The page budgets therefore read
@@ -26,9 +24,6 @@ const DEMO_POSTERS = readdirSync(new URL("src/assets/demos/", import.meta.url))
 
 export default [
   { name: "Home page scripts (entry and preloads)", path: scriptsOf("index.html"), gzip: true, limit: "87 kB" },
-  // Counts the case study's own chunk, which the page now preloads. It
-  // replaces 87 kB before the chunk plus 8 kB for the chunk (95 kB in all,
-  // 92.96 kB used), so 92 kB is tighter than either.
   { name: "Case study page scripts, its own chunk included", path: scriptsOf("work/remindrai/index.html"), gzip: true, limit: "92 kB" },
   {
     name: "Largest case study chunk",

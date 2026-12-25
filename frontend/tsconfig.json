@@ -1,6 +1,6 @@
 {
-  // One project for the app, its tests, the build scripts and the Worker's
-  // shared modules. Type-checked by `npm run typecheck`, never emitted: Vite
+  // One project for the app, the build scripts, the Worker and all their
+  // tests, the repository's invariants included. Type-checked by `npm run typecheck`, never emitted: Vite
   // compiles the app, and Node runs the tests and scripts by stripping types,
   // which is why only erasable syntax is allowed and imports keep their .ts
   // extensions.
@@ -27,5 +27,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "e2e", "scripts", "worker", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "test", "../test", "e2e", "scripts", "worker", "vite.config.ts", "playwright.config.ts"]
 }

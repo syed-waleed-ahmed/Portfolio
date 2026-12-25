@@ -14,7 +14,7 @@ updates:
       default-days: 7
     # Minor and patch updates arrive as one grouped PR. A major is left out of
     # the group, so each arrives as its own PR, to be read against its
-    # changelog; ignoring majors meant never hearing of them.
+    # changelog.
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
@@ -57,16 +57,12 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 5
-    # A just-published release is the riskiest one to pull in: a compromised or
-    # broken version is usually caught and pulled within days. Security updates
-    # are not delayed by this.
+    # As for frontend/ above.
     cooldown:
       default-days: 7
-    # Majors are grouped with everything else here, unlike npm above. An
-    # Action's major is how it ships a new runner (node20 -> node24) or drops a
-    # deprecated input, the update you most need; skipping them is what left
-    # checkout/setup-node three majors behind and gitleaks two. One group keeps
-    # it to one PR to review.
+    # Majors are grouped with everything else here, unlike npm above: an
+    # Action ships a new runner or drops a deprecated input as a major, and
+    # one group keeps that to one PR to review.
     groups:
       actions:
         patterns: ["*"]

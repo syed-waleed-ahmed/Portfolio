@@ -15,7 +15,7 @@
     "url": "https://github.com/syed-waleed-ahmed/Portfolio/issues"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^22.19.0 || ^24.5.0 || >=26.0.0"
   },
   "scripts": {
     "install:all": "npm ci --prefix frontend",

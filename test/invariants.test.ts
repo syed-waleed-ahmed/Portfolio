@@ -236,7 +236,7 @@ test("the Node version is pinned once and every engines range admits it", () => 
     const pinned = (workflow.match(/node-version-file:\s*"?\.nvmrc"?/g) ?? []).length;
     assert.equal(pinned, setups, `${file}: every setup-node step must read .nvmrc`);
   }
-  for (const file of ["package.json", "frontend/package.json"]) {
+  for (const file of ["package.json", "frontend/package.json", "deploy/package.json"]) {
     const range: string = JSON.parse(read(file)).engines?.node ?? "";
     const admits = range.split("||").some((part) => {
       const match = part.trim().match(/^(>=|\^)(\d+)\.\d+\.\d+$/);
