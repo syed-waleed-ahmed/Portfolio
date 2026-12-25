@@ -13,7 +13,7 @@ export const SITE = {
 
 export interface Language {
   name: string;
-  level: "native" | "fluent" | "elementary";
+  level: "native" | "fluent" | "A2, verso B1";
 }
 
 export const PERSON = {
@@ -33,7 +33,7 @@ export const PERSON = {
   languages: [
     { name: "English", level: "fluent" },
     { name: "Urdu", level: "native" },
-    { name: "Italian", level: "elementary" },
+    { name: "Italian", level: "A2, verso B1" },
   ] satisfies Language[],
   degree: "MSc Automation Engineering, University of Bologna, 2026",
   links: {

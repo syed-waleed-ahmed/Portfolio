@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The home page gives the level of Italian as "A2, verso B1" (A2, moving towards B1) instead of "elementary", as the CVs state it.
+
 ## [4.9.2] - 2026-12-25
 
 ### Changed
