@@ -4,9 +4,11 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.9.2] - 2026-12-25
+
 ### Changed
 
-- The Multi-Agent Research Team case study reports the finished evaluation: on 12 topics, three agents did no better than a single agent with the same model, and used three times the tokens. A table gives the numbers with their intervals, and the page names how weak the citations of both are. It counts 459 backend tests, as the repository runs in CI in December 2026.
+- The Multi-Agent Research Team case study reports the finished evaluation: on 12 topics, three agents did no better than a single agent with the same model, and used three times the tokens. A table gives the numbers with their intervals, and the page names how weak the citations of both are. It counts 468 backend tests, as the repository runs in CI in December 2026.
 
 ## [4.9.1] - 2026-12-25
 
@@ -782,7 +784,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.1...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.2...HEAD
+[4.9.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.1...v4.9.2
 [4.9.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.0...v4.9.1
 [4.9.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.2...v4.9.0
 [4.8.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...v4.8.2
