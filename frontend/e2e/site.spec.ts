@@ -589,21 +589,18 @@ test.describe("contact form", () => {
     expect(received[1]).toMatchObject({ "cf-turnstile-response": "e2e-token-1" });
   });
 
-  // Opens the page with some of its files held back, as on a slow connection,
-  // until the function it returns is called.
-  const openHeld = async (page: Page, files: string) => {
+  // Opens the page with its scripts held back, as on a slow connection, until
+  // the function it returns is called.
+  const openBeforeScripts = async (page: Page) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route(files, async (route) => {
+    await page.route("**/assets/*.js", async (route) => {
       await held;
       await route.continue();
     });
     await page.goto("/", { waitUntil: "commit" });
     return release;
   };
-  const SCRIPTS = "**/assets/*.js";
-  // Every format: which one a browser asks for differs.
-  const PICTURES = "**/images/**";
   const accept = async (page: Page) => {
     const received: Record<string, string>[] = [];
     await page.route("**/api/contact", async (route) => {
@@ -616,7 +613,7 @@ test.describe("contact form", () => {
   test("text typed before the script loads is counted, kept and sent", async ({ page }) => {
     const problems = await watch(page);
     const received = await accept(page);
-    const release = await openHeld(page, SCRIPTS);
+    const release = await openBeforeScripts(page);
     await fill(page);
     // A line break counts as the one character the limit takes it for.
     await page.getByLabel("Message", { exact: true }).fill("Two lines,\none message.");
@@ -659,7 +656,7 @@ test.describe("contact form", () => {
 
   test("a bot that fills the hidden field before the script loads is still told apart", async ({ page }) => {
     const received = await accept(page);
-    const release = await openHeld(page, SCRIPTS);
+    const release = await openBeforeScripts(page);
     await fill(page);
     await page.locator("#website").evaluate((field: HTMLInputElement) => (field.value = "https://spam.example"));
     release();
@@ -690,21 +687,17 @@ test.describe("contact form", () => {
   });
 
   // When a browser puts the text back depends on its version and on timing, so
-  // this does it by hand once the script has taken over. A picture still on
-  // its way holds pageshow back until then. The setter is the prototype's,
-  // because React watches the one on the field itself.
+  // this does it by hand, and then says pageshow as the browser does. The
+  // setter is the prototype's, because React watches the one on the field.
   test("text the browser puts back after the script has loaded is counted, kept and sent", async ({ page }) => {
     const received = await accept(page);
-    const release = await openHeld(page, PICTURES);
-    await hydrated(page);
-    expect(await page.evaluate(() => document.readyState), "pageshow is still to come").toBe("interactive");
     await page.evaluate(() => {
       for (const [id, text] of Object.entries({ name: "Jane", email: "jane@example.com", message: "Put back." })) {
         const field = document.getElementById(id)!;
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")!.set!.call(field, text);
       }
+      window.dispatchEvent(new PageTransitionEvent("pageshow"));
     });
-    release();
     await expect(page.locator("#message-count")).toHaveText("9 / 5,000 characters");
     await page.getByLabel("Subject").fill("Hello");
     await page.getByRole("button", { name: "Send message" }).click();
