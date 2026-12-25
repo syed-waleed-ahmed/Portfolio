@@ -1,0 +1,127 @@
+@layer components {
+  .subhead {
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    color: var(--color-ink-strong);
+  }
+
+  /* Running text: comfortable measure and spacing. */
+  .prose {
+    max-width: var(--measure);
+
+    & > * + * {
+      margin-block-start: var(--space-4);
+    }
+
+    & > h3 {
+      margin-block-start: var(--space-8);
+    }
+  }
+
+  .about {
+    display: grid;
+    gap: var(--space-10);
+
+    @container (min-width: 48rem) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-16);
+    }
+  }
+
+  .about__side {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .studies {
+    display: grid;
+    gap: var(--space-5);
+    list-style: none;
+
+    & li {
+      display: grid;
+      gap: var(--space-1);
+      padding-inline-start: var(--space-4);
+      border-inline-start: 1px solid var(--color-rule-strong);
+    }
+  }
+
+  .studies__degree {
+    font-weight: var(--weight-semibold);
+    color: var(--color-ink-strong);
+  }
+
+  .skills {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-12);
+    padding-block-start: var(--space-8);
+    border-block-start: 1px solid var(--color-rule);
+  }
+
+  .skills__intro {
+    max-width: var(--measure);
+    color: var(--color-ink-soft);
+  }
+
+  .skills__groups {
+    display: grid;
+    gap: var(--space-6) var(--space-10);
+
+    @container (min-width: 44rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .skills__group {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+
+    & dt {
+      font-weight: var(--weight-semibold);
+      color: var(--color-ink-strong);
+    }
+
+    & dd {
+      display: grid;
+      gap: var(--space-2);
+      align-content: start;
+    }
+  }
+
+  /* The monospace is for labels, dates and names. A note that is a sentence
+     reads in the text face. */
+  .skills__group .meta {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+  }
+
+  .skills__group--familiar .tags li {
+    background-color: transparent;
+    border: 1px dashed var(--color-rule-strong);
+  }
+
+  /* On a phone the skills read as plain lists: the same words, a third of
+     the height the pills took. */
+  @media (max-width: 47.99rem) {
+    .skills .tags {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      color: var(--color-ink);
+
+      & li {
+        display: inline;
+        padding: 0;
+        background: none;
+        border: 0;
+      }
+
+      & li:not(:last-child)::after {
+        content: ", ";
+      }
+    }
+  }
+}

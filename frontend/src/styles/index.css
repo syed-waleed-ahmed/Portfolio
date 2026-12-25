@@ -19,6 +19,9 @@
 @import "./components.css";
 @import "../components/home/Hero.css";
 @import "../components/home/Work.css";
-@import "../components/home/Home.css";
+@import "../components/home/Experience.css";
+@import "../components/home/About.css";
+@import "../components/home/Contact.css";
+@import "../pages/NotFoundPage.css";
 @import "../components/case-study/CaseStudy.css";
 @import "./print.css";
