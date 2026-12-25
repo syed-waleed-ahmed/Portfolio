@@ -34,7 +34,7 @@ export default function About() {
             <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
               full list
             </ExternalLink>{" "}
-            is on GitHub) and had reviewed 54 by others in OpenInference, Google ADK, Strands and AI Connect, each run
+            is on GitHub) and had reviewed 55 by others in OpenInference, Google ADK, Strands and AI Connect, each run
             locally first.
           </p>
         </div>

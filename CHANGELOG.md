@@ -7,6 +7,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 ### Changed
 
 - The home page gives the level of Italian as "A2, verso B1" (A2, moving towards B1) instead of "elementary", as the CVs state it.
+- The home page counts 55 pull requests by others reviewed instead of 54.
 
 ## [4.9.2] - 2026-12-25
 
