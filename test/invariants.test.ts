@@ -51,10 +51,7 @@ for (const [theme, css] of [["light", LIGHT], ["dark", DARK]] as const) {
     for (const ink of TEXT) {
       for (const surface of SURFACES) {
         const ratio = contrast(get(ink), get(surface));
-        // The sunk surface holds tags, never status messages or links, so
-        // those two only need to clear it at AA.
-        const floor = surface === "--color-sunk" && ["--color-success", "--color-accent"].includes(ink) ? 4.5 : 7;
-        assert.ok(ratio >= floor, `${theme}: ${ink} on ${surface} is ${ratio.toFixed(2)}:1, under ${floor}:1`);
+        assert.ok(ratio >= 7, `${theme}: ${ink} on ${surface} is ${ratio.toFixed(2)}:1, under 7:1`);
       }
     }
     for (const line of LINES) {
