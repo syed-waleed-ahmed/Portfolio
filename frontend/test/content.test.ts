@@ -77,13 +77,11 @@ test("a skill is listed once, in one tier", () => {
 
 // ----- Font subset ----------------------------------------------------------
 
-// Mirrors the unicode-range of the self-hosted font in styles/base.css. A
-// character outside it falls back to another typeface mid-sentence.
-const FONT_RANGES: [number, number][] = [
-  [0x0000, 0x00ff], [0x0131, 0x0131], [0x0152, 0x0153], [0x02bb, 0x02bc], [0x02c6, 0x02c6], [0x02da, 0x02da],
-  [0x02dc, 0x02dc], [0x0304, 0x0304], [0x0308, 0x0308], [0x0329, 0x0329], [0x2000, 0x206f], [0x20ac, 0x20ac],
-  [0x2122, 0x2122], [0x2191, 0x2191], [0x2193, 0x2193], [0x2212, 0x2212], [0x2215, 0x2215], [0xfeff, 0xfeff], [0xfffd, 0xfffd],
-];
+// The unicode-range of the self-hosted font. A character outside it falls back
+// to another typeface mid-sentence.
+const FONT_RANGES = [...readFileSync(new URL("styles/base.css", SRC), "utf8").match(/unicode-range:([^;]+);/)![1]!.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(
+  ([, from, to = from]) => [parseInt(from!, 16), parseInt(to!, 16)] as const
+);
 
 // Every source file is scanned as text, so copy written in JSX is covered as
 // well as the data modules.
@@ -133,6 +131,7 @@ test("a retired address is no longer a page, and leads to one that is", () => {
 test("titles and descriptions are unique and a sensible length", () => {
   const metas = PAGES.map(metaFor);
   assert.equal(new Set(metas.map((meta) => meta.title)).size, metas.length, "duplicate title");
+  assert.equal(new Set(metas.map((meta) => meta.description)).size, metas.length, "duplicate description");
   for (const meta of metas.filter((m) => m.indexable)) {
     assert.ok(meta.title.length <= 90, `${meta.path}: title is ${meta.title.length} characters`);
     assert.ok(meta.description.length >= 70 && meta.description.length <= 200, `${meta.path}: description is ${meta.description.length} characters`);

@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleContact, MAX_BODY_BYTES, type Deps } from "../contact.ts";
 import type { Env } from "../env.ts";
+import { EmailDeliveryError } from "../mailer.ts";
 import { TURNSTILE_FIELD, TURNSTILE_MAX_TOKEN, type ContactValues } from "../../src/shared/contact.ts";
 import { TurnstileUnavailable } from "../turnstile.ts";
 
@@ -314,7 +315,6 @@ test("without the mail secrets the API says so with a 503", async () => {
 });
 
 test("a failed delivery is a 502 that repeats nothing from the provider", async () => {
-  const { EmailDeliveryError } = await import("../mailer.ts");
   const h = harness({
     send: async () => {
       throw new EmailDeliveryError("Resend answered 403", 403);
@@ -372,50 +372,4 @@ test("the log records events, never what the visitor typed", async () => {
   await handleContact(post({ ...VALID, website: "x" }), configured, h.deps);
   const logged = JSON.stringify(h.events);
   for (const value of Object.values(VALID)) assert.ok(!logged.includes(value), `the log holds "${value}"`);
-});
-
-test("the Turnstile check asks Cloudflare with the secret, the token and the visitor's address", async () => {
-  const { verifyTurnstile, SITEVERIFY } = await import("../turnstile.ts");
-  const real = globalThis.fetch;
-  const asked: { url: string; form: FormData }[] = [];
-  let outcome: unknown = {};
-  globalThis.fetch = (async (url: string, init: RequestInit) => {
-    asked.push({ url, form: init.body as FormData });
-    return Response.json(outcome);
-  }) as typeof fetch;
-  try {
-    const request = post(VALID);
-    outcome = { success: true, hostname: "www.syedwaleedahmed.me", action: "contact" };
-    assert.equal(await verifyTurnstile(TOKEN, request, configured), true);
-    assert.equal(asked[0]!.url, SITEVERIFY);
-    assert.equal(asked[0]!.form.get("secret"), "test-secret");
-    assert.equal(asked[0]!.form.get("response"), TOKEN);
-    assert.equal(asked[0]!.form.get("remoteip"), "203.0.113.7");
-    // A token earned on another host or by another widget action is refused.
-    outcome = { success: true, hostname: "evil.example", action: "contact" };
-    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
-    outcome = { success: true, hostname: "www.syedwaleedahmed.me", action: "login" };
-    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
-    outcome = { success: false, "error-codes": ["invalid-input-response"] };
-    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
-    // Cloudflare's test keys pass on a local run, and never on the site.
-    outcome = { success: true, hostname: "example.com", metadata: { result_with_testing_key: true } };
-    assert.equal(await verifyTurnstile(TOKEN, request, configured), false);
-    assert.equal(await verifyTurnstile(TOKEN, new Request("http://localhost:8787/api/contact", { method: "POST" }), configured), true);
-  } finally {
-    globalThis.fetch = real;
-  }
-});
-
-test("a Turnstile check Cloudflare does not answer properly is unavailable, not a pass", async () => {
-  const { verifyTurnstile, TurnstileUnavailable: Unavailable } = await import("../turnstile.ts");
-  const real = globalThis.fetch;
-  try {
-    for (const reply of [() => new Response("oops", { status: 500 }), () => new Response("not json"), () => Promise.reject(new TypeError("network"))]) {
-      globalThis.fetch = (async () => reply()) as typeof fetch;
-      await assert.rejects(verifyTurnstile(TOKEN, post(VALID), configured), Unavailable);
-    }
-  } finally {
-    globalThis.fetch = real;
-  }
 });

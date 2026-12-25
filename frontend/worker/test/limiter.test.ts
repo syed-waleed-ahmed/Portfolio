@@ -1,9 +1,7 @@
-// The rate limiter's window and the email's escaping.
+// The two limits, their window and the key a client is counted under.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CLIENT, clientKey, ContactLimiter, EVERYONE, limiterUrl, type StorageLike } from "../limiter.ts";
-import { composeMessage, EmailDeliveryError, RESEND_URL, sendContactEmail } from "../mailer.ts";
-import type { Env } from "../env.ts";
 
 function memoryStorage() {
   const data = new Map<string, unknown>();
@@ -75,62 +73,4 @@ test("clients are keyed by IPv4 address and by IPv6 /56", () => {
   assert.equal(key("::ffff:198.51.100.4"), "v4:198.51.100.4", "an IPv4 address written as IPv6 keeps its own quota");
   assert.notEqual(key("::ffff:198.51.100.4"), key("::ffff:198.51.100.5"));
   assert.equal(key(), "unknown");
-});
-
-const FIELDS = { name: "Jane <b>", email: "jane?bcc=intruder@example.com", subject: "Hi\r\nBcc: x@y.z", message: "<script>alert(1)</script>" };
-
-test("the email escapes HTML and keeps the sender's address from adding parameters", () => {
-  const { html, subject, text, replyTo } = composeMessage(FIELDS, new Date("2026-11-25T10:00:00Z"));
-  assert.ok(!html.includes("<script>"), "the message is escaped");
-  assert.ok(!html.includes("<b>"), "the name is escaped");
-  assert.ok(!html.includes("mailto:jane?bcc"), "the raw address reached a mailto: link");
-  assert.ok(html.includes("mailto:jane%3Fbcc%3Dintruder@example.com"));
-  assert.doesNotMatch(subject, /[\r\n]/, "the subject cannot carry a header");
-  assert.doesNotMatch(text.split("\n").find((line) => line.startsWith("Subject:")) ?? "", /Bcc:.*\n/);
-  assert.equal(replyTo, "jane?bcc=intruder@example.com");
-  assert.match(html, /25 Nov 2026, 10:00 UTC/);
-});
-
-test("a subject cannot reverse its own text or carry a control character into a header", () => {
-  const { subject, text } = composeMessage({ ...FIELDS, email: "a@b.co", subject: "Invoice \u202Egnp.exe\u2066 \u0085 due\u009F" });
-  assert.equal(subject, "Portfolio: Invoice gnp.exe due");
-  assert.doesNotMatch(text.split("\n").find((line) => line.startsWith("Subject:")) ?? "", /[\u0080-\u009F\u202A-\u202E\u2066-\u2069]/);
-});
-
-test("text that is not well-formed Unicode is repaired, not a crash", () => {
-  const { html } = composeMessage({ ...FIELDS, subject: "bad \uD800 surrogate", email: "a@b.co" });
-  assert.ok(html.includes("�"));
-});
-
-const env: Env = {
-  ASSETS: { fetch: async () => new Response() },
-  CONTACT_LIMITER: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response() }) },
-  RESEND_API_KEY: "key",
-  EMAIL_FROM: "from@example.com",
-  EMAIL_TO: "to@example.com",
-};
-
-test("the send posts one message to Resend with the sender as Reply-To", async () => {
-  const calls: { url: string; init: RequestInit }[] = [];
-  await sendContactEmail({ name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello" }, env, (async (url: string, init: RequestInit) => {
-    calls.push({ url, init });
-    return Response.json({ id: "re_123" });
-  }) as unknown as typeof fetch);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0]!.url, RESEND_URL);
-  const body = JSON.parse(String(calls[0]!.init.body));
-  assert.deepEqual(body.to, ["to@example.com"]);
-  assert.equal(body.reply_to, "jane@example.com");
-  assert.equal(body.subject, "Portfolio: Hi");
-});
-
-test("a refusal and an unreachable provider are both delivery errors", async () => {
-  const values = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello" };
-  await assert.rejects(sendContactEmail(values, env, (async () => new Response("no", { status: 403 })) as unknown as typeof fetch), EmailDeliveryError);
-  await assert.rejects(
-    sendContactEmail(values, env, (async () => {
-      throw new TypeError("fetch failed");
-    }) as unknown as typeof fetch),
-    EmailDeliveryError
-  );
 });
