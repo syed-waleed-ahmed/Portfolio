@@ -156,7 +156,7 @@ export const projects: Project[] = [
     decision:
       "A fixed three-stage pipeline instead of agents delegating to each other: web search is the only tool, so cost and behaviour stay bounded, and each stage can re-run on a fallback model when a provider rate-limits.",
     evidence:
-      "Each stage survives a provider's rate limit by backing off and then re-running on a fallback model, and every report link is checked against the URLs the search returned, with unmatched links flagged. Report quality has not been measured, and code examples are parsed, not run.",
+      "Each stage survives a provider's rate limit by backing off and then re-running on a fallback model, and every report link is checked against the URLs the search returned, with unmatched links flagged. On twelve topics the reports were no better than a single agent's, and code examples are parsed, not run.",
     stack: ["Python", "CrewAI", "LiteLLM", "FastAPI", "React"],
     languages: ["Python", "TypeScript"],
     published: "2026-11-26",

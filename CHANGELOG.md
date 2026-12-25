@@ -4,6 +4,10 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The Multi-Agent Research Team case study reports the finished evaluation: on 12 topics, three agents did no better than a single agent with the same model, and used three times the tokens. A table gives the numbers with their intervals, and the page names how weak the citations of both are. It counts 459 backend tests, as the repository runs in CI in December 2026.
+
 ## [4.9.1] - 2026-12-25
 
 ### Changed
