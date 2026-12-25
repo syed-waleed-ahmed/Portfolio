@@ -16,6 +16,9 @@ const ROOT = "<!--app-html-->";
 
 const { pages, PERSON, SITE, RETIRED } = await import(new URL("entry-server.js", SERVER).href);
 const template = await readFile(new URL("index.html", DIST), "utf8");
+for (const marker of [HEAD, ROOT]) {
+  if (!template.includes(marker)) throw new Error(`prerender: ${marker} is missing from dist/index.html`);
+}
 
 // Each page's own chunk and what it imports, as modulepreload links, minus
 // what the entry already loads. Without them the browser would find the
@@ -31,7 +34,6 @@ const chunksOf = (key, seen = new Set()) => {
 };
 const loadedByEntry = new Set([...chunksOf(entryKey)].map((key) => manifest[key].file));
 const preloadsFor = (module) => {
-  if (!module) return "";
   if (!manifest[module]) throw new Error(`prerender: ${module} is not in the client manifest`);
   return [...chunksOf(module)]
     .map((key) => manifest[key].file)
@@ -39,9 +41,6 @@ const preloadsFor = (module) => {
     .map((file) => `\n    <link rel="modulepreload" crossorigin href="/${file}" />`)
     .join("");
 };
-for (const marker of [HEAD, ROOT]) {
-  if (!template.includes(marker)) throw new Error(`prerender: ${marker} is missing from dist/index.html`);
-}
 
 // "/" and "/work/x/" are directories served by their index.html; "/404"
 // becomes 404.html, which the host serves for unknown paths.

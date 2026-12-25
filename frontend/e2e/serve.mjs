@@ -13,6 +13,7 @@ import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readHeaderRules, readRedirectRules } from "../scripts/host-files.mjs";
 
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const PORT = Number(process.env.PORT) || 4174;
@@ -38,36 +39,13 @@ const TYPES = {
   ".xml": "application/xml; charset=utf-8",
 };
 
-// The indented "Name: value" lines under "/*", up to the next path.
-const globalHeaders = (text) => {
-  const headers = {};
-  let inBlock = false;
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim() || line.trim().startsWith("#")) continue;
-    if (!/^\s/.test(line)) {
-      inBlock = line.trim() === "/*";
-      continue;
-    }
-    if (!inBlock) continue;
-    const colon = line.indexOf(":");
-    headers[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
-  }
-  return headers;
-};
-
-const HEADERS = globalHeaders(await readFile(join(DIST, "_headers"), "utf8"));
+const HEADERS = Object.fromEntries(readHeaderRules(join(DIST, "_headers")).find(({ pattern }) => pattern === "/*").headers);
 // Playwright's WebKit upgrades http://127.0.0.1 to https under this directive
 // and then cannot load anything, so a WebKit run can ask for it to be dropped.
-if (process.env.E2E_NO_UPGRADE) HEADERS["Content-Security-Policy"] = HEADERS["Content-Security-Policy"].replace(/;\s*upgrade-insecure-requests/, "");
+const CSP = "content-security-policy";
+if (process.env.E2E_NO_UPGRADE) HEADERS[CSP] = HEADERS[CSP].replace(/;\s*upgrade-insecure-requests/, "");
 
-// dist/_redirects, one "from to status" rule a line.
-const REDIRECTS = new Map(
-  (await readFile(join(DIST, "_redirects"), "utf8"))
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => line.split(/\s+/))
-    .map(([from, to, status]) => [from, { to, status: Number(status) }])
-);
+const REDIRECTS = new Map(readRedirectRules(join(DIST, "_redirects")).map((rule) => [rule.from, rule]));
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");

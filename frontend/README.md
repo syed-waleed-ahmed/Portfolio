@@ -20,7 +20,7 @@ frontend/
 │   └── entry-server.tsx  Renders every page at build time
 ├── worker/             The contact API, its Turnstile check and rate limiter, and byte ranges for the videos, with tests
 ├── public/             Copied as is: font, images, favicons, _headers, robots.txt, sw.js, the IndexNow key
-├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs, indexnow.ts
+├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs, host-files.mjs, indexnow.ts
 ├── test/               Content and logic tests
 ├── e2e/                Playwright and axe suite, and the server that applies the real headers
 ├── wrangler.jsonc      The Worker, its assets, its Durable Object and its domains
