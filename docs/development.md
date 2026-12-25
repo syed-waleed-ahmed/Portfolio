@@ -29,7 +29,7 @@ and serve them with their production headers:
 
 ```bash
 npm run build
-node frontend/e2e/serve.mjs  # http://127.0.0.1:4174
+npm --prefix frontend run preview  # http://127.0.0.1:4174
 ```
 
 ## Commands
@@ -47,6 +47,10 @@ From the repository root:
 In `frontend/`: `npm run size` checks the size budgets in `.size-limit.js`
 after a build. `npm run build --ignore-scripts` skips the gate, as CI does
 because it runs the same checks as separate steps.
+
+The scripts start each tool by its entry file (`node node_modules/vite/bin/vite.js`)
+and not by its name: npm's launchers on Windows fail in a folder whose path
+contains `&`.
 
 ## Editing content
 
@@ -113,8 +117,8 @@ one engine locally:
 
 ```bash
 cd frontend
-npx playwright test --project=firefox
-E2E_NO_UPGRADE=1 npx playwright test --project=webkit
+npm run test:e2e -- --project=firefox
+E2E_NO_UPGRADE=1 npm run test:e2e -- --project=webkit
 ```
 
 WebKit needs `E2E_NO_UPGRADE=1` because Playwright's WebKit applies the CSP's

@@ -250,6 +250,18 @@ test("the Node version is pinned once and every engines range admits it", () => 
   }
 });
 
+// npm's .cmd launchers on Windows break in a folder whose path holds "&", so a
+// script starts a tool by its entry file: node node_modules/<tool>/...
+test("npm scripts start every tool through node", () => {
+  for (const file of ["package.json", "frontend/package.json", "deploy/package.json"]) {
+    for (const [name, script] of Object.entries<string>(JSON.parse(read(file)).scripts)) {
+      for (const command of script.split("&&")) {
+        assert.match(command.trim(), /^(node|npm) /, `${file}: "${name}" runs "${command.trim()}"`);
+      }
+    }
+  }
+});
+
 test("both manifests and the newest changelog release name one version", () => {
   const released = read("CHANGELOG.md").match(/^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/m)?.[1];
   for (const file of ["package.json", "frontend/package.json"]) {

@@ -16,16 +16,16 @@
     "node": "^22.19.0 || ^24.5.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node node_modules/vite/bin/vite.js",
     "dev:api": "npm --prefix ../deploy run wrangler -- dev --port 8787",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "prebuild": "eslint . && tsc --noEmit -p tsconfig.json && npm test && node --test ../test/invariants.test.ts",
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && node scripts/prerender.mjs",
-    "size": "size-limit",
-    "lint": "eslint .",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
+    "prebuild": "npm run lint && npm run typecheck && npm test && node --test ../test/invariants.test.ts",
+    "build": "node node_modules/vite/bin/vite.js build && node node_modules/vite/bin/vite.js build --ssr src/entry-server.tsx --outDir dist-server && node scripts/prerender.mjs",
+    "size": "node node_modules/size-limit/bin.js",
+    "lint": "node node_modules/eslint/bin/eslint.js .",
     "test": "node --test \"test/**/*.test.ts\" \"worker/test/**/*.test.ts\"",
-    "test:e2e": "playwright test",
-    "preview": "vite preview"
+    "test:e2e": "node node_modules/@playwright/test/cli.js test",
+    "preview": "node e2e/serve.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
