@@ -6,7 +6,7 @@
     "wrangler": "node node_modules/wrangler/bin/wrangler.js --cwd ../frontend"
   },
   "devDependencies": {
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "engines": {
     "node": "^22.19.0 || ^24.5.0 || >=26.0.0"
