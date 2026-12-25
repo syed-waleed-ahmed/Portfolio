@@ -151,9 +151,9 @@ test("the CSP allows no inline script or style, and the page holds none", () => 
 
 test("the API sends the same HSTS header as the pages", () => {
   const pages = read("frontend/public/_headers").match(/Strict-Transport-Security: (.+)/)?.[1]?.trim();
-  const api = read("frontend/worker/contact.ts").match(/"Strict-Transport-Security": "([^"]+)"/)?.[1];
+  const api = read("frontend/worker/answers.ts").match(/"Strict-Transport-Security": "([^"]+)"/)?.[1];
   assert.ok(pages, "public/_headers sets no HSTS header");
-  assert.equal(api, pages, "worker/contact.ts and public/_headers state different HSTS values");
+  assert.equal(api, pages, "worker/answers.ts and public/_headers state different HSTS values");
 });
 
 // ----- Demo videos ----------------------------------------------------------

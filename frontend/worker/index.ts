@@ -1,7 +1,8 @@
 // The site's Worker. wrangler.jsonc sends only /api/*, the demo videos and a
 // path that matches no file here. Cloudflare serves every other file without
 // running this at all.
-import { API_HEADERS, handleContact, isContactRequest } from "./contact.ts";
+import { API_HEADERS } from "./answers.ts";
+import { handleContact, isContactRequest } from "./contact.ts";
 import { mailerConfigured, turnstileConfigured, type Env } from "./env.ts";
 import { handleMedia, isMediaRequest } from "./media.ts";
 import { notFound } from "./notFound.ts";

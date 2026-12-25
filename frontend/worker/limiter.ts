@@ -7,6 +7,8 @@
 // but the times of its recent submissions. An alarm deletes them when the
 // window has passed, so an address is kept no longer than the limit needs it.
 
+import type { Env } from "./env.ts";
+
 export interface Rule {
   limit: number;
   windowMs: number;
@@ -20,7 +22,7 @@ export const EVERYONE: Rule = { limit: 50, windowMs: 24 * 60 * 60 * 1000 };
 
 // The name of the one object that counts every client together. A client's
 // key starts with "v4:" or "v6:" or is "unknown", so it cannot collide.
-export const EVERYONE_KEY = "everyone";
+const EVERYONE_KEY = "everyone";
 const EVERYONE_PATH = "/everyone";
 // What the Worker asks an object: the path says which rule the object keeps.
 export const limiterUrl = (rule: Rule) => `https://limiter${rule === EVERYONE ? EVERYONE_PATH : "/client"}`;
@@ -38,18 +40,26 @@ export interface Verdict {
   retryAfter?: number;
 }
 
+// Counts one submission against a rule, or refuses it.
+const count = async (env: Env, name: string, rule: Rule) => {
+  const stub = env.CONTACT_LIMITER.get(env.CONTACT_LIMITER.idFromName(name));
+  return (await (await stub.fetch(new Request(limiterUrl(rule), { method: "POST" }))).json()) as Verdict;
+};
+export const countClient = (key: string, env: Env) => count(env, key, CLIENT);
+export const countEveryone = (env: Env) => count(env, EVERYONE_KEY, EVERYONE);
+
 // The Durable Object. Classic fetch-handler style rather than RPC, so it
 // needs nothing from the Workers runtime and the tests can construct it.
 export class ContactLimiter {
-  storage: StorageLike;
-  now: () => number;
+  private storage: StorageLike;
+  private now: () => number;
 
   constructor(state: { storage: StorageLike }, _env?: unknown, now: () => number = Date.now) {
     this.storage = state.storage;
     this.now = now;
   }
 
-  async recent(windowMs: number): Promise<number[]> {
+  private async recent(windowMs: number): Promise<number[]> {
     const cutoff = this.now() - windowMs;
     return ((await this.storage.get<number[]>("hits")) ?? []).filter((time) => time > cutoff);
   }
