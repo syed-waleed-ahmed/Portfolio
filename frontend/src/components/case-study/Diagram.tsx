@@ -79,10 +79,10 @@ export default function Diagram({ spec, title, description }: { spec: DiagramSpe
           </marker>
         </defs>
 
-        {spec.edges.map((edge) => {
+        {spec.edges.map((edge, index) => {
           const from = nodes.get(edge.from);
           const to = nodes.get(edge.to);
-          if (!from || !to) return null;
+          if (!from || !to) throw new Error(`The diagram "${title}" has no box for its edge ${edge.from} to ${edge.to}`);
           // A curved edge leaves each box towards its control point.
           const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
           const cx = (from.x + to.x) / 2 - ((to.y - from.y) / length) * (edge.curve ?? 0);
@@ -95,7 +95,8 @@ export default function Diagram({ spec, title, description }: { spec: DiagramSpe
           const my = edge.curve ? (y1 + 2 * cy + y2) / 4 : (y1 + y2) / 2;
           const [ox, oy] = edge.labelOffset ?? [0, -10];
           return (
-            <g key={`${edge.from}-${edge.to}`} className={edge.dashed ? "diagram__edge diagram__edge--dashed" : "diagram__edge"}>
+            // By position: two boxes can have two edges between them.
+            <g key={index} className={edge.dashed ? "diagram__edge diagram__edge--dashed" : "diagram__edge"}>
               <path d={path} markerEnd={`url(#${id}-arrow)`} markerStart={edge.both ? `url(#${id}-arrow)` : undefined} />
               {edge.label && (
                 <text x={mx + ox} y={my + oy} textAnchor="middle" className="diagram__edge-label">
