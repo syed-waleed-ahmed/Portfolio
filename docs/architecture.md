@@ -84,6 +84,10 @@ check that proves a person is sending it runs in the browser. A native post
 before hydration still reaches the Worker, which answers it with a plain page
 that says so and gives the email address.
 
+The form can be filled in before hydration, and a browser can put its text
+back after it, so its fields are uncontrolled: they hold their own text, and
+the script reads them for the count and for the send.
+
 Render output must be identical at build time and in the browser. Nothing a
 page prints depends on the device; the build year is fixed by Vite's
 `define`.

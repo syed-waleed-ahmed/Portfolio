@@ -589,6 +589,122 @@ test.describe("contact form", () => {
     expect(received[1]).toMatchObject({ "cf-turnstile-response": "e2e-token-1" });
   });
 
+  // Opens the page with its scripts held back, as on a slow connection, until
+  // the function it returns is called.
+  const openBeforeScripts = async (page: Page) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/assets/*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    return release;
+  };
+  const accept = async (page: Page) => {
+    const received: Record<string, string>[] = [];
+    await page.route("**/api/contact", async (route) => {
+      received.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    });
+    return received;
+  };
+
+  test("text typed before the script loads is counted, kept and sent", async ({ page }) => {
+    const problems = await watch(page);
+    const received = await accept(page);
+    const release = await openBeforeScripts(page);
+    await fill(page);
+    // A line break counts as the one character the limit takes it for.
+    await page.getByLabel("Message", { exact: true }).fill("Two lines,\none message.");
+    release();
+    await hydrated(page);
+    await expect(page.locator("#message-count")).toHaveText("23 / 5,000 characters");
+    await page.getByLabel("Subject").press("End");
+    await page.getByLabel("Subject").pressSequentially("!");
+    await expect(page.getByLabel("Name")).toHaveValue("Jane");
+    await expect(page.getByLabel("Email")).toHaveValue("jane@example.com");
+    await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Two lines,\none message.");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".contact-form__status")).toContainText("your message is on its way");
+    expect(received).toEqual([
+      {
+        name: "Jane",
+        email: "jane@example.com",
+        subject: "Hello!",
+        message: "Two lines,\none message.",
+        website: "",
+        "cf-turnstile-response": "e2e-token-0",
+      },
+    ]);
+    await expect(page.locator("#message-count")).toHaveText("0 / 5,000 characters");
+    expect(problems).toEqual([]);
+  });
+
+  test("the same message typed again after a send is counted, and the last answer goes away", async ({ page }) => {
+    const received = await accept(page);
+    for (const sent of [1, 2]) {
+      await fill(page);
+      await expect(page.locator("#message-count")).toHaveText("38 / 5,000 characters");
+      await expect(page.locator(".contact-form__status")).toBeEmpty();
+      await page.getByRole("button", { name: "Send message" }).click();
+      await expect(page.locator(".contact-form__status")).toContainText("your message is on its way");
+      expect(received).toHaveLength(sent);
+      await expect(page.locator("#message-count")).toHaveText("0 / 5,000 characters");
+    }
+  });
+
+  test("a bot that fills the hidden field before the script loads is still told apart", async ({ page }) => {
+    const received = await accept(page);
+    const release = await openBeforeScripts(page);
+    await fill(page);
+    await page.locator("#website").evaluate((field: HTMLInputElement) => (field.value = "https://spam.example"));
+    release();
+    await hydrated(page);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => received.length).toBe(1);
+    expect(received[0]).toMatchObject({ name: "Jane", website: "https://spam.example" });
+  });
+
+  test("text the browser puts back with the Back button is counted, kept and sent", async ({ page }) => {
+    const received = await accept(page);
+    await fill(page);
+    await page.goto(PAGES[1]!);
+    await page.goBack();
+    await hydrated(page);
+    await expect(page.getByLabel("Name")).toHaveValue("Jane");
+    await expect(page.getByLabel("Email")).toHaveValue("jane@example.com");
+    // Which of the fields without autocomplete come back differs by browser.
+    const message = await page.getByLabel("Message", { exact: true }).inputValue();
+    await expect(page.locator("#message-count")).toHaveText(`${message.length} / 5,000 characters`);
+    await page.getByLabel("Message", { exact: true }).fill("");
+    await expect(page.locator("#message-count")).toHaveText("0 / 5,000 characters");
+    await page.getByLabel("Subject").fill("Hello again");
+    await page.getByLabel("Message", { exact: true }).fill("Bye.");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => received.length).toBe(1);
+    expect(received[0]).toMatchObject({ name: "Jane", email: "jane@example.com", subject: "Hello again", message: "Bye." });
+  });
+
+  // When a browser puts the text back depends on its version and on timing, so
+  // this does it by hand, and then says pageshow as the browser does. The
+  // setter is the prototype's, because React watches the one on the field.
+  test("text the browser puts back after the script has loaded is counted, kept and sent", async ({ page }) => {
+    const received = await accept(page);
+    await page.evaluate(() => {
+      for (const [id, text] of Object.entries({ name: "Jane", email: "jane@example.com", message: "Put back." })) {
+        const field = document.getElementById(id)!;
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")!.set!.call(field, text);
+      }
+      window.dispatchEvent(new PageTransitionEvent("pageshow"));
+    });
+    await expect(page.locator("#message-count")).toHaveText("9 / 5,000 characters");
+    await page.getByLabel("Subject").fill("Hello");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => received.length).toBe(1);
+    expect(received[0]).toMatchObject({ name: "Jane", email: "jane@example.com", subject: "Hello", message: "Put back.", website: "" });
+  });
+
   test("a check that cannot load is a warning that offers email, and sends nothing", async ({ page }) => {
     let requests = 0;
     await page.route("**/api/contact", (route) => {
