@@ -1,5 +1,7 @@
 # Security policy
 
+## Supported versions
+
 The site deploys continuously from `main`; only the live version is supported.
 
 ## Reporting a vulnerability

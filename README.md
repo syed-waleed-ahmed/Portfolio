@@ -101,7 +101,8 @@ DNSSEC-validated DNS records that mail, certificates and Search Console rest on.
 ## Contributing and security
 
 Bug reports and accessibility or performance fixes are welcome as issues or pull requests; the content is personal,
-so content changes are not. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
+so content changes are not. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the checks, and everyone follows the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
