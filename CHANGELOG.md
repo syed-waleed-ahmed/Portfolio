@@ -6,11 +6,11 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ### Changed
 
-- The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 819 tests, as the repository runs in CI since release 2.6.1.
-- The home page names the six fixes merged in other projects, one in Google ADK, two in AI Connect and three in Dreamshift, and counts 20 pull requests open and 53 reviewed.
-- The AI Workflow Assistant case study counts 500 backend and 139 frontend tests, as the repository runs in CI since release 1.2.5, and names the check that reads the same orders in ten notations: 510 of 510 figures match.
+- The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 929 tests, as the repository runs in CI in December 2026.
+- The home page names the six fixes merged in other projects, one in Google ADK, two in AI Connect and three in Dreamshift, names Arize Phoenix and Microsoft Semantic Kernel as examples of those under review, and counts 22 pull requests open and 54 reviewed.
+- The AI Workflow Assistant case study counts 594 backend and 144 frontend tests, as the repository runs in CI in December 2026, and names the check that reads the same orders in ten notations: 510 of 510 figures match.
 - The FastAPI Niche Assistant gives its fine-tuning gain as +0.096 (0.051 to 0.141, 81 of 108 items better) instead of +0.102. Its scorer had counted valid code inside numbered lists as broken, which put the base model a little too low. The gain in code validity alone is 0.077 and its interval includes zero.
-- The Multi-Agent Research Team case study counts 385 backend and 58 frontend tests, as the repository runs in CI in December 2026.
+- The Multi-Agent Research Team case study counts 456 backend and 60 frontend tests, as the repository runs in CI in December 2026.
 - The FastAPI Niche Assistant case study says where a cold start gets the model's weights since release 2.4.3: from a checked copy in a GitHub release first, and from the Hugging Face Hub if that copy fails.
 - The Multi-Agent Research Team case study gives the demo's current daily limit, twenty runs in total instead of sixty.
 
