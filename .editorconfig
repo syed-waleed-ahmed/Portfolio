@@ -1,22 +1,19 @@
-# EditorConfig - keeps editors and IDEs aligned across platforms
-# https://editorconfig.org
-
+# Editor settings for every contributor: https://editorconfig.org
 root = true
 
 [*]
 charset = utf-8
 end_of_line = lf
-indent_style = space
-indent_size = 2
 insert_final_newline = true
 trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
 
-# Markdown allows trailing whitespace for line breaks
+# Two spaces at the end of a line are a line break in Markdown.
 [*.md]
 trim_trailing_whitespace = false
 
-# Lockfiles, minified files - leave as-is
-[{package-lock.json,*.min.*}]
+# Written by npm.
+[package-lock.json]
 indent_size = unset
 insert_final_newline = unset
-trim_trailing_whitespace = unset
