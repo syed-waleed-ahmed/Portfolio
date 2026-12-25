@@ -24,7 +24,6 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
-    "resolveJsonModule": true,
     "noEmit": true,
     "skipLibCheck": true
   },

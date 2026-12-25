@@ -5,7 +5,7 @@ import { useId } from "react";
 // the theme tokens, so it follows light and dark mode, and the text is real
 // text a screen reader can reach through the description.
 
-export interface DiagramNode {
+interface DiagramNode {
   id: string;
   label: string;
   // A second, smaller line: where it runs, or what it is.
@@ -17,7 +17,7 @@ export interface DiagramNode {
   kind?: "service" | "store" | "external" | "actor";
 }
 
-export interface DiagramEdge {
+interface DiagramEdge {
   from: string;
   to: string;
   label?: string;
@@ -31,20 +31,11 @@ export interface DiagramEdge {
   labelOffset?: [number, number];
 }
 
-export interface DiagramGroup {
-  label: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 export interface DiagramSpec {
   width: number;
   height: number;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
-  groups?: DiagramGroup[];
 }
 
 const NODE_WIDTH = 168;
@@ -87,15 +78,6 @@ export default function Diagram({ spec, title, description }: { spec: DiagramSpe
             <path d="M0,0 L10,5 L0,10 z" className="diagram__arrowhead" />
           </marker>
         </defs>
-
-        {spec.groups?.map((group) => (
-          <g key={group.label} className="diagram__group">
-            <rect x={group.x} y={group.y} width={group.width} height={group.height} rx={10} />
-            <text x={group.x + 12} y={group.y + 20}>
-              {group.label}
-            </text>
-          </g>
-        ))}
 
         {spec.edges.map((edge) => {
           const from = nodes.get(edge.from);

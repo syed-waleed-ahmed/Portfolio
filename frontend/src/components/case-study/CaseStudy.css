@@ -420,18 +420,6 @@
     stroke-linejoin: round;
   }
 
-  .diagram__group rect {
-    fill: none;
-    stroke: var(--color-rule-strong);
-    stroke-dasharray: 2 4;
-  }
-
-  .diagram__group text {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    fill: var(--color-ink-muted);
-  }
-
   /* Previous and next, side by side where two titles fit. */
   .case__next {
     display: grid;

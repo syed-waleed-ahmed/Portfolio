@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { SITE } from "@/content/site.ts";
 import { TURNSTILE_ACTION, TURNSTILE_SITE_KEY, TURNSTILE_TEST_SITE_KEY } from "@/shared/contact.ts";
 
-export const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 // Far enough ahead that the check is done before a visitor reaches the form.
 const NEAR = "400px";

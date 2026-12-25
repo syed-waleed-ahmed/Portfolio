@@ -28,7 +28,6 @@ export default function Hero() {
             <span>{`${PERSON.name}, ${PERSON.title}.`}</span>{" "}
             <span className="hero__claim">I build LLM applications and the backend systems that keep them reliable.</span>
           </h1>
-
         </div>
 
         <picture className="hero__portrait">
