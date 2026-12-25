@@ -66,8 +66,8 @@ contains `&`.
 
 Rules that keep the content honest:
 
-- **Experience follows the CVs** in `D:\Documents\Employment\Resume\source\`.
-  A figure goes on the site only if a CV or the project's own repository or
+- **Experience follows the CVs**, which are kept outside this repository. A
+  figure goes on the site only if a CV or the project's own repository or
   report states it.
 - **A result carries its caveat** in the same sentence, and a test count never
   headlines a project. The content tests check the second.
@@ -106,14 +106,27 @@ home page's `lastmod` and the `ProfilePage`'s `dateModified` read it.
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person, each page's own dates), a case study's dates in order, each page's social card (a case study's own, a 1200x630 PNG, none left without a case study), the name's other forms, the form's rules |
+| Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles and descriptions, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person, each page's own dates), a case study's dates in order, each page's social card (a case study's own, a 1200x630 PNG, none left without a case study), the name's other forms, the form's rules |
 | IndexNow | `frontend/test/indexnow.test.ts` | Which pages a deploy reports: the sitemap read as address and date, and compared with the one that is live |
 | Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping, byte ranges for the demo videos, a missing file answered with a 404 no browser keeps |
 | Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, the Wrangler config, the Node pin, versions, no em dashes |
-| Browser | `frontend/e2e/site.spec.ts` | Every page under the real headers: no console errors, no request to another host but the analytics beacon and, near the form, Turnstile (both answered by the suite, so a run counts no page view and asks Cloudflare nothing), no cookies, axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark, the home page's heading opening with the greeting and then the full name, each page's own `lastmod` in the built sitemap, each page's social card served as a PNG, no sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, the menu without JavaScript, a project's name leading to its case study, case study contents and diagrams, the contents list on a phone, previous and next round every case study, each demo video loading only when it is played and seekable, its poster linking to the recording without JavaScript, tables and diagrams reachable by keyboard at phone width with captions in frame and labels legible, each page loading only its own chunk, a page whose chunk the browser remembers as missing working on the next visit and never reloading more than once, `rel="me"` on every link to the person's own profiles and on no other, a retired address leading on with no link left to it, links within a page leaving the address clean, every state of the form and its Turnstile check, a stylesheet that arrives late, reduced motion, print |
+| Browser | `frontend/e2e/` | The built pages under their production headers, by subject below |
 
-CI runs the browser suite in Chromium, Firefox and WebKit, one job each. To run
-one engine locally:
+The browser suite answers the contact API, the analytics beacon and Turnstile
+itself, so a run sends no message, counts no page view and asks Cloudflare
+nothing. What each file in `frontend/e2e/` covers:
+
+| File | What it covers |
+|---|---|
+| `pages.spec.ts` | Every page: no console errors, no cookies, no request to another host but the analytics beacon and, near the form, Turnstile; axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark; only its own chunk loaded; its `lastmod` in the sitemap; its social card served as a PNG. Also the home page's heading, the 404 page, retired addresses, and `rel="me"` on the links to the person's own profiles and on no other |
+| `layout.spec.ts` | No sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, links within a page leaving the address clean, a project's name leading to its case study, the menu without JavaScript |
+| `case-studies.spec.ts` | Contents lists and diagrams, the contents list on a phone, previous and next round every case study, demo videos that load only when played and can be jumped through, the poster's link to the recording without JavaScript, and at phone width tables and diagrams reachable by keyboard, captions in frame, legible labels and axe |
+| `contact.spec.ts` | Every state of the form and of its Turnstile check, the privacy note, and text typed before the script loads or put back by the browser |
+| `reload.spec.ts` | A page whose chunk the browser remembers as missing works on the next visit and never reloads more than once |
+| `preferences.spec.ts` | Reduced motion, print, a stylesheet that arrives late |
+
+CI runs the suite in Chromium, Firefox and WebKit, one job each. To run one
+engine locally:
 
 ```bash
 cd frontend

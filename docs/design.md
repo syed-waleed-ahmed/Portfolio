@@ -8,12 +8,8 @@ tables of results, and a contents list beside each case study. The aim is that
 the design carries the same claim as the content, that the work is measured
 and its limits are stated, rather than decoration around it.
 
-It replaced a dark, cyan-gradient design whose interaction patterns (a
-floating icon dock, a blur-fade reveal, a pointer light on cards, a dot field)
-came from a popular portfolio template, and whose widgets (a WebGL globe, a
-contribution graph) were decorative. They were removed rather than restyled.
-
-Two personal touches stay: the hand-drawn crewmate favicon, and the greeting
+So there is no decorative widget and nothing is revealed on scroll. There are
+two personal touches: the hand-drawn crewmate favicon, and the greeting
 `hi, Waleed here.` as the first line of the page, set in the monospace with a
 blinking caret. The heading goes on as the social card does: the full name
 and role at the greeting's size, then the claim at display size.
@@ -104,10 +100,11 @@ Landmarks and one `h1` per page; a skip link; one visible focus style;
 sections and case study headings take focus after a jump; the form announces
 results in a live region, focuses the first invalid field and keeps what was
 typed on failure; controls, and the links that stand alone in the header,
-the footer and the link rows, are at least 44px tall, and on a touch screen
-48px tall with icon-only buttons as wide; reduced motion
-stops the caret and smooth scrolling; a table or diagram that scrolls sideways is a named
-region the keyboard can reach. axe (WCAG 2.2 A and AA, and best practice) runs
+the footer and the link rows, are at least 44px tall, but for the compact
+buttons at 36px, and on a touch screen all of them are 48px tall, with
+icon-only buttons as wide; reduced motion stops the caret and smooth
+scrolling; a table or diagram that scrolls sideways is a named region the
+keyboard can reach. axe (WCAG 2.2 A and AA, and best practice) runs
 on every page in both themes, and on each case study at phone width, in
 Chromium, Firefox and WebKit in CI.
 
