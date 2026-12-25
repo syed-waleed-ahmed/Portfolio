@@ -29,12 +29,12 @@ export default function About() {
             two chats&apos; dev servers could get the same port, some models ran with the wrong context window, and a
             request the model declined ended in an empty chat. Others are under review, for example in{" "}
             <ExternalLink href="https://github.com/Arize-ai/phoenix/pull/18744">Arize Phoenix</ExternalLink> and{" "}
-            <ExternalLink href="https://github.com/Arize-ai/openinference/pull/4707">OpenInference</ExternalLink>. Each
-            has a regression test. In December 2026 I had 20 pull requests open in other projects (the{" "}
+            <ExternalLink href="https://github.com/microsoft/semantic-kernel/pull/15127">Microsoft Semantic Kernel</ExternalLink>.
+            Each has a regression test. In December 2026 I had 22 pull requests open (the{" "}
             <ExternalLink href="https://github.com/search?q=author%3Asyed-waleed-ahmed+is%3Apr+-user%3Asyed-waleed-ahmed&type=pullrequests">
               full list
             </ExternalLink>{" "}
-            is on GitHub) and had reviewed 53 by others in OpenInference, Google ADK, Strands and AI Connect, each run
+            is on GitHub) and had reviewed 54 by others in OpenInference, Google ADK, Strands and AI Connect, each run
             locally first.
           </p>
         </div>
