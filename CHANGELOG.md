@@ -4,6 +4,8 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [4.9.1] - 2026-12-25
+
 ### Changed
 
 - The LLM-as-Judge case study reports a first check of the judge against human votes: it matched 72% of them on 30 MT-Bench pairs (95% interval 54% to 85%), and the page says what so small a sample does and does not show. It counts 929 tests, as the repository runs in CI in December 2026.
@@ -776,7 +778,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.1...HEAD
+[4.9.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.0...v4.9.1
 [4.9.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.2...v4.9.0
 [4.8.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.1...v4.8.2
 [4.8.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.8.0...v4.8.1
