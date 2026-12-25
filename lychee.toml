@@ -1,8 +1,7 @@
 # Link checker configuration for .github/workflows/links.yml (lychee).
 #
-# A portfolio's links are part of what it shows: a dead resume link or project
-# repository costs more here than almost anywhere. The resume URL alone has
-# changed nine times, and an old Drive file answers 404. The weekly run checks
+# A portfolio's links are part of what it shows, and they break outside this
+# repository: a resume file moves, a project is renamed. The weekly run checks
 # the links visitors and readers follow; run it locally with
 #   lychee --config lychee.toml <files>
 # using the file list in links.yml.

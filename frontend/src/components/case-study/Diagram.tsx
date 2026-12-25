@@ -5,7 +5,7 @@ import { useId } from "react";
 // the theme tokens, so it follows light and dark mode, and the text is real
 // text a screen reader can reach through the description.
 
-export interface DiagramNode {
+interface DiagramNode {
   id: string;
   label: string;
   // A second, smaller line: where it runs, or what it is.
@@ -17,7 +17,7 @@ export interface DiagramNode {
   kind?: "service" | "store" | "external" | "actor";
 }
 
-export interface DiagramEdge {
+interface DiagramEdge {
   from: string;
   to: string;
   label?: string;
@@ -31,20 +31,11 @@ export interface DiagramEdge {
   labelOffset?: [number, number];
 }
 
-export interface DiagramGroup {
-  label: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 export interface DiagramSpec {
   width: number;
   height: number;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
-  groups?: DiagramGroup[];
 }
 
 const NODE_WIDTH = 168;
@@ -88,19 +79,10 @@ export default function Diagram({ spec, title, description }: { spec: DiagramSpe
           </marker>
         </defs>
 
-        {spec.groups?.map((group) => (
-          <g key={group.label} className="diagram__group">
-            <rect x={group.x} y={group.y} width={group.width} height={group.height} rx={10} />
-            <text x={group.x + 12} y={group.y + 20}>
-              {group.label}
-            </text>
-          </g>
-        ))}
-
-        {spec.edges.map((edge) => {
+        {spec.edges.map((edge, index) => {
           const from = nodes.get(edge.from);
           const to = nodes.get(edge.to);
-          if (!from || !to) return null;
+          if (!from || !to) throw new Error(`The diagram "${title}" has no box for its edge ${edge.from} to ${edge.to}`);
           // A curved edge leaves each box towards its control point.
           const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
           const cx = (from.x + to.x) / 2 - ((to.y - from.y) / length) * (edge.curve ?? 0);
@@ -113,7 +95,8 @@ export default function Diagram({ spec, title, description }: { spec: DiagramSpe
           const my = edge.curve ? (y1 + 2 * cy + y2) / 4 : (y1 + y2) / 2;
           const [ox, oy] = edge.labelOffset ?? [0, -10];
           return (
-            <g key={`${edge.from}-${edge.to}`} className={edge.dashed ? "diagram__edge diagram__edge--dashed" : "diagram__edge"}>
+            // By position: two boxes can have two edges between them.
+            <g key={index} className={edge.dashed ? "diagram__edge diagram__edge--dashed" : "diagram__edge"}>
               <path d={path} markerEnd={`url(#${id}-arrow)`} markerStart={edge.both ? `url(#${id}-arrow)` : undefined} />
               {edge.label && (
                 <text x={mx + ox} y={my + oy} textAnchor="middle" className="diagram__edge-label">

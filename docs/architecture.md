@@ -36,7 +36,7 @@ frontend/
     routes.ts      Every page, its URL and its metadata
     head.ts        Each page's <head> and structured data
   worker/          The contact API, its Turnstile check and rate limiter, and the videos' byte ranges, with tests
-  scripts/         prerender.mjs, verify-deploy.mjs, indexnow.ts
+  scripts/         prerender.mjs, verify-deploy.mjs, host-files.mjs, indexnow.ts
   test/            Content and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else

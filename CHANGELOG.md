@@ -18,6 +18,7 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 - The contact form keeps text typed before the page has finished loading, or put back by the browser after a reload or the Back button. The next key press used to empty the other fields, and a send said they were required.
 - The contact form tries again when Cloudflare's check could not load. One lost request blocked the form until the page was reloaded.
+- The npm scripts run on Windows in a folder whose path contains `&`. npm's launchers for Vite, TypeScript, ESLint, Playwright, size-limit and Wrangler fail there, so the scripts start each tool through Node.
 - A visit in the seconds a deploy takes to reach every location could leave a browser with a script remembered as missing for a year, and with it a page whose contact form did not work. A missing file is no longer remembered, and a page whose own script did not load asks for it again and reloads once.
 
 ## [4.9.0] - 2026-12-22

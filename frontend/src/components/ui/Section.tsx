@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface Props {
   id: string;
   title: string;
-  intro?: ReactNode;
+  intro: string;
   children: ReactNode;
 }
 
@@ -18,7 +18,7 @@ export default function Section({ id, title, intro, children }: Props) {
           <h2 id={`${id}-title`} className="section__title">
             {title}
           </h2>
-          {intro && <p className="section__intro">{intro}</p>}
+          <p className="section__intro">{intro}</p>
         </header>
         <div className="section__body">{children}</div>
       </div>

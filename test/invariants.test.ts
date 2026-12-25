@@ -51,10 +51,7 @@ for (const [theme, css] of [["light", LIGHT], ["dark", DARK]] as const) {
     for (const ink of TEXT) {
       for (const surface of SURFACES) {
         const ratio = contrast(get(ink), get(surface));
-        // The sunk surface holds tags, never status messages or links, so
-        // those two only need to clear it at AA.
-        const floor = surface === "--color-sunk" && ["--color-success", "--color-accent"].includes(ink) ? 4.5 : 7;
-        assert.ok(ratio >= floor, `${theme}: ${ink} on ${surface} is ${ratio.toFixed(2)}:1, under ${floor}:1`);
+        assert.ok(ratio >= 7, `${theme}: ${ink} on ${surface} is ${ratio.toFixed(2)}:1, under 7:1`);
       }
     }
     for (const line of LINES) {
@@ -154,9 +151,9 @@ test("the CSP allows no inline script or style, and the page holds none", () => 
 
 test("the API sends the same HSTS header as the pages", () => {
   const pages = read("frontend/public/_headers").match(/Strict-Transport-Security: (.+)/)?.[1]?.trim();
-  const api = read("frontend/worker/contact.ts").match(/"Strict-Transport-Security": "([^"]+)"/)?.[1];
+  const api = read("frontend/worker/answers.ts").match(/"Strict-Transport-Security": "([^"]+)"/)?.[1];
   assert.ok(pages, "public/_headers sets no HSTS header");
-  assert.equal(api, pages, "worker/contact.ts and public/_headers state different HSTS values");
+  assert.equal(api, pages, "worker/answers.ts and public/_headers state different HSTS values");
 });
 
 // ----- Demo videos ----------------------------------------------------------
@@ -239,7 +236,7 @@ test("the Node version is pinned once and every engines range admits it", () => 
     const pinned = (workflow.match(/node-version-file:\s*"?\.nvmrc"?/g) ?? []).length;
     assert.equal(pinned, setups, `${file}: every setup-node step must read .nvmrc`);
   }
-  for (const file of ["package.json", "frontend/package.json"]) {
+  for (const file of ["package.json", "frontend/package.json", "deploy/package.json"]) {
     const range: string = JSON.parse(read(file)).engines?.node ?? "";
     const admits = range.split("||").some((part) => {
       const match = part.trim().match(/^(>=|\^)(\d+)\.\d+\.\d+$/);
@@ -247,6 +244,18 @@ test("the Node version is pinned once and every engines range admits it", () => 
       return match[1] === ">=" ? nvmrc >= Number(match[2]) : nvmrc === Number(match[2]);
     });
     assert.ok(admits, `${file} engines.node "${range}" does not admit Node ${nvmrc}`);
+  }
+});
+
+// npm's .cmd launchers on Windows break in a folder whose path holds "&", so a
+// script starts a tool by its entry file: node node_modules/<tool>/...
+test("npm scripts start every tool through node", () => {
+  for (const file of ["package.json", "frontend/package.json", "deploy/package.json"]) {
+    for (const [name, script] of Object.entries<string>(JSON.parse(read(file)).scripts)) {
+      for (const command of script.split("&&")) {
+        assert.match(command.trim(), /^(node|npm) /, `${file}: "${name}" runs "${command.trim()}"`);
+      }
+    }
   }
 });
 

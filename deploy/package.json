@@ -3,7 +3,7 @@
   "private": true,
   "description": "Wrangler, pinned by its own lockfile: the deploy job and local API work install it from here, and no other job downloads it.",
   "scripts": {
-    "wrangler": "wrangler --cwd ../frontend"
+    "wrangler": "node node_modules/wrangler/bin/wrangler.js --cwd ../frontend"
   },
   "devDependencies": {
     "wrangler": "4.173.1"

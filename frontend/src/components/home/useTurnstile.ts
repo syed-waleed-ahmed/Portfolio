@@ -2,11 +2,11 @@
 // API checks before it sends anything (worker/turnstile.ts). Its script comes
 // from Cloudflare, so it is fetched only once the form is near the screen, and
 // a visit that never comes close loads nothing from there.
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { SITE } from "@/content/site.ts";
 import { TURNSTILE_ACTION, TURNSTILE_SITE_KEY, TURNSTILE_TEST_SITE_KEY } from "@/shared/contact.ts";
 
-export const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 // Far enough ahead that the check is done before a visitor reaches the form.
 const NEAR = "400px";
@@ -39,7 +39,7 @@ function loadTurnstile(): Promise<Turnstile> {
       else reject(new Error("Turnstile did not start"));
     });
     // Blocked by an extension or a network: the form says so and offers email.
-    script.addEventListener("error", () => reject(new Error("Turnstile did not load")));
+    script.addEventListener("error", reject);
     document.head.append(script);
   }).catch((error: unknown) => {
     loading = undefined;
@@ -133,34 +133,31 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
   }, [form, slot]);
 
   // The token for one send, once the widget has one, or why there is none.
-  const check = useCallback(
-    () =>
-      new Promise<Check>((resolve) => {
-        const state = widget.current;
-        const finish = (result: Check) => {
-          clearTimeout(timer);
-          state.waiting.delete(settle);
-          resolve(result);
-        };
-        const settle = () => {
-          if (state.token) finish({ token: state.token });
-          else if (state.interactive) finish({ problem: "interaction" });
-          else if (state.failed) finish({ problem: "unavailable" });
-        };
-        const timer = setTimeout(() => finish({ problem: "pending" }), WAIT_MS);
-        state.waiting.add(settle);
-        state.start();
-        settle();
-      }),
-    []
-  );
+  const check = () =>
+    new Promise<Check>((resolve) => {
+      const state = widget.current;
+      const finish = (result: Check) => {
+        clearTimeout(timer);
+        state.waiting.delete(settle);
+        resolve(result);
+      };
+      const settle = () => {
+        if (state.token) finish({ token: state.token });
+        else if (state.interactive) finish({ problem: "interaction" });
+        else if (state.failed) finish({ problem: "unavailable" });
+      };
+      const timer = setTimeout(() => finish({ problem: "pending" }), WAIT_MS);
+      state.waiting.add(settle);
+      state.start();
+      settle();
+    });
 
   // A token is good for one check: after each send the widget earns another.
-  const renew = useCallback(() => {
+  const renew = () => {
     const state = widget.current;
     state.token = "";
     if (state.id) (window as WithTurnstile).turnstile?.reset(state.id);
-  }, []);
+  };
 
   return { check, renew };
 }

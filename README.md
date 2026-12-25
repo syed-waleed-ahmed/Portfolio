@@ -1,10 +1,12 @@
 # Syed Waleed Ahmed: portfolio
 
+The source of [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/): who I am, what I have built, and a case study for
+each project with its architecture, how it was evaluated, and what it does not do yet.
+
 [![CI](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The source of [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/): who I am, what I have built, and a case study for
-each project with its architecture, how it was evaluated, and what it does not do yet.
+[Live site](https://www.syedwaleedahmed.me/) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 [![The site's social card: a portrait, the greeting "hi, Waleed here.", the name, the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
 
@@ -79,11 +81,11 @@ More in [docs/development.md](docs/development.md).
 ## Quality checks
 
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
-text contrast in both themes, with a 4.5:1 floor for the success and accent colours on the sunk surface, a strict
-CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser suite in Chromium, Firefox and
-WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and print) and gitleaks over the
-full history. The site deploys only after all of it passes; each deploy is checked against the live origin, then
-IndexNow is told which pages it changed.
+text contrast in both themes, a strict CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser
+suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and
+print) and gitleaks over the full history. The site deploys only after all of it passes; each deploy is checked against
+the live origin, then IndexNow is told which pages it changed.
+
 Between deploys, a daily check reads the contact API's health, the domain's registration date and the
 DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
 [docs/deployment.md](docs/deployment.md).
@@ -98,11 +100,15 @@ DNSSEC-validated DNS records that mail, certificates and Search Console rest on.
 | [Design](docs/design.md) | Colour, type, layout, accessibility |
 | [Changelog](CHANGELOG.md) | Releases |
 
-## Contributing and security
+## Contributing
 
 Bug reports and accessibility or performance fixes are welcome as issues or pull requests; the content is personal,
 so content changes are not. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the checks, and everyone follows the
-[Code of Conduct](CODE_OF_CONDUCT.md). Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

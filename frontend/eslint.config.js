@@ -13,7 +13,7 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: { ...globals.browser, __BUILD_YEAR__: "readonly" },
+      globals: globals.browser,
     },
   },
   {

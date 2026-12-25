@@ -29,7 +29,7 @@ const pipeline: DiagramSpec = {
     { from: "data", to: "train" },
     { from: "train", to: "gate1" },
     { from: "gate1", to: "gguf" },
-    { from: "gguf", to: "hub", labelOffset: [0, 0] },
+    { from: "gguf", to: "hub" },
     { from: "hub", to: "gate2", label: "candidate", labelOffset: [0, -10] },
     { from: "gate2", to: "origin", label: "release PR", labelOffset: [44, 4] },
     { from: "client", to: "edge", both: true },
