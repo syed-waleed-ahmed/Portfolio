@@ -1,12 +1,13 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
+import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
 import Figure, { Screenshot } from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
-// Sources: the repository's README, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md,
-// SECURITY.md, docs/EVALUATION.md, src (crew.py, agents.py, report.py,
-// claims.py, providers.py, web/jobs.py) and CI run 51374328822 for the test
-// counts.
+// Sources: the repository's README, SECURITY.md, docs (ARCHITECTURE.md,
+// DESIGN_DECISIONS.md, EVALUATION.md), evals/results/gpt-oss-120b, src
+// (crew.py, agents.py, report.py, claims.py, providers.py, web/jobs.py) and
+// CI run 51792404256 for the test counts.
 const project = projectBySlug("multi-agent-research-team")!;
 
 const flow: DiagramSpec = {
@@ -35,6 +36,14 @@ const flow: DiagramSpec = {
   ],
 };
 
+// The support difference is the mean over topics, so it is not the difference of
+// the two pooled shares.
+const RESULTS = [
+  { what: "Expected points covered", three: "65%", one: "69%", difference: "-0.040 (-0.131 to +0.039)" },
+  { what: "Cited statements their page fully supports", three: "32 of 127 (25%)", one: "55 of 165 (33%)", difference: "-0.084 (-0.170 to +0.003)" },
+  { what: "Tokens per report", three: "15,524", one: "5,046", difference: "3.1 times as many" },
+];
+
 export default function MultiAgentResearchTeamCaseStudy() {
   return (
     <CaseStudy
@@ -55,7 +64,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
         },
         {
           label: "Quality",
-          value: "Not measured yet. An evaluation on twelve topics is written and running, but has no results. One recorded live run took 76 seconds and retrieved ten sources; that is an anecdote.",
+          value: "Measured on twelve topics: three agents did no better than one agent with the same model. In both, the cited page fully supports only a quarter to a third of the cited statements.",
         },
       ]}
       sections={[
@@ -135,14 +144,49 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <>
               <p className="callout">
-                The report&apos;s quality has not been measured yet. The evaluation for it exists, but the comparison is still
-                running and there are no results. No person has rated the reports.
+                The evaluation found no advantage of three agents over one. The single agent scored slightly higher with a third
+                of the tokens, but the difference is too small to say that it is better.
               </p>
               <p>
                 The evaluation has 12 topics with 70 points, each taken from a named source before the reports were written. A
                 judge model from another family scores how many points a report covers and whether the cited pages support it.
                 The baseline is a single agent with the same model and search budget, which tests whether three agents are worth
-                it. With twelve topics, only a large difference can show.
+                it.
+              </p>
+              <DataTable caption="Both systems on 12 topics, December 2026, with 95% bootstrap intervals over topics">
+                <thead>
+                  <tr>
+                    <th scope="col">Measure</th>
+                    <th scope="col" className="num">
+                      Three agents
+                    </th>
+                    <th scope="col" className="num">
+                      One agent
+                    </th>
+                    <th scope="col" className="num">
+                      Mean difference (95% CI)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RESULTS.map((row) => (
+                    <tr key={row.what}>
+                      <th scope="row">{row.what}</th>
+                      <td className="num">{row.three}</td>
+                      <td className="num">{row.one}</td>
+                      <td className="num">{row.difference}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <p>
+                Both intervals include zero. The citations are the weak spot of both systems: about a fifth to a quarter of the
+                cited statements were not found on the cited page. Some errors are serious. The three agents described a
+                CRISPR therapy as one that uses a viral vector.
+              </p>
+              <p>
+                The test is small, with one report per system and topic, and no person has rated the reports. All 24 reports and
+                every verdict are in the repository.
               </p>
               <p>What the app checks on every run is narrower, and the report states it in its own methodology section:</p>
               <ul>
@@ -158,7 +202,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 </li>
               </ul>
               <p>
-                The software around the agents is tested: 456 backend tests (two of them against Postgres), 60 frontend tests and
+                The software around the agents is tested: 459 backend tests (two of them against Postgres), 60 frontend tests and
                 19 end-to-end browser tests in CI, with 92% backend coverage.
               </p>
             </>
@@ -169,11 +213,12 @@ export default function MultiAgentResearchTeamCaseStudy() {
           title: "Limitations and next steps",
           content: (
             <ul>
-              <li>No results yet for research quality or factual accuracy.</li>
+              <li>Three agents cost three times the tokens of one and have not been shown to write a better report.</li>
+              <li>A citation shows where a statement came from, not that the page fully supports it.</li>
               <li>A job interrupted mid-run is marked failed, not resumed from its last completed stage.</li>
               <li>A single instance; the demo&apos;s fallback stays within one provider.</li>
               <li>
-                Next: the results of the comparison with a single agent, and resuming an interrupted job from its last finished
+                Next: citations that their page supports more often, and resuming an interrupted job from its last finished
                 stage.
               </li>
             </ul>
