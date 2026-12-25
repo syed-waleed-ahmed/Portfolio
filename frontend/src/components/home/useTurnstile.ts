@@ -85,7 +85,7 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
               action: TURNSTILE_ACTION,
               theme: "auto",
               size: (target.parentElement?.clientWidth ?? 0) < NORMAL_WIDTH ? "compact" : "normal",
-              // The form sends JSON from its own state, not the inputs.
+              // The form puts the token in the JSON it sends.
               "response-field": false,
               callback: (token: string) => {
                 Object.assign(state, { token, interactive: false, failed: false });

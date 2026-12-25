@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
 import { LuBot, LuCircleAlert, LuCircleCheck, LuCookie, LuInbox, LuMail, LuShieldCheck, LuTimer, LuTriangleAlert } from "react-icons/lu";
 import { useTurnstile } from "@/components/home/useTurnstile";
@@ -12,12 +12,16 @@ import {
   HONEYPOT,
   TURNSTILE_FIELD,
   type ContactResponse,
-  type ContactValues,
   type FieldErrors,
   type FieldName,
 } from "@/shared/contact.ts";
 
-const EMPTY: ContactValues & { [HONEYPOT]: string } = { name: "", email: "", subject: "", message: "", [HONEYPOT]: "" };
+// The fields hold their own text and are read where it is needed. They can be
+// filled before the script loads, and a browser puts text back after a reload
+// or the Back button without an event, so a copy in state would miss it and
+// then overwrite it.
+const valuesOf = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
+const lengthOf = (form: HTMLFormElement) => valuesOf(form).message!.length;
 
 // The API answers within a few seconds; past this the form says it is still
 // working, and past the timeout it gives up and points at email.
@@ -28,8 +32,6 @@ const PRIVACY_NOTE = "privacy-note";
 
 type Status = "idle" | "sending" | "sent" | "warning" | "error";
 
-const AUTOCOMPLETE: Record<FieldName, string> = { name: "name", email: "email", subject: "off", message: "off" };
-
 // Why a send went no further than the check that a person is sending it.
 const CHECK_PROBLEMS = {
   interaction: { status: "error", feedback: "Complete the check above the button, then send again." },
@@ -38,7 +40,7 @@ const CHECK_PROBLEMS = {
 } as const;
 
 export default function Contact() {
-  const [values, setValues] = useState(EMPTY);
+  const [count, setCount] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState("");
@@ -46,34 +48,46 @@ export default function Contact() {
   const formRef = useRef<HTMLFormElement>(null);
   const checkRef = useRef<HTMLDivElement>(null);
   const turnstile = useTurnstile(formRef, checkRef);
+  const sending = status === "sending";
 
-  // Before the script loads the browser validates natively (required,
-  // email, length caps); once it has, the form shows its own messages.
   useEffect(() => {
-    if (formRef.current) formRef.current.noValidate = true;
+    const form = formRef.current!;
+    // Before the script loads the browser validates natively (required,
+    // email, length caps); once it has, the form shows its own messages.
+    form.noValidate = true;
+    // A browser can put text back after this, but not after pageshow.
+    const recount = () => setCount(lengthOf(form));
+    recount();
+    window.addEventListener("pageshow", recount);
+    return () => window.removeEventListener("pageshow", recount);
   }, []);
 
   useEffect(() => {
-    if (status !== "sending") return;
+    if (!sending) return;
     const timer = setTimeout(() => setSlow(true), SLOW_NOTICE_MS);
     return () => {
       clearTimeout(timer);
       setSlow(false);
     };
-  }, [status]);
+  }, [sending]);
 
-  const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target;
-    setValues((previous) => ({ ...previous, [name]: value }));
+  // Not onChange: React holds that back when a field returns to the last text
+  // React saw in it, as it does when text the browser put back is deleted or
+  // the message just sent is pasted again.
+  const onInput = (event: FormEvent<HTMLFormElement>) => {
+    const { name } = event.target as HTMLInputElement;
+    setCount(lengthOf(event.currentTarget));
     if (errors[name as FieldName]) setErrors((previous) => ({ ...previous, [name]: undefined }));
-    if (status !== "idle" && status !== "sending") setStatus("idle");
+    if (!sending) setStatus("idle");
   };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // The button is aria-disabled, not disabled, while sending, so Enter in a
     // field could submit twice.
-    if (status === "sending") return;
+    if (sending) return;
+    const form = event.currentTarget;
+    const values = valuesOf(form);
 
     // The same rules the API applies, from the same module. Every error shows
     // at once, and focus goes to the first, whose error is its description.
@@ -81,8 +95,7 @@ export default function Contact() {
     setErrors(nextErrors);
     const first = FIELDS.find(({ name }) => nextErrors[name]);
     if (first) {
-      const control = formRef.current?.elements.namedItem(first.name);
-      if (control instanceof HTMLElement) control.focus();
+      (form.elements.namedItem(first.name) as HTMLElement).focus();
       return;
     }
 
@@ -105,7 +118,8 @@ export default function Contact() {
       // A platform error page is HTML, not JSON: treat it as a plain failure.
       const data = (await response.json().catch(() => null)) as ContactResponse | null;
       if (response.ok && data?.ok) {
-        setValues(EMPTY);
+        form.reset();
+        setCount(0);
         setStatus("sent");
         setFeedback("Thanks, your message is on its way. I will reply by email.");
         return;
@@ -138,8 +152,6 @@ export default function Contact() {
     }
   };
 
-  const sending = status === "sending";
-
   return (
     <Section id="contact" title="Contact" intro="For a role, a question about a project, or a collaboration. I reply to every message.">
       <div className="contact">
@@ -170,7 +182,7 @@ export default function Contact() {
         {/* method and action keep a send before the script loads on this
             site, as a POST: the API answers a plain form post with a page of
             its own, which says the form needs JavaScript and gives the address. */}
-        <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit}>
+        <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onInput={onInput} onSubmit={onSubmit}>
           <p className="meta">
             All fields are required. <LuShieldCheck className="icon" aria-hidden="true" />{" "}
             <button type="button" className="link-button" popoverTarget={PRIVACY_NOTE}>
@@ -223,7 +235,7 @@ export default function Contact() {
               tab order and hidden from assistive technology. */}
           <div className="honeypot" aria-hidden="true">
             <label htmlFor={HONEYPOT}>Website</label>
-            <input id={HONEYPOT} name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" value={values[HONEYPOT]} onChange={onChange} />
+            <input id={HONEYPOT} name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" />
           </div>
 
           {FIELDS.map(({ name, label, max }) => {
@@ -236,8 +248,6 @@ export default function Contact() {
               id: name,
               name,
               className: "field__control",
-              value: values[name],
-              onChange,
               // Read-only while sending: an edit then would never be sent.
               readOnly: sending,
               required: true,
@@ -253,11 +263,11 @@ export default function Contact() {
                 {name === "message" ? (
                   <textarea {...shared} rows={6} />
                 ) : (
-                  <input {...shared} type={name === "email" ? "email" : "text"} autoComplete={AUTOCOMPLETE[name]} />
+                  <input {...shared} type={name === "email" ? "email" : "text"} autoComplete={name === "subject" ? "off" : name} />
                 )}
                 {counted && (
                   <p id={`${name}-count`} className="meta field__count">
-                    {values[name].length.toLocaleString("en-US")} / {max.toLocaleString("en-US")} characters
+                    {count.toLocaleString("en-US")} / {max.toLocaleString("en-US")} characters
                   </p>
                 )}
                 {error && (
