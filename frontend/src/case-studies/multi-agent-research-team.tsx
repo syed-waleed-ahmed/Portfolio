@@ -202,7 +202,7 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 </li>
               </ul>
               <p>
-                The software around the agents is tested: 459 backend tests (two of them against Postgres), 60 frontend tests and
+                The software around the agents is tested: 468 backend tests (two of them against Postgres), 60 frontend tests and
                 19 end-to-end browser tests in CI, with 92% backend coverage.
               </p>
             </>
