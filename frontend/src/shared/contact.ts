@@ -1,6 +1,7 @@
-// The contact form's rules, shared by the form (src/components/home/Contact.tsx)
-// and the API that receives it (worker/contact.ts). One definition, so the
-// browser stops input at exactly the length the API would refuse.
+// The contact form's rules, shared by the form
+// (src/components/home/ContactForm.tsx) and the API that receives it
+// (worker/contact.ts). One definition, so the browser stops input at exactly
+// the length the API would refuse.
 
 export const CONTACT_ENDPOINT = "/api/contact";
 
