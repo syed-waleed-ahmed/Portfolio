@@ -34,7 +34,8 @@ const words = {
   // What the dock leads to on a case study: a name, and what it goes on with
   // where there is room.
   ways: {
-    all: "All work",
+    home: "Home",
+    before: "Previous",
     demo: "Demo",
     how: "How it works",
     results: "Results",
@@ -42,12 +43,15 @@ const words = {
   },
   resume: "Resume",
   resumeIn: { en: "in English", it: "in Italian" },
-  // What the opening film says (components/home/Opening.tsx): what every
-  // programmer has said once, and then the truth. What is in the cup is written
-  // with the last word.
-  opening: { says: ["It works on my machine.", "The coffee machine."], coffee: "espresso" },
-  // How the home page ends (components/home/Goodbye.tsx).
-  goodbye: { said: ["Goodbye,", "world."], line: { before: "EOF. you read all of it.", wrong: "why?", right: "respect." } },
+  // What the opening film says (components/home/Opening.tsx), and what the
+  // machine has to say about it.
+  opening: { says: "Coffee is never enough.", warns: "warning: cup overflow. pouring anyway." },
+  // How the home page ends, and how a case study does, whose last part is what
+  // the project cannot do (components/home/Ending.tsx).
+  endings: {
+    home: { before: "EOF. you read all of it.", wrong: "why?", right: "respect." },
+    "case-study": { before: "EOF. even the limits.", wrong: "why?", right: "respect." },
+  },
   // What a programmer would leave in the margin: a comment under a title. The
   // slashes come from the style sheet.
   asides: {
@@ -453,9 +457,7 @@ const words = {
   missing: {
     wall: { before: "404:", word: "not found." },
     title: "This page does not exist.",
-    before: "The address may be mistyped, or the page may have moved. Try the",
-    home: "home page",
-    after: ", or one of the case studies:",
+    says: "The address may be mistyped, or the page may have moved. The bar below knows the way, which makes one of us.",
   },
   broken: { text: "This part of the page could not be displayed.", reload: "Reload page" },
 };

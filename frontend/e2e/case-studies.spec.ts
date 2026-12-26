@@ -135,15 +135,42 @@ test("the address of a case study with #demo opens at its film", async ({ page }
   }
 });
 
-test("the next project leads round every case study and back, in both languages", async ({ page }) => {
+test("the projects stand in a row that can be gone along both ways, and ends at the first and the last", async ({ page }) => {
   for (const { root, content } of LANGUAGES) {
-    const paths = projects.map(({ slug }) => `${root}work/${slug}/`);
-    await page.goto(paths[0]!);
-    for (const [i, { title }] of [...content.projects.slice(1), content.projects[0]!].entries()) {
-      const next = page.locator(".dock").getByRole("link", { name: `${content.words.ways.next}: ${title}`, exact: true });
-      await expect(next).toHaveAttribute("rel", "next");
-      await next.click();
-      await expect(page).toHaveURL(new RegExp(`${paths[(i + 1) % paths.length]}$`));
+    const { before, next } = content.words.ways;
+    const way = async (rel: "prev" | "next", name: string, to: number) => {
+      const link = page.locator(`.dock a[rel=${rel}]`);
+      await expect(link).toHaveAccessibleName(`${name}: ${content.projects[to]!.title}`);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`${root}work/${projects[to]!.slug}/$`));
+      // The slide goes by the same row (public/before.js).
+      const besides = () => page.locator("link[rel=prev], link[rel=next]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      await expect.poll(besides).toEqual([to - 1, to + 1].filter((i) => projects[i]).map((i) => `${root}work/${projects[i]!.slug}/`));
+    };
+    const last = projects.length - 1;
+    await page.goto(`${root}work/${projects[0]!.slug}/`);
+    await expect(page.locator(".dock a[rel=prev]")).toHaveCount(0);
+    for (let i = 1; i <= last; i++) await way("next", next, i);
+    await expect(page.locator(".dock a[rel=next]")).toHaveCount(0);
+    for (let i = last - 1; i >= 0; i--) await way("prev", before, i);
+  }
+});
+
+test("Previous and Next stand side by side, as wide as each other", async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const { root } of LANGUAGES) {
+      await page.goto(`${root}work/llm-as-judge/`);
+      const pair = () =>
+        page.locator(".dock__bar a[rel]").evaluateAll((links) => {
+          const [one, other] = links.map((link) => link.getBoundingClientRect());
+          return [Math.abs(one!.right - other!.left), Math.abs(one!.width - other!.width)].map((off) => off < 1);
+        });
+      await expect.poll(pair, `${root} at ${width}`).toEqual([true, true]);
     }
   }
 });

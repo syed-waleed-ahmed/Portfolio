@@ -148,6 +148,18 @@ function structuredData(route: Route): object[] {
   }
 }
 
+// The projects stand in a row with two ends (Dock.tsx), and the slide from one to
+// another goes by it too (public/before.js).
+function besides(route: Route): string[] {
+  if (route.kind !== "case-study") return [];
+  const { projects } = contentIn(route.locale);
+  const at = projects.findIndex(({ slug }) => slug === route.project.slug);
+  return (["prev", "next"] as const).flatMap((rel, i) => {
+    const other = projects[at - 1 + 2 * i];
+    return other ? [`<link rel="${rel}" href="${caseStudyPath(other.slug, route.locale)}" />`] : [];
+  });
+}
+
 export function renderHead(route: Route): string {
   const meta = metaFor(route);
   const url = absoluteUrl(meta.path);
@@ -165,6 +177,7 @@ export function renderHead(route: Route): string {
     ...(meta.indexable
       ? [...alternates, ["x-default", alternates[0]![1]] as const].map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}" />`)
       : []),
+    ...besides(route),
     `<meta property="og:type" content="${meta.type === "article" ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="${escapeHtml(PERSON.name)}" />`,
     `<meta property="og:locale" content="${route.locale === "it" ? "it_IT" : "en_GB"}" />`,

@@ -63,14 +63,17 @@ export default [
     limit: "16 kB",
   },
   // What moves, on every page together. It is loaded once a page is up and
-  // holds nothing back, but a phone still has to read it.
+  // holds nothing back, but a phone still has to read it. 4 kB of it is the
+  // second way everything goes, under a finger, where a scene can be drawn along
+  // by hand and its film comes late, and 1 kB keeps the dock in the middle of the
+  // window with whatever stands beside it.
   {
     name: "Everything that moves, after the page",
     path: [
       "flow",
       "tokenPortrait",
       "play",
-      "land",
+      "respect",
       "travel",
       "caret",
       "lens",
@@ -86,13 +89,14 @@ export default [
       "fold",
       "discover",
       "follow",
+      "rush",
     ].map((name) => `dist/assets/${name}-*.js`),
     gzip: true,
-    limit: "35 kB",
+    limit: "41 kB",
   },
   // One sheet for every page: the opening film, the dock and most of the scenes
   // are drawn in it instead of in pictures or scripts.
-  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "18.5 kB" },
+  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "19 kB" },
   { name: "The one font file", path: "dist/fonts/*.woff2", ...asItIs, limit: "36 kB" },
   // The scroll plays these, so each is whole before it moves. The home page has
   // three, each asked for near its scene; a case study has one.

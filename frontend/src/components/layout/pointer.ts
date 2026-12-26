@@ -80,22 +80,32 @@ function cursor(picture: string, fill: Colour, edge: Colour, [x, y]: [number, nu
 
 export function pointer() {
   const root = document.documentElement;
+  // Drawn once for each theme. What stands on the root is taken on by every element,
+  // so it is set together with the theme, ahead of whatever asks the browser for a
+  // colour of the new one: the page is worked out once that way.
+  const drawn = new Map<string, Record<string, string>>();
   let theme = "";
 
+  const make = () => {
+    const [accent, ground, ink] = ["--color-accent", "--color-surface", "--color-ink-strong"].map((token) => colourOf(root, token)) as [Colour, Colour, Colour];
+    return {
+      "--cursor": cursor(ARROW, accent, ground, [0, 0], "auto"),
+      "--cursor-hand": cursor(HAND, accent, ground, [4.5, 0], "pointer"),
+      "--cursor-hand-on": cursor(HAND, ink, ground, [4.5, 0], "pointer"), // over a thing that is in the accent itself
+      "--cursor-text": cursor(TEXT, accent, ground, [3.5, 7], "text"),
+    };
+  };
   const draw = () => {
     if (root.dataset.theme === theme) return;
     theme = root.dataset.theme!;
-    const [accent, ground, ink] = ["--color-accent", "--color-surface", "--color-ink-strong"].map((token) => colourOf(root, token)) as [Colour, Colour, Colour];
-    root.style.setProperty("--cursor", cursor(ARROW, accent, ground, [0, 0], "auto"));
-    root.style.setProperty("--cursor-hand", cursor(HAND, accent, ground, [4.5, 0], "pointer"));
-    // Over a thing that is in the accent itself.
-    root.style.setProperty("--cursor-hand-on", cursor(HAND, ink, ground, [4.5, 0], "pointer"));
-    root.style.setProperty("--cursor-text", cursor(TEXT, accent, ground, [3.5, 7], "text"));
+    const hands = drawn.get(theme) ?? make();
+    drawn.set(theme, hands);
+    for (const [name, value] of Object.entries(hands)) root.style.setProperty(name, value);
   };
   draw();
-  addEventListener("turned", draw);
+  addEventListener("turned", draw, true);
   return () => {
-    removeEventListener("turned", draw);
-    for (const name of ["", "-hand", "-hand-on", "-text"]) root.style.removeProperty(`--cursor${name}`);
+    removeEventListener("turned", draw, true);
+    for (const name of Object.keys(drawn.get(theme)!)) root.style.removeProperty(name);
   };
 }

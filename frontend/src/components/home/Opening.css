@@ -6,7 +6,7 @@
     display: none;
 
     :root[data-opening] & {
-      --size: min(7rem, 8.2vw, 13svh);
+      --size: min(6rem, 8vw, 11.5svh);
 
       position: fixed;
       inset: 0;
@@ -15,11 +15,6 @@
       place-items: center;
       overflow: clip;
       touch-action: none;
-    }
-
-    /* The same said in Italian is longer. */
-    :root[data-opening]:lang(it) & {
-      --size: min(7rem, 7vw, 13svh);
     }
 
     & > * {
@@ -64,36 +59,34 @@
   .opening__set {
     position: relative;
     display: grid;
-    gap: calc(var(--size) * 0.35);
+    justify-items: center;
+    max-width: 94vw;
+  }
+
+  /* Over the cover and behind the cup and the words. */
+  .opening__spill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .opening__cup {
-    position: relative;
-    width: max-content;
+    margin-block-end: calc(var(--size) * 0.55);
     font-family: var(--font-mono);
-    font-size: max(0.875rem, var(--size) * 0.26);
+    font-size: max(0.875rem, min(4.6vw, 4.6svh));
     font-weight: var(--weight-semibold);
     line-height: 1.12;
     color: var(--color-ink-strong);
+    transform-origin: 40% 100%;
+    animation: opening-cup 0.6s 0.05s both;
 
     & > span {
       display: block;
-      visibility: hidden;
 
-      &[data-on] {
-        visibility: visible;
+      &[data-gone] {
+        visibility: hidden;
       }
-    }
-
-    /* The steam has nothing but its shape, so it is that that moves. */
-    & > :nth-child(2),
-    & > :nth-child(3) {
-      color: var(--color-ink-soft);
-      animation: opening-steam 0.7s steps(2, jump-none) infinite alternate;
-    }
-
-    & > :nth-child(3) {
-      animation-direction: alternate-reverse;
     }
 
     & b {
@@ -103,30 +96,9 @@
       color: var(--color-accent);
       visibility: hidden;
 
-      [data-on] > &[data-on] {
+      :not([data-gone]) > &[data-on] {
         visibility: visible;
       }
-    }
-  }
-
-  /* From over the window into the middle of the cup, two letters thick. */
-  .opening__pour {
-    position: absolute;
-    inset: auto auto 3em 4.3em;
-    width: 2em;
-    height: 100svh;
-    overflow: clip;
-    font-weight: var(--weight-bold);
-    line-height: 1;
-    color: var(--color-accent);
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    white-space: normal;
-    word-break: break-all;
-
-    .opening[data-pours] & {
-      visibility: visible;
-      animation: opening-pour 0.8s linear both;
     }
   }
 
@@ -139,10 +111,6 @@
     white-space: pre;
     color: var(--color-ink-strong);
 
-    & > span:not(.opening__caret) {
-      display: block;
-    }
-
     & i {
       display: inline-block;
       font-style: normal;
@@ -151,6 +119,22 @@
       &[data-on] {
         visibility: visible;
       }
+    }
+  }
+
+  /* What the machine has to say about it. */
+  .opening__warns {
+    margin-block-start: calc(var(--size) * 0.2);
+    font-family: var(--font-mono);
+    font-size: max(0.875rem, var(--size) * 0.2);
+    line-height: 1.3;
+    color: var(--color-ink-muted);
+    text-align: center;
+    text-wrap: balance;
+    visibility: hidden;
+
+    &[data-on] {
+      visibility: visible;
     }
   }
 
@@ -195,26 +179,23 @@
     }
   }
 
-  @keyframes opening-pour {
+  @keyframes opening-cup {
     0% {
-      clip-path: inset(0 0 100%);
-      translate: 0 -8em;
+      translate: 0 -100svh;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
     }
 
-    30%,
-    75% {
-      clip-path: inset(0);
-    }
-
-    100% {
-      clip-path: inset(100% 0 0);
+    62% {
       translate: 0 0;
+      scale: 1;
     }
-  }
 
-  @keyframes opening-steam {
-    to {
-      translate: 1ch;
+    72% {
+      scale: 1.1 0.84;
+    }
+
+    86% {
+      scale: 0.97 1.05;
     }
   }
 }

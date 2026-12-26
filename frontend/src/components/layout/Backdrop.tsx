@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { afterOpening } from "@/components/home/handover.ts";
-import { later, lessMotion } from "@/later.ts";
+import { byFinger, later, lessMotion } from "@/later.ts";
 
 // What is behind the page and what moves it: the visitor's pointer in the
 // colours of the theme (pointer.ts), the pace at which their wheel takes the page
@@ -24,7 +24,7 @@ export default function Backdrop() {
   }, []);
 
   useEffect(() => {
-    if (lessMotion()) return;
+    if (lessMotion() || byFinger()) return;
     return later(async () => (await import("@/components/layout/pace.ts")).pace);
   }, []);
 

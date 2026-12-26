@@ -1,5 +1,5 @@
 // The scenes between the sections (components/home/Stage.tsx) and the end of the
-// home page (Goodbye.tsx): one after each section and never two, on the screen
+// home page (Ending.tsx): one after each section and never two, on the screen
 // whole in every window, and finished where nothing may move.
 import type { Page } from "@playwright/test";
 import { contextWith, expect, hydrated, LANGUAGES, PAGES, pagesOf, test } from "./support.ts";
@@ -8,7 +8,7 @@ const said = ({ before, right }: { before: string; right: string }) => `${before
 
 // Every scene follows the scroll by now and has said how far it is, and every line is in its letters.
 const following = async (page: Page) => {
-  await expect(page.locator(".stage:not([style])")).toHaveCount(0);
+  await expect(page.locator(".stage__scene:not([style])")).toHaveCount(0);
   await expect(page.locator(".line__text:not(:has(.visually-hidden))")).toHaveCount(0);
 };
 
@@ -48,16 +48,20 @@ test("no page has two scenes in a row", async ({ page }) => {
   }
 });
 
-test("the home page alone says goodbye, and after the contact section", async ({ page }) => {
-  for (const path of [...PAGES, "/no-such-page"]) {
-    await page.goto(path);
-    await expect(page.locator(".goodbye"), path).toHaveCount(LANGUAGES.some(({ root }) => root === path) ? 1 : 0);
-  }
+test("every page says that it ends, right after the last of it", async ({ page }) => {
   for (const { root, content } of LANGUAGES) {
-    await page.goto(root);
-    // The contact section is the last of the page's own, and this is the first thing under it.
-    await expect(page.locator("main:has(> #contact:last-child) + footer > .goodbye:first-child")).toHaveCount(1);
-    await expect(page.locator(".goodbye .visually-hidden").first()).toHaveText(content.words.goodbye.said.join(" "));
+    const { home, "case-study": project } = content.words.endings;
+    for (const path of pagesOf(root)) {
+      await page.goto(path);
+      const last = path === root ? "#contact" : "#limits";
+      await expect(page.locator(`main:has(${last}:last-child) + footer > .ending:first-child`), path).toHaveCount(1);
+      const { before, right } = path === root ? home : project;
+      await expect(page.locator(".ending .line__text"), path).toHaveText(new RegExp(`${before} ${right}`.replaceAll(".", "\\.")));
+    }
+    // There was nothing to read here, but it ends in the same way.
+    await page.goto(`${root}no-such-page`);
+    await expect(page.locator("footer > .ending > .ending__net")).toBeVisible();
+    await expect(page.locator(".ending .line")).toHaveCount(0);
   }
 });
 
@@ -73,13 +77,13 @@ for (const [name, options] of [
       for (const path of pagesOf(root)) {
         await page.goto(path);
         if (name === "with reduced motion") await hydrated(page);
-        const wanting = await page.locator(".stage, .goodbye").evaluateAll((scenes) =>
+        const wanting = await page.locator(".stage, .ending").evaluateAll((scenes) =>
           scenes.flatMap((scene) => {
             const missing: string[] = [];
             const view = scene.querySelector(".stage__view");
-            if (view && getComputedStyle(scene).getPropertyValue("--go").trim() !== "1") missing.push("not at its end");
+            if (view && getComputedStyle(scene.querySelector(".stage__scene")!).getPropertyValue("--go").trim() !== "1") missing.push("not at its end");
             if (view && getComputedStyle(view).position === "sticky") missing.push("pinned");
-            if (scene.querySelector(".line__letter, .caret--writes, [data-waits]")) missing.push("waits to be written");
+            if (scene.querySelector(".line__letter, .caret--writes")) missing.push("waits to be written");
             for (const element of scene.querySelectorAll<HTMLElement>("*")) {
               // What a scene shows without words is in the words beside it.
               const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim());
@@ -103,6 +107,71 @@ for (const [name, options] of [
     });
 }
 
+// The page goes slowly as long as it plays, and not a moment longer: it is at its
+// end a little before the window lets go of it, for the page is on its way by then.
+test("the page goes on as soon as a scene has ended", async ({ page }) => {
+  for (const path of ["/", "/work/remindrai/"]) {
+    await page.goto(path);
+    await hydrated(page);
+    await following(page);
+    const ends = await page.locator(".stage:not([data-loose])").evaluateAll(async (scenes) => {
+      const ends = [];
+      for (const scene of scenes) {
+        const { bottom, height } = scene.getBoundingClientRect();
+        if (height < innerHeight * 1.4) continue;
+        const from = scrollY + bottom - innerHeight; // where the window lets go of it
+        const far = async (before: number) => {
+          scrollTo({ top: from - before * innerHeight, behavior: "instant" });
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          return Number(scene.querySelector<HTMLElement>(".stage__scene")!.style.getPropertyValue("--go"));
+        };
+        ends.push({ scene: scene.className, before: (await far(0.3)) < 1, there: (await far(0.24)) > 0.99 });
+      }
+      return ends;
+    });
+    expect(ends.length, path).toBeGreaterThan(1);
+    expect(
+      ends.filter(({ before, there }) => !before || !there),
+      path
+    ).toEqual([]);
+  }
+});
+
+// A page that stops from one moment to the next seems to be stuck. Under an even
+// scroll a scene comes to its place as softly as it leaves it again.
+test("the page slows down into a scene and speeds up out of it, and never stops at once", async ({ page }) => {
+  await page.goto("/");
+  await hydrated(page);
+  await following(page);
+  const steps = await page.locator(".stage:not([data-loose])").evaluateAll(async (scenes) => {
+    const all: number[][] = [];
+    for (const scene of scenes) {
+      const from = scene.getBoundingClientRect().top + scrollY - innerHeight;
+      const steps = [];
+      let last = NaN;
+      for (let i = 0; i <= 60; i++) {
+        scrollTo({ top: from + (i / 20) * innerHeight, behavior: "instant" });
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const { top } = scene.firstElementChild!.getBoundingClientRect();
+        steps.push(((last - top) / innerHeight) * 20);
+        last = top;
+      }
+      all.push(steps.slice(1));
+    }
+    return all;
+  });
+  for (const speeds of steps) {
+    // As fast as the page at first and at last, all but still between, and never backwards.
+    expect(speeds[0]).toBeCloseTo(1, 1);
+    expect(speeds.at(-1)).toBeCloseTo(1, 1);
+    expect(Math.min(...speeds)).toBeLessThan(0.1);
+    expect(Math.min(...speeds)).toBeGreaterThan(-0.05);
+    const changes = speeds.slice(1).map((speed, i) => Math.abs(speed - speeds[i]!));
+    expect(Math.max(...changes), speeds.map((speed) => speed.toFixed(2)).join(" ")).toBeLessThan(0.2);
+  }
+});
+
 // A scene that played a little further on the way back would jump under the
 // hand of whoever turns round.
 for (const path of ["/", "/work/remindrai/"]) {
@@ -111,7 +180,7 @@ for (const path of ["/", "/work/remindrai/"]) {
     await hydrated(page);
     await following(page);
     const { down, up } = await page.evaluate(async () => {
-      const scenes = [...document.querySelectorAll<HTMLElement>(".stage")];
+      const scenes = [...document.querySelectorAll<HTMLElement>(".stage__scene")];
       const frame = () => new Promise(requestAnimationFrame);
       const places = Array.from({ length: 80 }, (_, i) => Math.round((i / 79) * (document.documentElement.scrollHeight - innerHeight)));
       const read = async (order: number[]) => {
@@ -168,8 +237,8 @@ for (const [width, height, pins] of [
             const name = stage.querySelector(".line__text .visually-hidden")!.textContent!;
             const pinned = () => getComputedStyle(stage.firstElementChild!).position === "sticky";
             if (!pinned()) loose.push(name);
-            // While it stands still, or on its way up the window.
-            for (const part of [0.05, 0.5, 0.95]) {
+            // From where it has come to its place until it is over, or on its way up the window.
+            for (const part of [0.3, 0.5, 0.75]) {
               const { top, height } = stage.getBoundingClientRect();
               const to = pinned() ? top + part * (height - innerHeight) : scene.getBoundingClientRect().top - innerHeight * (0.8 - 0.7 * part);
               scrollTo({ top: scrollY + to, behavior: "instant" });
@@ -177,11 +246,13 @@ for (const [width, height, pins] of [
               await frame();
               const dock = document.querySelector(".dock")!.getBoundingClientRect().top;
               for (const element of stage.querySelectorAll<HTMLElement>(".line__text, .stage__scene *")) {
-                // The street goes on behind its frame, and a film's edges are empty.
-                if (element.closest(".film, .captcha__street > *, .visually-hidden") || element.parentElement!.closest("svg")) continue;
+                // The street goes on behind its frame, a film's edges are empty, and a
+                // digit that is rounded off falls out of the window.
+                if (element.closest(".film, .captcha__street > *, .rounded b, .visually-hidden") || element.parentElement!.closest("svg")) continue;
                 const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
                 const { opacity, visibility } = getComputedStyle(element);
-                if (!width || !height || !Number(opacity) || visibility === "hidden") continue;
+                // What is on its way is not there yet: a stamp in the air is as large as it is near.
+                if (!width || !height || Number(opacity) < 1 || visibility === "hidden") continue;
                 const over = [left < -1 && "left", right > innerWidth + 1 && "right", ...(pinned() ? [top < -1 && "top", bottom > dock + 1 && "dock"] : [])];
                 const [side] = over.filter(Boolean);
                 if (side) outside.push(`${name} at ${part}: ${element.className || element.tagName} over the ${side}`);

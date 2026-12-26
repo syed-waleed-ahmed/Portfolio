@@ -357,11 +357,28 @@
     display: grid;
     text-decoration: none;
 
-    & > * {
+    & > *,
+    &::after {
       grid-area: 1 / 1;
     }
 
+    /* Clipped, with its border drawn over it: the first picture with a radius of
+       its own keeps the graphics card from drawing for 0.08 seconds. */
+    & > .screenshot {
+      border-color: transparent;
+      border-radius: 0;
+      clip-path: inset(0 round var(--radius-md));
+    }
+
+    &::after {
+      content: "";
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-md);
+      pointer-events: none;
+    }
+
     & > .button {
+      z-index: 1;
       place-self: start;
       margin: 6%;
 

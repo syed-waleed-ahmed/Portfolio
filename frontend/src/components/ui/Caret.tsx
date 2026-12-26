@@ -11,7 +11,7 @@ export default function Caret({ first }: { first?: boolean }) {
     if (lessMotion()) return;
     return later(async () => {
       const { travel } = await import("@/components/ui/travel.ts");
-      return () => travel(root.current!, root.current!.parentElement!, 0.86);
+      return () => travel(root.current!, root.current!.parentElement!, 0.86).leave;
     });
   }, []);
 

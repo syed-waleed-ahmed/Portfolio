@@ -1,13 +1,15 @@
 // How fast the wheel may take the page along. A flick of it covers many windows,
 // and what plays with the scroll would be over before it was seen; so the wheel
 // says how far, and the page goes there at a pace of its own, slower while a
-// scene plays and slower still while a line is written. The keys, the scroll bar,
+// scene plays and slower still while a line is written. It is one slowing down,
+// from the scene's line on until the scene is over: a page that stopped for the
+// line, went on, and stopped again for the scene would jerk. The keys, the scroll bar,
 // a finger and the links of the dock move the page as they always do.
 
 const FAST = 1.5; // windows a second
-const SCENE = 0.62; // the same, while a scene is pinned (home/Stage.css)
-const LINE = 0.3; // while the caret writes one, or takes back what it wrote (home/caret.ts)
-const SHIFT = 9; // how much of the way to another pace it goes in a second
+const SCENE = 0.85; // the same, from where a scene comes in until it is over (home/follow.ts)
+const LINE = 0.55; // while the caret writes one, or takes back what it wrote (home/caret.ts)
+const SHIFT = 4; // how much of the way to another pace it goes in a second
 const AHEAD = 0.55; // windows it may still have to go: it stops soon after the hand
 const EASE = 8; // how much of what is left it goes in a second
 const LEAST = 1 / 45; // of a second. A machine that takes longer over a picture goes slower instead of leaving pictures out
@@ -29,10 +31,10 @@ export function pace() {
   let frame = 0;
   let speed = FAST;
 
-  const pinned = () =>
+  const plays = () =>
     [...document.querySelectorAll(".stage:not([data-loose])")].some((stage) => {
       const { top, bottom, height } = stage.getBoundingClientRect();
-      return height > innerHeight * 1.4 && top <= 0 && bottom >= innerHeight;
+      return height > innerHeight * 1.4 && top < innerHeight * 0.9 && bottom > innerHeight * 1.25;
     });
 
   const draw = (now: number) => {
@@ -40,7 +42,7 @@ export function pace() {
     if (Math.abs(scrollY - at) > 2) return stop();
     const passed = last ? Math.min(LEAST, (now - last) / 1000) : 1 / 60;
     last = now;
-    const may = to > at && document.querySelector(".line[data-writes]") ? LINE : pinned() ? SCENE : FAST;
+    const may = to > at && document.querySelector(".line[data-writes]") ? LINE : plays() ? SCENE : FAST;
     speed += (may - speed) * (1 - Math.exp(-SHIFT * passed));
     const most = innerHeight * speed * passed;
     const step = (to - at) * (1 - Math.exp(-EASE * passed));

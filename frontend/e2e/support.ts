@@ -102,6 +102,33 @@ export async function watch(page: Page) {
 export const hydrated = (page: Page) =>
   expect.poll(() => page.evaluate(() => Object.keys(document.getElementById("root")?.firstElementChild ?? {}).some((key) => key.startsWith("__react")))).toBe(true);
 
+// A test browser draws without a graphics card, which the site declines
+// (inSoftware in components/ui/gl.ts). This lets it draw all the same, and notes
+// when each canvas was drawn, by its class or its parent's.
+export const drawsAnyway = (page: Page) =>
+  page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.getExtension = () => null;
+    const parameter = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === this.RENDERER ? "WebKit WebGL" : parameter.call(this, name);
+    };
+    const context = HTMLCanvasElement.prototype.getContext as (kind: string, options?: object) => RenderingContext | null;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return context.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    const drawings: Record<string, number[]> = {};
+    Object.assign(window, { drawings });
+    WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+      const canvas = this.canvas as HTMLCanvasElement;
+      (drawings[canvas.className || canvas.parentElement!.className] ??= []).push(performance.now());
+      draw.apply(this, args);
+    };
+  });
+export const drawingsOf = (page: Page, canvas: string) =>
+  page.evaluate((canvas) => (window as unknown as { drawings: Record<string, number[]> }).drawings[canvas] ?? [], canvas);
+export const hasWebGL = (page: Page) => page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
+
 // What a case study folds away (components/case-study/CaseStudy.tsx), all of it open.
 export const unfold = (page: Page) => page.locator("details").evaluateAll((folds) => folds.forEach((fold) => ((fold as HTMLDetailsElement).open = true)));
 

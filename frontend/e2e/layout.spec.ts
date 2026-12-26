@@ -72,30 +72,60 @@ test("links within a page scroll and focus without putting a fragment in the add
   expect(new URL(page.url()).hash).toBe("");
 });
 
-// To glide past twenty windows is a blur and a wait (components/layout/InPageLinks.tsx).
-test("a link to a part far away brings the page near it at once, and glides only the rest", async ({ page }) => {
+// To be driven past twenty windows is a blur and a wait (components/layout/glide.ts).
+test("a part far away comes in by itself, and nothing that is between is seen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await hydrated(page);
   await page.evaluate(() => {
     const far: number[] = [];
-    Object.assign(window, { far });
-    const note = () => far.push(document.getElementById("about")!.getBoundingClientRect().top / innerHeight);
+    const seen = new Set<string>();
+    Object.assign(window, { far, seen });
+    const parts = [...document.querySelectorAll<HTMLElement>("main > *")];
     const look = () => {
-      if (scrollY) note();
+      const at = document.getElementById("about")!.getBoundingClientRect().top / innerHeight;
+      far.push(at);
+      // What was there at first may still be going.
+      if (scrollY > innerHeight)
+        for (const [i, part] of parts.entries()) {
+          const { top } = part.getBoundingClientRect();
+          // A scene reaches into what follows it with nothing but room.
+          const bottom = parts[i + 1]?.getBoundingClientRect().top ?? innerHeight;
+          if (bottom > 24 && top < innerHeight && Number(getComputedStyle(part).opacity) > 0) seen.add(part.id || part.className);
+        }
       requestAnimationFrame(look);
     };
     look();
-    // As the click has been answered: a slow browser may draw nothing on the way.
-    addEventListener("click", note);
   });
   await link(page, "About").click();
   await expect(page.locator("#about")).toBeFocused();
-  await expect.poll(() => topOf(page, "about")).toBeLessThan(20);
-  const far = await page.evaluate(() => (window as unknown as { far: number[] }).far);
-  expect(Math.max(...far)).toBeLessThan(1.5);
-  // It was away from it, and came.
-  expect(far.some((at) => at > 0.03)).toBe(true);
+  await expect.poll(() => topOf(page, "about").then((top) => Math.abs(top - 16))).toBeLessThan(2);
+  const { far, seen } = await page.evaluate(() => {
+    const { far, seen } = window as unknown as { far: number[]; seen: Set<string> };
+    return { far, seen: [...seen] };
+  });
+  expect(seen).toEqual(["about"]);
+  // It was seen to come, from under the window up to its place, and never past it.
+  expect(far.some((at) => at > 0.05 && at < 1)).toBe(true);
+  expect(Math.min(...far)).toBeGreaterThan(0);
+  // Everything is there again once it has come.
+  await expect.poll(() => page.locator("main > *").evaluateAll((parts) => parts.filter((part) => getComputedStyle(part).opacity !== "1").length)).toBe(0);
+});
+
+test("whatever else the visitor does ends the way to a part, and leaves nothing out", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await hydrated(page);
+  await page.mouse.move(700, 300);
+  for (const wait of [30, 180, 320]) {
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.evaluate(() => document.querySelector<HTMLElement>('.dock a[href="#contact"]')!.click());
+    await page.waitForTimeout(wait);
+    await page.mouse.wheel(0, 40);
+    const at = () => page.evaluate(() => scrollY);
+    await expect.poll(async () => (await at()) === (await page.waitForTimeout(120), await at())).toBe(true);
+    expect(await page.locator("main > *").evaluateAll((parts) => parts.filter((part) => getComputedStyle(part).opacity !== "1").length), `${wait}`).toBe(0);
+  }
 });
 
 // A browser may scroll the page to keep in place what slid (scroll anchoring).
@@ -105,7 +135,7 @@ test("what moves in a part of the page does not move the page", async ({ page })
     await page.goto(path);
     await hydrated(page);
     // Everything that is loaded after the page has found its place.
-    await expect(page.locator(".stage:not([style]), .line__text:not(:has(.visually-hidden))")).toHaveCount(0);
+    await expect(page.locator(".stage__scene:not([style]), .line__text:not(:has(.visually-hidden))")).toHaveCount(0);
     const moved = await page.evaluate(async () => {
       const moved = [];
       for (const part of document.querySelectorAll("main > *")) {
@@ -163,12 +193,14 @@ test("the home page's sections follow SECTIONS, and the dock leads to each and m
 // What the dock leads to on each page, as it says it.
 const waysOf = (path: string, { sections, words }: (typeof LANGUAGES)[number]["content"]) => {
   if (!path.includes("/work/")) return sections.map(({ label }) => label);
-  const { all, demo, how, results, next } = words.ways;
-  return [all, demo, how, results, next];
+  const { before, demo, how, results, next } = words.ways;
+  const at = projects.findIndex(({ slug }) => path.includes(slug));
+  return [demo, how, results, ...(at > 0 ? [before] : []), ...(at < projects.length - 1 ? [next] : [])];
 };
 
 for (const { root, content } of LANGUAGES) {
   test(`the dock of ${root} and its case studies fits every window, each name in one line, a finger apart`, async ({ page }) => {
+    test.slow();
     for (const path of pagesOf(root)) {
       await page.goto(path);
       for (const [width, height] of [
@@ -193,11 +225,11 @@ for (const { root, content } of LANGUAGES) {
         const at = `${path} at ${width} by ${height}`;
         const look = () =>
           page.locator(".dock").evaluate((bar) => {
-            const inside = [bar, ...bar.querySelectorAll(".glass")].every((pane) => {
+            const inside = [...bar.querySelectorAll(".glass")].every((pane) => {
               const { left, right } = pane.getBoundingClientRect();
-              return left >= 0 && right <= innerWidth;
+              return getComputedStyle(pane).visibility === "hidden" || (left >= 0 && right <= innerWidth);
             });
-            const seen = [...bar.querySelectorAll<HTMLElement>("nav a, .dock__own > *")].filter((link) => link.offsetWidth);
+            const seen = [...bar.querySelectorAll<HTMLElement>("nav a, .dock__own > *, .dock__home")].filter((link) => link.offsetWidth);
             const names = seen
               .filter((link) => link.closest("nav"))
               .map((link) => {
@@ -209,68 +241,338 @@ for (const { root, content } of LANGUAGES) {
                 text.selectNodeContents(said);
                 const lines = new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
                 const around = text.getBoundingClientRect();
-                // A phone shows the icons, and a name over the one that is touched.
-                const { position, opacity } = getComputedStyle(name);
-                const label = name.getBoundingClientRect();
+                // A phone shows the icons alone.
+                const { position, clipPath } = getComputedStyle(name);
                 const { display, opacity: strength } = getComputedStyle(link.querySelector("svg")!);
                 const icon = display !== "none" && Number(strength) > 0;
                 return {
                   says: said.textContent,
                   lines,
-                  whole:
-                    position === "absolute"
-                      ? icon && opacity === "0" && label.left >= 0 && label.right <= innerWidth && label.bottom <= box.top
-                      : !icon && around.left >= box.left && around.right <= box.right,
+                  whole: position === "absolute" ? icon && clipPath === "inset(50%)" : !icon && around.left >= box.left && around.right <= box.right,
                 };
               });
             return { inside, names, smallest: Math.min(...seen.flatMap(({ offsetWidth, offsetHeight }) => [offsetWidth, offsetHeight])) };
           });
-        // Five do not fit on the narrowest: how it works comes straight after the demo.
-        // (A browser whose scroll bar takes room counts what is left.)
-        const narrow = await page.evaluate(() => matchMedia("(width < 22.5rem)").matches);
-        const ways = waysOf(path, content).filter((_, i) => !narrow || !path.includes("/work/") || i !== 2);
+        const ways = waysOf(path, content);
         // It may take a moment to come to its new size.
         await expect.poll(look, at).toMatchObject({ inside: true, names: ways.map((says) => ({ says, lines: 1, whole: true })) });
-        // Six of them in the width of a folded phone are a little closer.
-        expect((await look()).smallest, at).toBeGreaterThanOrEqual(width < 320 ? 40 : 44);
+        // All of them are in the one row on the narrowest phones too, where they are a little closer.
+        const homes = path === root ? 0 : 1;
+        expect((await look()).smallest, at).toBeGreaterThanOrEqual(Math.min(44, Math.floor((width - 44 - homes * 16) / (ways.length + homes + 2))));
       }
     }
   });
 }
 
-test("on a phone the dock says the name of what is touched, and of what the keyboard is on", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/work/remindrai/");
-  const names = page.locator(".dock__name");
-  const shown = () => names.evaluateAll((names) => names.filter((name) => getComputedStyle(name).opacity === "1").map((name) => name.textContent));
-  expect(await shown()).toEqual([]);
-  // Safari's Tab goes past links unless it is told not to, so the key only says how the visitor gets about.
-  await page.keyboard.press("Tab");
-  await page.locator(".dock__bar a").nth(1).focus();
-  await expect.poll(shown).toEqual(["Demo"]);
-  const { x, y } = await middle(link(page, "Results"));
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await expect.poll(shown).toContain("Results");
+// It is one row, and stays one while it is used.
+test("nothing in the dock stands over or under its row, at rest, pressed or in the hand", async ({ page }) => {
+  for (const [path, width, height] of [
+    ["/", 1440, 900],
+    ["/it/", 820, 1180],
+    ["/", 390, 844],
+    ["/it/work/remindrai/", 320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await hydrated(page);
+    await expect(page.locator(".dock__lens, .dock[data-folds]").first()).toBeAttached();
+    await page.evaluate(() => scrollTo({ top: document.querySelector("[id='work'], [id='how']")!.getBoundingClientRect().top + scrollY, behavior: "instant" }));
+    const lens = page.locator(".dock__lens");
+    await expect(lens).toBeVisible();
+    const out = () =>
+      page.locator(".dock").evaluate((dock) => {
+        const row = dock.querySelector(".dock__bar")!.getBoundingClientRect();
+        return [...dock.querySelectorAll("*")]
+          .filter((part) => {
+            const { top, bottom, width } = part.getBoundingClientRect();
+            return width > 1 && getComputedStyle(part).visibility !== "hidden" && (top < row.top - 1 || bottom > row.bottom + 1);
+          })
+          .map((part) => part.getAttribute("class") ?? part.tagName);
+      });
+    expect(await out(), path).toEqual([]);
+    const read = page.locator(".dock__bar a[aria-current]");
+    const { x, y } = await middle(read);
+    await page.mouse.move(x, y);
+    // It grows round the pointer first, where it was small.
+    await expect(page.locator(".dock")).not.toHaveAttribute("data-small");
+    await unfolded(page);
+    const from = await middle(read);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    expect(await out(), `${path}, pressed`).toEqual([]);
+    for (const step of [12, 24, 36]) {
+      await page.mouse.move(from.x + step, from.y);
+      expect(await out(), `${path}, in the hand`).toEqual([]);
+    }
+    await expect(lens).toHaveAttribute("data-held");
+    await page.waitForTimeout(200);
+    expect(await out(), `${path}, held`).toEqual([]);
+    await page.mouse.up();
+  }
 });
 
-test("on a case study the dock leads to all the work, to the parts of the project and to the next", async ({ page }) => {
+test("every icon of the dock is there wherever the page stands", async ({ page }) => {
+  for (const [path, width] of [
+    ["/", 1440],
+    ["/it/", 390],
+    ["/work/llm-as-judge/", 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    await hydrated(page);
+    await expect(page.locator(".dock__bar a[style*=--lit]").first()).toBeAttached();
+    const gone = await page.evaluate(async () => {
+      const gone = new Set<string>();
+      const icons = [...document.querySelectorAll<SVGElement>(".dock__bar .dock__icon")];
+      for (let at = 0; at < document.documentElement.scrollHeight; at += 170) {
+        scrollTo({ top: at, behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        // How large one is drawn: a scale that is no number leaves nothing of it.
+        for (const icon of icons) if (!(icon.getBoundingClientRect().width > 15)) gone.add(`${icon.nextSibling!.textContent} at ${at}`);
+      }
+      return [...gone].slice(0, 5);
+    });
+    expect(gone, `${path} at ${width}px`).toEqual([]);
+  }
+});
+
+// The line in the lens is how much has been read, and who has just come has read nothing.
+test("a part is unread as the dock has brought it, and read at its end", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await hydrated(page);
+  const lens = page.locator(".dock__lens");
+  await expect(page.locator(".dock[data-folds]")).toBeAttached();
+  const read = () => lens.evaluate((lens) => Number(lens.style.getPropertyValue("--read")));
+  for (const id of ["experience", "work", "about", "contact"]) {
+    await page.evaluate(() => {
+      const most = [0];
+      Object.assign(window, { most });
+      const lens = document.querySelector<HTMLElement>(".dock__lens")!;
+      const look = () => {
+        most.push(Number(lens.style.getPropertyValue("--read")));
+        if (most.length < 400) requestAnimationFrame(look);
+      };
+      addEventListener("click", () => requestAnimationFrame(() => requestAnimationFrame(look)), { once: true });
+    });
+    await page.locator(`.dock__bar a[href="#${id}"]`).click();
+    await expect.poll(() => topOf(page, id).then((top) => Math.abs(top - 16))).toBeLessThan(2);
+    expect(await read(), id).toBeLessThan(0.02);
+    // Nor was it full on the way there.
+    expect(await page.evaluate(() => Math.max(...(window as unknown as { most: number[] }).most)), id).toBeLessThan(0.02);
+  }
+  const at = async (id: string, part: number) => {
+    await page.evaluate(
+      ([id, part]) => {
+        const { top, height } = document.getElementById(id)!.getBoundingClientRect();
+        scrollTo({ top: scrollY + top - 16 + part * (height + 16 - innerHeight * 0.55), behavior: "instant" });
+      },
+      [id, part] as const
+    );
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return read();
+  };
+  // The last of the way there is a pixel or two, and the page is still being taken along it.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise((done) => {
+            const from = scrollY;
+            setTimeout(() => done(scrollY - from), 150);
+          })
+      )
+    )
+    .toBe(0);
+  // It grows all the way down, and less is read again on the way up.
+  const down = [await at("about", 0.25), await at("about", 0.5), await at("about", 0.98)];
+  expect(down[0]).toBeGreaterThan(0.2);
+  expect(down[1]).toBeGreaterThan(down[0]! + 0.2);
+  expect(down[2]).toBeGreaterThan(0.95);
+  expect(await at("about", 0.25)).toBeCloseTo(down[0]!, 1);
+});
+
+test("on a case study the dock leads to the parts of the project and to the ones beside it", async ({ page }) => {
   for (const { root, content } of LANGUAGES) {
     const path = `${root}work/llm-as-judge/`;
     await page.goto(path);
     const ways = page.locator(".dock__bar").getByRole("link");
-    const next = content.projects.find(({ slug }) => slug === "fastapi-niche-assistant")!.title;
-    const names = waysOf(path, content).with(-1, `${content.words.ways.next}: ${next}`);
+    const title = (slug: string) => content.projects.find((project) => project.slug === slug)!.title;
+    const { before, next } = content.words.ways;
+    const names = waysOf(path, content)
+      .with(-2, `${before}: ${title("self-correcting-rag")}`)
+      .with(-1, `${next}: ${title("fastapi-niche-assistant")}`);
     await expect(ways).toHaveCount(5);
-    for (const [i, to] of [`${root}#work`, "#demo", "#how", "#results", `${root}work/fastapi-niche-assistant/`].entries()) {
+    const [one, other] = ["self-correcting-rag", "fastapi-niche-assistant"].map((slug) => `${root}work/${slug}/`);
+    for (const [i, to] of ["#demo", "#how", "#results", one!, other!].entries()) {
       await expect(ways.nth(i)).toHaveAccessibleName(names[i]!);
       await expect(ways.nth(i)).toHaveAttribute("href", to);
     }
-    await ways.first().click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe(root);
-    await expect(page.locator("#work h2")).toBeInViewport();
   }
 });
+
+test("away from the home page a pane of its own leads back there, beside the bar and as high", async ({ page }) => {
+  for (const { root, content } of LANGUAGES) {
+    await page.goto(root);
+    await expect(page.locator(".dock__home")).toHaveCount(0);
+    for (const path of [`${root}work/remindrai/`, `${root}no-such-page`]) {
+      for (const [width, height] of [
+        [1440, 900],
+        [320, 568],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto(path);
+        const [drop, bar] = await page
+          .locator(".dock__home, .dock__bar")
+          .evaluateAll((panes) => panes.map((pane) => pane.getBoundingClientRect().toJSON() as DOMRect));
+        expect(drop!.height, `${path} at ${width}`).toBeCloseTo(bar!.height, 0);
+        expect(drop!.top).toBeCloseTo(bar!.top, 0);
+        expect(bar!.left - drop!.right, `${path} at ${width}`).toBeGreaterThanOrEqual(4);
+        if (width > 1000) expect(drop!.width).toBeCloseTo(drop!.height, 0);
+      }
+      const home = page.locator(".dock").getByRole("link", { name: content.words.ways.home, exact: true });
+      await home.click();
+      await expect(page).toHaveURL(new RegExp(`:\\d+${root}$`));
+    }
+  }
+});
+
+// The pane with the theme and the language does not grow as the bar does, and answers all the same.
+test("a light in the pane with the theme and the language goes with the pointer from one to the other", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await hydrated(page);
+  await expect(page.locator(".dock[data-folds]")).toBeAttached();
+  const light = page.locator(".dock__light");
+  const lies = () =>
+    light.evaluate((light) => {
+      const { left, right } = light.getBoundingClientRect();
+      const on = [...light.parentElement!.querySelectorAll("a, button")].findIndex((key) => {
+        const { x, width } = key.getBoundingClientRect();
+        return Math.abs(x - left) < 1 && Math.abs(x + width - right) < 1;
+      });
+      return { on, strong: Number(getComputedStyle(light).opacity) };
+    });
+  const pane = (await page.locator(".dock__own").boundingBox())!;
+  expect(await lies()).toMatchObject({ strong: 0 });
+  await page.locator(".dock__own button").hover();
+  await expect.poll(lies).toEqual({ on: 0, strong: 1 });
+  await page.locator(".dock__own a").hover();
+  await expect.poll(lies).toEqual({ on: 1, strong: 1 });
+  expect(await page.locator(".dock__own").boundingBox()).toEqual(pane);
+  await page.mouse.move(700, 300);
+  await expect.poll(lies).toMatchObject({ strong: 0 });
+});
+
+// Whoever presses one key of the dock and then another means the last one, and at once.
+test("keys of the dock pressed one right after the other are all answered, and the last one is where the page ends", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/work/llm-as-judge/");
+  await hydrated(page);
+  await expect(page.locator(".dock__lens[data-on], .dock[data-folds]").first()).toBeAttached();
+  await page.evaluate(() => {
+    const went: number[] = [];
+    Object.assign(window, { went });
+    let last = scrollY;
+    const look = () => {
+      const by = scrollY - last;
+      last = scrollY;
+      // What is between two far parts is left out in one step (glide.ts).
+      if (Math.abs(by) > 1 && Math.sign(by) !== Math.sign(went.at(-1) ?? 0)) went.push(by);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const order = ["results", "how", "results", "demo", "how"];
+  for (const id of order) {
+    await page.locator(`.dock__bar a[href="#${id}"]`).click();
+    await page.waitForTimeout(70);
+  }
+  await expect(page.locator("#how")).toBeFocused();
+  await expect.poll(() => topOf(page, "how").then((top) => Math.abs(top - 16))).toBeLessThan(3);
+  await expect(page.locator('.dock__bar a[href="#how"]')).toHaveAttribute("aria-current", "true");
+  // It turned round no more often than it was told to: nothing pulled it about.
+  expect(await page.evaluate(() => (window as unknown as { went: number[] }).went.length)).toBeLessThanOrEqual(order.length);
+});
+
+// All of the ways round the site are in one place. A project's name leads to its
+// page too: that is the way there without the script.
+test("no link outside the dock leads about the site but a project's own name", async ({ page }) => {
+  for (const path of [...PAGES, "/no-such-page", "/it/no-such-page"]) {
+    await page.goto(path);
+    const others = await page.locator("a[href]:not(.dock a, .skip-link, .project__title a)").evaluateAll((links) =>
+      links
+        .map((link) => link as HTMLAnchorElement)
+        .filter(({ origin, pathname, protocol }) => protocol.startsWith("http") && origin === location.origin && !pathname.startsWith("/assets/"))
+        .map((link) => link.href)
+    );
+    expect(others, path).toEqual([]);
+  }
+});
+
+for (const { root, content } of LANGUAGES) {
+  test(`${root}: the project being read has its way on in the dock, in every window`, async ({ page }) => {
+    test.slow();
+    await page.goto(root);
+    await hydrated(page);
+    const pane = page.locator(".dock__on");
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [820, 1180],
+      [844, 390],
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await put(page, "experience", 0);
+      await expect(pane, `at ${width} by ${height}`).toBeHidden();
+      for (const [i, { slug, title }] of content.projects.entries()) {
+        await page
+          .locator(".project")
+          .nth(i)
+          .evaluate((card) => scrollBy({ top: card.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" }));
+        const at = `${title} at ${width} by ${height}`;
+        await expect(pane, at).toBeVisible();
+        await expect(pane, at).toHaveAttribute("href", `${root}work/${slug}/`);
+        await expect(pane, at).toHaveAccessibleName(`${content.words.work.caseStudy} ${title}`);
+        await expect
+          .poll(
+            () =>
+              page.locator(".dock").evaluate((dock) => {
+                const boxes = [...dock.children]
+                  .filter((pane) => getComputedStyle(pane).visibility !== "hidden")
+                  .map((pane) => pane.getBoundingClientRect())
+                  .filter(({ width }) => width);
+                const over = boxes.some((a, i) =>
+                  boxes.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+                );
+                const [left, right] = [Math.min(...boxes.map(({ left }) => left)), Math.max(...boxes.map(({ right }) => right))];
+                return {
+                  over,
+                  inside: left >= 0 && right <= innerWidth,
+                  // All of them in one row, and that in the middle of the window.
+                  rows: new Set(boxes.map(({ top }) => Math.round(top))).size,
+                  middle: Math.abs(left + right - document.documentElement.clientWidth) < 3,
+                };
+              }),
+            at
+          )
+          .toEqual({ over: false, inside: true, rows: 1, middle: true });
+      }
+      await put(page, "about", 0);
+      await expect(pane, `at ${width} by ${height}`).toBeHidden();
+    }
+    await put(page, "work", 0);
+    await page
+      .locator(".project")
+      .nth(2)
+      .evaluate((card) => scrollBy({ top: card.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" }));
+    await pane.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(`${root}work/${content.projects[2]!.slug}/`);
+  });
+}
 
 for (const [path, top] of [
   ["/", "#top"],
@@ -404,7 +706,7 @@ test("a project's name leads to its case study, and its other links still lead t
     });
   const second = projects[1]!;
   expect(await linkAt(".project__title")).toBe(`/work/${second.slug}/`);
-  expect(await linkAt(".link-row li:nth-child(2) a")).toBe(second.source.kind === "public" ? second.source.repository : null);
+  expect(await linkAt(".link-row li:first-child a")).toBe(second.source.kind === "public" ? second.source.repository : null);
   expect(await linkAt(".project__body")).toBeNull();
   // One link to the case study in the row, not one on the name and another below it.
   await expect(row.locator(`a[href="/work/${second.slug}/"]`)).toHaveCount(1);
@@ -536,6 +838,36 @@ test("what is under the pointer comes up in the dock, and goes down when it leav
   await expect.poll(near).toEqual([0, 0, 0, 0]);
 });
 
+// Under a pointer nothing leaves its line, and the glass is glass: a name for the
+// change of pages would cut it off from the page behind it (public/before.js).
+test("the names in the dock stay in one line under a pointer, and its glass sees the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await hydrated(page);
+  const boxes = () =>
+    page
+      .locator(".dock__name")
+      .evaluateAll((names) => names.map((name) => name.getBoundingClientRect()).map(({ top, width }) => [top, width].map((side) => Math.round(side * 10))));
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  // The bar gives each name its width once it is there (fold.ts).
+  await expect(page.locator(".dock[data-folds]")).toBeAttached();
+  const before = await boxes();
+  expect(new Set(before.map(([top]) => top)).size).toBe(1);
+  for (const { label } of en.sections) {
+    await link(page, label).hover();
+    await page.waitForTimeout(250);
+    expect(await boxes()).toEqual(before);
+  }
+  await expect(page.locator(".dock")).toHaveCSS("view-transition-name", "none");
+  await page.locator('.project__title a[href="/work/llm-as-judge/"]').click();
+  await expect(page).toHaveURL(/\/work\//);
+  await hydrated(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-turns");
+  await page.goBack();
+  await hydrated(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-turns");
+});
+
 test("while the page is read the dock is icons, and says its names at the top, under a pointer and for the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/work/remindrai/");
@@ -546,8 +878,8 @@ test("while the page is read the dock is icons, and says its names at the top, u
       .evaluateAll((parts) => parts.map((part) => (getComputedStyle(part).display === "none" ? 0 : Number(getComputedStyle(part).opacity))));
   const [names, icons] = [seen(".dock__name"), seen(".dock__icon")];
   const [all, none] = [
-    [1, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0],
+    [1, 1, 1, 1],
+    [0, 0, 0, 0],
   ];
   expect(await names()).toEqual(all);
   expect(await icons()).toEqual(none);

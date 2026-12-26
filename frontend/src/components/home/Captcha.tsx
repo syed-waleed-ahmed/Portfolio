@@ -1,11 +1,11 @@
 import Stage from "@/components/home/Stage";
 import { useContent } from "@/useContent.ts";
 
-// Twelve squares across and four down. The traffic light is in four of them for
+// 24 squares across and four down. The traffic light is in four of them for
 // certain. Its pole stands in two more, and nobody has ever been told whether a
-// pole counts.
-const SURE = [11, 12, 35, 36];
-const POLE = [60, 84];
+// pole counts. Only these six are more than lines in the drawing: each square that
+// can be chosen costs a phone something in every picture.
+const LINES = [...Array.from({ length: 25 }, (_, i) => `M${i * 100 - 700} 0v400`), ...Array.from({ length: 5 }, (_, i) => `M-700 ${i * 100}h2400`)].join("");
 
 export default function Captcha() {
   const { line, ask, what, steps, fail } = useContent().words.captcha;
@@ -46,10 +46,14 @@ export default function Captcha() {
               <path className="captcha__glass" d="M714 210h44v42h-44zM768 210h44v42h-44zM822 210h44v42h-44zM876 210h44v42h-44z" />
               <circle className="captcha__wheel" cx="750" cy="322" r="20" />
               <circle className="captcha__wheel" cx="884" cy="322" r="20" />
+              <path className="captcha__squares" d={LINES} />
             </svg>
-            {Array.from({ length: 96 }, (_, i) => (
-              <i key={i} className={SURE.includes(i) ? "is-sure" : POLE.includes(i) ? "is-pole" : undefined} />
-            ))}
+            <i className="is-sure" />
+            <i className="is-sure" />
+            <i className="is-sure" />
+            <i className="is-sure" />
+            <i className="is-pole" />
+            <i className="is-pole" />
           </div>
         </div>
       </div>

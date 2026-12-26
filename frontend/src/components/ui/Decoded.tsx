@@ -15,13 +15,15 @@ export default function Decoded({ children: text }: { children: string }) {
     const span = root.current!;
     const heading = span.parentElement!;
     const letters = span.firstChild as Text;
+    const caret = span.nextElementSibling as HTMLElement | null;
     let frame = 0;
     let started = 0;
 
     const rest = () => {
       letters.data = text;
       heading.removeAttribute("aria-label");
-      heading.style.height = heading.style.whiteSpace = "";
+      heading.style.height = heading.style.whiteSpace = heading.style.position = "";
+      caret?.removeAttribute("style");
     };
     const draw = (now: number) => {
       started ||= now;
@@ -36,7 +38,13 @@ export default function Decoded({ children: text }: { children: string }) {
       watcher.disconnect();
       // Its height holds, and it keeps its name for a screen reader. The noise
       // is wider than the words: on a line of its own it would fall onto what is
-      // under the heading.
+      // under the heading. The caret stands where it will stand behind them, and
+      // is not pushed about by it.
+      heading.style.position = "relative";
+      if (caret) {
+        const [left, top] = [caret.offsetLeft, caret.offsetTop];
+        Object.assign(caret.style, { position: "absolute", left: `${left}px`, top: `${top}px`, margin: "0" });
+      }
       heading.style.height = `${heading.offsetHeight}px`;
       if (span.getClientRects().length === 1) heading.style.whiteSpace = "nowrap";
       heading.setAttribute("aria-label", text);

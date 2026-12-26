@@ -35,7 +35,7 @@
 
     @container (min-width: 48rem) {
       grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      gap: var(--space-16);
+      gap: var(--space-12);
     }
   }
 
@@ -64,7 +64,7 @@
   .skills {
     display: grid;
     gap: var(--space-4);
-    margin-block-start: var(--space-16);
+    margin-block-start: var(--space-10);
   }
 
   .skills__intro {

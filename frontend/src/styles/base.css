@@ -42,7 +42,7 @@
   }
 
   body {
-    min-height: 100dvh;
+    min-height: 100svh;
   }
 
   img,
@@ -107,21 +107,31 @@
 
   /* To a project, and from one to the next, the new page is drawn over the old
      one from the right, the caret at its edge; back to all of them it is drawn
-     away again (public/before.js says which). The dock stays where it is. */
-  .dock {
+     away again (public/before.js says which). The dock stays where it is, and
+     is never stretched from the one to the other: they stand on one foot. */
+  :root[data-turns] .dock {
     view-transition-name: dock;
   }
 
+  ::view-transition-old(dock),
+  ::view-transition-new(dock) {
+    inset: auto auto 0 50%;
+    width: auto;
+    height: auto;
+    translate: -50% 0;
+  }
+
   :root[data-goes] {
-    &::view-transition-group(root) {
-      animation-duration: 0.45s;
+    &::view-transition-group(root),
+    &::view-transition-group(dock) {
+      animation-duration: var(--slide);
     }
 
     &::view-transition-old(root),
     &::view-transition-new(root) {
       animation-delay: 0s;
-      animation-duration: 0.45s;
-      animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+      animation-duration: var(--slide);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1);
       mix-blend-mode: normal;
     }
 
@@ -133,7 +143,8 @@
   :root[data-goes="on"]::view-transition-new(root),
   :root[data-goes="back"]::view-transition-old(root) {
     z-index: 1;
-    border-inline-start: 0.5rem solid var(--color-accent);
+    /* Beside it, so that it leaves the window with the last of the way. */
+    box-shadow: -0.5rem 0 0 var(--color-accent);
     animation-name: page-over;
   }
 
@@ -172,7 +183,6 @@
 
   html {
     background-color: var(--color-bg);
-    scroll-behavior: smooth;
     /* What is jumped to or focused never ends up under the dock. */
     scroll-padding-block: var(--space-4) var(--dock);
 
@@ -181,16 +191,6 @@
        works. */
     @media (min-width: 120rem) {
       font-size: clamp(100%, 0.834vw, 150%);
-    }
-
-    /* From one link to the next with the keyboard at once: the page is long,
-       and Safari drops a jump that is asked for while another is under way. */
-    &:has(:focus-visible) {
-      scroll-behavior: auto;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      scroll-behavior: auto;
     }
   }
 
@@ -269,6 +269,17 @@
       color: var(--color-accent-hover);
       text-decoration-thickness: 2px;
       transition: color var(--duration) var(--ease);
+    }
+  }
+
+  /* In a sentence it is as low as the line; a finger needs more of it. */
+  .link-button {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.75rem -0.5rem;
     }
   }
 

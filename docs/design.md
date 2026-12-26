@@ -5,8 +5,8 @@
 Three ideas run through the site.
 
 - **What moves is made of characters**, because the work shown here is code
-  and language. The cup in the opening film is typed and filled with the word
-  "espresso", the portrait piles up from letters that come down like rain, and the
+  and language. The cup in the opening film is typed and filled with the names of
+  coffees, the code behind the page rushes together and is the portrait, and the
   films between the sections are drawn in the words they are about.
 - **A thing of the trade is shown as a thing everyone knows.** A language model
   is a sentence with three gaps, a small model an elephant that has to fit a
@@ -114,23 +114,29 @@ proportions.
 - **Projects** are rows rather than cards, and every project has the same one:
   name, the plain sentence, the links and the measured result on one side, its
   scene in characters on the other. The technical summary and the pipeline are on
-  the case study. A project's name is a click target for its case study: the
-  "Case study" button stretches over it, so there is still one link per project
-  for a keyboard or a screen reader.
+  the case study. A project's name is the link to its case study, and while a
+  project is being read the dock has a button to it too.
 - **In Contact** the form comes first, and the other ways to me stand beside it,
   as large as posters and as tall as it is; under 48rem of column they stand
   below it, in a row or in a stack.
 - **There is no bar at the top.** The way round the site is the dock, at the foot
-  of the window, where a thumb reaches it. The parts of a page are one tap away
-  with no menu to open, and the page leaves the dock's height free at its end and
-  under a focused element (`--dock`). A wide window shows the names at the top of
-  the page and icons while the page is read, until a pointer rests on one or the
-  keyboard comes; a phone, held either way, shows icons, and the name of the one
-  that is touched over the finger. A name never breaks over two lines in either
-  language. A link to a section
-  leaves the address as it was, so it never ends in `#contact`. To glide past
-  twenty windows would be a blur and a wait, so the page is brought near its target
-  at once and glides only the last of the way.
+  of the window, where a thumb reaches it, and it is there alone: nothing else on a
+  page leads about the site but a project's own name. The page leaves the dock's
+  height free at its end and under a focused element (`--dock`). A wide window shows
+  the names at the top of the page and icons while the page is read, until a pointer
+  rests on one or the keyboard comes. A phone, held either way, shows icons alone:
+  the bar is one row and nothing is ever stacked on it, so the names are there for a
+  screen reader only. While the finger takes the page
+  down only the icon of the part being read stays, and a first press on that opens
+  the bar, so another part is then two taps away. A name in the bar never breaks over
+  two lines in either language. A link to a section
+  leaves the address as it was, so it never ends in `#contact`.
+- **A press in the dock is one movement to the part.** To drive past twenty windows
+  would be a blur and a wait, and a jump would leave the reader without a direction.
+  So what is in the window gives way while the page starts, what lies between is left
+  out, and the part comes in from the side it lies on and settles, in under a second
+  (`layout/glide.ts`). A press on another part on the way goes on from there, as fast
+  as the page is by then, and the wheel, a finger or a key ends it at once.
 
 ### The case studies
 
@@ -158,11 +164,17 @@ it".
   too.
 - **`#demo` is an address other pages use.** The projects' READMEs link to it, so
   the id stays as it is.
-- **On these pages the dock holds the project's parts**: All work, Demo, How it
-  works, Results, and Next. The studies form a ring, so a reader can go through all
-  of them from the dock. Which project is next is said to a screen reader and in
-  the link's title: in the bar it would be longer than the other names together.
-  Under 22.5rem the icon for How it works is left out, because five do not fit.
+- **On these pages the dock holds the project's parts**: Demo, How it works,
+  Results, and side by side and as wide as each other, Previous and Next. The way
+  home is no part of the page, so it has a drop of glass of its own before the bar,
+  as large as the one that leads back to the top. The studies stand in a row with two ends, in the order of the home page: the first has
+  no Previous and the last no Next, so a reader knows where they are and can go
+  through all of them both ways, with the pointer left where it is. Which project it is
+  is said to a screen reader and in the link's title: in the bar it would be longer
+  than the other names together. On a narrow phone all the keys are a little narrower
+  and as high as ever, so that they stay in the one row.
+- **The 404 page has the same drop and the same bar**, which lead home and to the
+  sections there.
 - Text keeps the measure; diagrams and tables take the full column and scroll
   sideways rather than shrinking their text, with a shadow at the edge that has
   more to show. A diagram is never drawn narrower than 50rem, which keeps its
@@ -171,32 +183,56 @@ it".
 
 ## Components worth knowing
 
-- **Dock** (`components/layout/Dock.tsx`): three panes of glass, one with the
-  parts of the page by name, one with what the visitor sets, the theme and the
-  language, and one that leads back to the top, there once the reader has left
-  it. A lens lies on the part being read (`lens.ts`). It goes over to the next
+- **Dock** (`components/layout/Dock.tsx`): panes of glass in one row, one with the
+  parts of the page by name, and one with what the visitor sets, the theme and the
+  language. At their left the way back to the top comes once the reader has left it,
+  and at their right, while a project is being read on the home page, the way into
+  its case study (`Onward.tsx`). The row makes room for whatever comes and goes, and
+  all of it together is in the middle of the window again (`sides` in `fold.ts`). A
+  narrower window has the last pane without the project's name, and the narrowest
+  with its arrow alone; nothing ever stands over the row. On a phone these two stand
+  beside the small bar, and beside a whole one as far as there is room.
+  A lens lies on the part being read (`lens.ts`). It goes over to the next
   name exactly as the page goes over to the next section and its ground, its
-  front first, like a drop, and a line in it grows as the section is read. To what
+  front first, like a drop, and a line in it grows as the section is read: empty as
+  the section stands at the head of the window, full at its end. To what
   is pressed it goes at once and waits there for the page, and a finger or a
-  pointer can also draw it along the bar: where it is let go, the page goes. What
-  is under the pointer comes up a little, a long name no more than a short one, and
-  a light in the glass goes with it (`near.ts`). While the page is read the names
-  fold away and leave their icons (`fold.ts`). They come back when a pointer rests
-  on one, and that one stays under it while the bar grows round it. A pointer on its
-  way to the theme or the language sees nothing move. The names stay plain links. The glass is frosted by CSS, and in Chromium
-  `components/ui/glass.ts` adds an SVG displacement filter that bends the page at
-  the rim of each pane, as thick glass does. Other browsers get the frosted pane
-  alone, and a visitor who asked for less transparency a solid one.
+  pointer can also draw it along the bar: it grows longer and flatter
+  the faster it goes, and takes the bar along a little past either end; where it is
+  let go, the page goes. It lies in the glass and never leaves the bar, and the icon in
+  it is a little larger. What is pressed gives way and springs back, and an icon under
+  the pointer comes up a little; a name never leaves its line (`near.ts`). Every key is
+  in the middle of the bar's height, whatever its letters.
+  Nothing in the glass is a gradient cut by a mask: painted for the first time, one
+  holds the page for a tenth of a second, and that would be at the first press. The
+  rim is two inner shadows and the line two plain bars.
+  While the page is read the bar makes itself small (`fold.ts`), as the bars of a
+  phone's own apps do. With a pointer the names fold away and leave their icons;
+  they come back when it rests on one, and that one stays under it while the bar
+  grows round it. A pointer on its way to the theme or the language sees nothing
+  move. Under a finger the bar is small on the way down the page and whole on the
+  way up, and on a phone what stays is the icon of the part being read: a first
+  press on it opens the bar, and it stays open until the finger is on the page
+  again. The links stay plain links. The glass is frosted by CSS, and in Chromium
+  on a computer `components/ui/glass.ts` adds an SVG displacement filter that bends
+  the page at the rim of each pane, as thick glass does. Other browsers, and phones,
+  get the frosted pane alone, and a visitor who asked for less transparency a solid
+  one.
 - **The world** (in the dock, `components/layout/turn.ts`): the theme switch, a
-  small globe with its lower half in the dark, which turns over with the theme.
+  small globe with its lower half in the dark, which turns over with the theme. Its
+  pane does not grow under the pointer as the bar does. It answers with a light that
+  goes from the theme to the language and back like the lens in the bar, while the
+  world rolls a little and the language comes up (`near.ts`).
 - **Stage** (`components/home/Stage.tsx`, `Stage.css`, `follow.ts`): a scene that
-  is pinned to the window while the scroll plays it. `follow.ts` writes one number
+  is pinned to the window while the scroll plays it, and comes to that place and leaves
+  it softly. `follow.ts` writes one number
   on it, `--go`, from 0 to 1, and the scene's stylesheet works everything out from
   that, so every place of the page is one state of the scene and scrolling back
   takes it back. A scene too high for the window gives up its air first
   (`data-tight`); if that is not enough it is not pinned and plays as it goes by
   (`data-loose`), because the end of it would never be seen. No scene is pinned in
-  a window lower than 42rem, or 34rem from a width of 64rem.
+  a window lower than 42rem, or 34rem from a width of 64rem, and none under a finger,
+  where each plays by itself ([Motion](#motion)).
 - **The scenes** are drawn with HTML, SVG and CSS alone. On the home page:
   `Guess` (how a language model writes), `Interview`, `Same` and `Drawers` (one
   under each job) and `Captcha` (does the pole count). On the case studies: `Week`
@@ -219,9 +255,11 @@ it".
   it comes up the window, first with a word it takes back.
 - **Cup** (`components/home/Cup.tsx`): coffee beside About, as full as what is
   left to read, with a word to say at each level.
-- **Goodbye** (`components/home/Goodbye.tsx`, `land.ts`): the end of the home page.
-  Its letters fall onto its last line, and the caret steps off that line into a
-  net.
+- **Ending** (`components/home/Ending.tsx`, `respect.ts`): the end of every page, so
+  that nobody looks for more of it. One line in monospace, "EOF. you read all of it.
+  respect." on the home page and one of its own on a case study, and a net under it.
+  The caret steps off the line, is thrown back up by the net, and the letters jump as
+  it lands. On the 404 page the net stands alone.
 - **Code wall** (`components/ui/CodeWall.tsx`, `discover.ts`, `wall.ts`): the top of
   the 404 page. The camera draws back from a wall of code until two lines can be
   read in it.
@@ -246,8 +284,9 @@ it".
   that has been sent leave the box and fly into the envelope beside it
   (`depart.ts`).
 - **Portrait** (`components/home/Portrait.tsx`): the photo, set in the words
-  of the projects. The letters come down from above, each to its own place, and pile
-  up from the shoulders to the hair in under two seconds. Pointing at a part of the
+  of the projects. They are the code behind the page: line by line it comes in from
+  both sides at full speed, stops, and is the picture, in a second and a half, and
+  the page writes on. Pointing at a part of the
   claim lights the words that are evidence for it; the pointer rubs the words
   away and shows the photo, and a caption says what the words are.
 - **A project's scene** (`components/home/Plate.tsx`, `scenes.ts`): what the
@@ -275,8 +314,9 @@ sections take focus after a jump; from one link to the next with the keyboard th
 page moves at once, not smoothly; the form announces results in a live region,
 focuses the first invalid field and keeps what was typed on failure; controls, and
 the links that stand alone in the dock, the footer and the link rows, are at least
-44px tall, but for the compact buttons at 36px and, in a window under 18.5rem, the
-dock's at 40px wide, and on a touch screen 48px; with reduced motion nothing moves,
+44px tall, but for the compact buttons at 36px, and on a touch screen 48px; the
+dock's keys on a phone are as high, and share the width of the window in one row, 41px
+each at 390px and never under 27px; with reduced motion nothing moves,
 as [Motion](#motion) says; everything that is only a picture is hidden from a
 screen reader, which has the lines the caret writes whole and from the start; what
 is folded is a native `<details>`; a table or diagram that scrolls sideways is a
@@ -293,6 +333,20 @@ rules that hold for all of it:
   the scroll: it stands still when the visitor does and goes back when they do. Only
   a line may finish a moment later, because it is written at the speed of a hand on
   the keys.
+- **Except under a finger** (`byFinger` in `src/later.ts`). A finger throws the page,
+  and a phone scrolls it without waiting for a script, so whatever a script moves
+  with the scroll comes too late and shakes. There nothing is pinned and nothing
+  hangs on the scroll. A scene plays by itself each time half of it, or half of the
+  window, is seen, in a little over two seconds, and is set back while it is wholly out
+  of sight. A tap winds it back and plays it again. A finger drawn across takes it
+  along, and let go it plays on to its end; up and down always belongs to the page. A
+  line is written to its end, the ground changes in one step, and the code is behind the
+  top of the page only. A scene waits one second at most for its film: one that comes
+  later takes the place of the still when the scene is at its end or out of sight, never
+  half way. Where the visitor saves data no film is asked for, and the still stands in
+  its place.
+- **No gradient on what moves.** It is a plain box: the first gradient drawn can hold
+  the graphics card for a fifth of a second and more.
 - **Five seconds.** Nothing that starts by itself moves longer than that, so
   none of it needs a pause button (WCAG 2.2.2). After it, only the visitor's
   pointer, press or scroll sets something off, and it comes to rest again. The
@@ -305,25 +359,26 @@ rules that hold for all of it:
   Without JavaScript, or without WebGL2, the page shows the photo, the plain
   ground, the last picture of each film and the words. A computer that draws
   without a graphics card (`inSoftware` in `components/ui/gl.ts`) is spared the
-  background, the wall of the 404 page and the fall of the portrait's letters.
+  background, the wall of the 404 page and the making of the portrait.
 - **The code that draws is what is drawn.** The background and the wall of the 404
   page are set in the source of their own shaders.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Opening film | `components/home/Opening.tsx`, `brew.ts`, `Opening.css`, `public/opening.js` | The caret comes down on an empty window and writes "It works on my machine. The coffee machine." while the cup above it is filled. It wipes both away, grows as high as the window and opens into the page, all in less than five seconds. It plays on the first visit and on every reload, and the page does not scroll until it is over. Escape ends it, and it ends itself on a computer too slow for it. It does not play on the way back from a case study, on a link to a section, or when the page replaces itself after a release |
-| Portrait | `components/home/tokenPortrait.ts` | Its letters fall into place as the film opens (`handover.ts`), then it lights each part of the claim in turn |
-| Caret and lines | `components/ui/travel.ts`, `components/home/caret.ts` | One caret comes down on each stop from above, on the way down the page and on the way back up, in 0.14 to 0.4 seconds and always onto the stop itself, so a page that goes by fast never leaves it behind. A line it begins once it is there, at no more than 50 keystrokes a second |
-| Scenes | `components/home/Stage.tsx`, `follow.ts` | Pinned while they play, and played by the scroll |
+| Opening film | `components/home/Opening.tsx`, `brew.ts`, `Opening.css`, `public/opening.js` | The caret comes down on an empty window with a cup. Into the cup fall the names of the coffees of an Italian bar, one after the other, until it runs over, while the caret writes "Coffee is never enough." under it. It draws the line to the middle of the window as it wipes it away, grows as high as the window there and opens into the page, all in less than five seconds. It plays on the first visit and on every reload, and the page does not scroll until it is over. Escape ends it, and it ends itself on a computer too slow for it. It does not play on the way back from a case study, on a link to a section, or when the page replaces itself after a release |
+| Portrait | `components/home/tokenPortrait.ts`, `components/ui/rush.ts` | As the film opens (`handover.ts`) the lines of the code behind the page rush in from both sides and are the picture, then it lights each part of the claim in turn |
+| Caret and lines | `components/ui/travel.ts`, `components/home/caret.ts` | One caret comes down on each stop from above, in 0.14 to 0.4 seconds; where the next one is above it, it goes out at the foot of the window and comes in at its head, in one fall. It is the stop's own caret that falls, so it goes with the page and never runs after it. Whoever was sent to a part by the dock finds it behind that part's title, where it stays until they scroll. It leaves no line half written that is still to be seen. A line it begins once it is there, at no more than 50 keystrokes a second |
+| Scenes | `components/home/Stage.tsx`, `follow.ts` | Pinned for one window of scroll, and played by it. A page that stopped there from one moment to the next would seem to be stuck, so a scene slows down into its place over one window of scroll, begins to play on its way there, and is taken along again as softly, with its end behind it. Under a finger not pinned, and played by the clock |
 | Scene films | `components/ui/play.ts`, `reel.ts` | 112 pictures in one image, of which the scroll asks for any at once, forwards and backwards |
 | Projects' scenes | `components/home/Plate.tsx`, `scenes.ts` | What each begins with comes down from above. It plays once when it comes into view, and again when pointed at |
-| Background | `components/layout/Backdrop.tsx`, `flow.ts` | A program types itself out behind the page, dim, and keeps clear of whatever is written over it. On the first screen the lines beside the portrait are read into it, word by word, when the visitor moves. Between two parts of the page it carries the change of ground |
-| The wheel | `components/layout/pace.ts` | The wheel says how far, and the page goes there at 1.5 windows a second at most, at 0.62 while a scene is pinned and at 0.3 while the caret writes a line, and never more than about half a window past the hand. The keys, the scroll bar, a finger and the dock's links move the page as they always do |
-| Theme | `components/layout/turn.ts` | A View Transition: the other theme grows from the switch in blocks. A browser without it changes at once |
-| Pages | `styles/base.css`, `public/before.js` | A View Transition between two pages. To a project, and from one to the next, the new page is drawn over the old one from the right, with a caret as its edge; on the way back it is drawn away again. Between any other two the old one fades and the new one comes up. The dock stays where it is. A browser without it changes at once |
+| Background | `components/layout/Backdrop.tsx`, `flow.ts` | A program types itself out behind the page, dim, and keeps clear of whatever is written over it, and of the dock. As the page opens its lines become the portrait, and then it writes on; when the visitor moves, the lines beside the portrait are read into it, word by word. Between two parts of the page it carries the change of ground |
+| The wheel | `components/layout/pace.ts` | The wheel says how far, and the page goes there at 1.5 windows a second at most, at 0.85 from where a scene comes in until it is over and at 0.55 while the caret writes a line, with no hard change between them, and never more than about half a window past the hand. The keys, the scroll bar, a finger and the dock's links move the page as they always do |
+| Theme | `components/layout/turn.ts` | A View Transition: the other theme grows from the switch in blocks, over the window in half a second. What the change needs is known before it, so that the page is worked out once and the press is answered at once. A browser without it changes at once |
+| Pages | `styles/base.css`, `public/before.js` | A View Transition between two pages. The pages lie in a row, the home page and to its right one project after the other. On the way to the right the new page is drawn over the old one, with a caret as its edge; on the way to the left it is drawn away again, whether by the dock or by the browser's own buttons, and the page under it is where it was left. It takes 0.6 seconds, and the new page's own script waits until it is over (`settled`), or the slide would stutter. Between any other two the old one fades and the new one comes up. The dock stays where it is. A browser without it changes at once |
+| A link in the page | `components/layout/glide.ts`, `InPageLinks.tsx` | What is in the window gives way in 120 ms, the page leaves out what lies between, and the part comes in from its side and settles like a spring that does not swing. What is near is simply gone to. The keyboard and reduced motion are there at once. Not `scroll-behavior`: it would also glide where the browser goes back to a place it remembers |
 | Headings | `components/ui/Decoded.tsx` | Settle from noise once, when they come into view |
 | Sent message | `components/home/depart.ts` | Its letters leave the box in an arc |
-| End of the page | `components/home/land.ts` | The letters fall, a letter that is pointed at jumps, and the caret tries the net |
+| End of a page | `components/home/respect.ts` | The caret writes the last line and tries the net, once by itself and again whenever somebody scrolls on, or a finger draws on, at the end |
 
 A demo film plays only when the visitor presses play.
 
@@ -359,6 +414,11 @@ subtitle and after adding a project; the content tests fail while a case study h
 no card. Text is drawn as paths from the site's font, the colours copy the dark
 theme's tokens, and the script stops on text that would run off a card or that the
 font subset cannot draw.
+
+GitHub shows a picture of its own for the repository, and the README has the same one
+at its head: `.github/social-preview.png`, the first screen of the site in its light
+theme with the address in the place of the dock. `scripts/gen-social-preview.mjs`
+photographs it from the built site; what is uploaded to GitHub's settings is that file.
 
 ### Portrait
 

@@ -177,7 +177,8 @@ const words: Content["words"] = {
   nav: "Principale",
   up: "Torna su",
   ways: {
-    all: "Tutti i progetti",
+    home: "Home",
+    before: "Indietro",
     demo: "Demo",
     how: "Come funziona",
     results: "Risultati",
@@ -185,7 +186,7 @@ const words: Content["words"] = {
   },
   resume: "CV",
   resumeIn: { en: "in inglese", it: "in italiano" },
-  opening: { says: ["Sulla mia macchina funziona.", "Quella del caffè."], coffee: "espresso" },
+  opening: { says: "Il caffè non basta mai.", warns: "warning: tazza in overflow. verso lo stesso." },
   asides: {
     experience: "dove ho imparato che la produzione morde",
     work: "nessuna app di to-do. va bene, una ricorda le cose",
@@ -237,7 +238,10 @@ const words: Content["words"] = {
     odds: "percentuali inventate. come quasi tutte",
   },
   // The same word as at the start: in Italian it does for both.
-  goodbye: { said: ["Ciao,", "mondo."], line: { before: "EOF. hai letto davvero tutto.", wrong: "perché?", right: "rispetto." } },
+  endings: {
+    home: { before: "EOF. hai letto tutto.", wrong: "perché?", right: "rispetto." },
+    "case-study": { before: "EOF. anche i limiti.", wrong: "perché?", right: "rispetto." },
+  },
   hero: {
     greeting: `ciao, sono ${PERSON.name}, ${PERSON.title}.`,
     claim: [
@@ -464,7 +468,7 @@ const words: Content["words"] = {
   work: {
     title: "Progetti scelti",
     intro: "Ogni progetto ha un caso di studio con il problema, l'architettura, come l'ho provato e che cosa ancora non sa fare.",
-    caseStudy: "Caso di studio",
+    caseStudy: "Caso\u00a0di studio",
     source: "Codice",
     demo: "Demo",
     of: "di",
@@ -586,9 +590,7 @@ const words: Content["words"] = {
   missing: {
     wall: { before: "404:", word: "non trovata." },
     title: "Questa pagina non esiste.",
-    before: "L'indirizzo potrebbe essere sbagliato, o la pagina potrebbe essere stata spostata. Prova la",
-    home: "pagina iniziale",
-    after: ", o uno dei casi di studio:",
+    says: "L'indirizzo potrebbe essere sbagliato, o la pagina potrebbe essere stata spostata. La barra qui sotto conosce la strada. Almeno lei.",
   },
   broken: { text: "Non è stato possibile mostrare questa parte della pagina.", reload: "Ricarica la pagina" },
 };

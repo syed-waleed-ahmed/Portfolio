@@ -1,7 +1,7 @@
 @layer components {
   .projects {
     display: grid;
-    gap: clamp(3.5rem, 6vw, 5.5rem);
+    gap: clamp(2.5rem, 4.5vw, 3.75rem);
     list-style: none;
   }
 
@@ -32,11 +32,6 @@
     position: relative;
     display: grid;
     gap: var(--space-2);
-
-    /* It starts with a button, which needs more air than a line of text. */
-    & .link-row {
-      margin-block-start: var(--space-2);
-    }
   }
 
   .project__title {
@@ -49,22 +44,26 @@
     color: var(--color-ink-strong);
   }
 
-  /* A project's name is the natural thing to click. The link to its case
-     study, the first in the row of links, stretches over the head: one link
-     for a keyboard or a screen reader, a larger target for a pointer. The
-     other links stay above it. */
-  .project__head .link-row li:first-child a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+  /* A project's name leads to its case study, and stretches over the head: one
+     link for a keyboard or a screen reader, a larger target for a pointer. The
+     links to elsewhere stay above it. */
+  .project__title a {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:hover {
+      color: var(--color-accent);
+    }
   }
 
-  .project__head .link-row li + li a {
+  .project__head .link-row a {
     position: relative;
-  }
-
-  .project__head:has(.link-row li:first-child a:hover) h3 {
-    color: var(--color-accent);
   }
 
   .link-row__note {

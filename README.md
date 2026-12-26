@@ -9,7 +9,7 @@ in [Italian](https://www.syedwaleedahmed.me/it/).
 
 [Live site](https://www.syedwaleedahmed.me/) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-[![The site's social card: a portrait beside the greeting "hi, I'm Syed Waleed Ahmed", the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
+[![The first screen of the site: the greeting "hi, I'm Syed Waleed Ahmed, AI Software Engineer.", the line "I build LLM applications and the backend systems that keep them reliable.", and a portrait set in the words of the projects, with lines of code typing themselves out behind it](.github/social-preview.png)](https://www.syedwaleedahmed.me/)
 
 ## The case studies
 
@@ -49,10 +49,16 @@ flowchart LR
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
   structured data and the sitemap all read them.
 - **Motion that is code.** The background and the portrait are drawn by small WebGL2 shaders, the first in the letters
-  of its own source, and there is no animation library. The scroll is the clock: it plays the scenes between the
-  sections, writes the lines, and changes the page's colour from one part to the next, forwards and backwards. Apart from
+  of its own source, and as the page opens that code rushes together and is the portrait. There is no animation library.
+  With a mouse the scroll is the clock: it plays the scenes between the sections, writes the lines, and changes the
+  page's colour from one part to the next, forwards and backwards. A finger throws the page faster than a script can
+  follow, so on a phone the same scenes play by themselves and nothing hangs on the scroll. Apart from
   a blinking caret nothing moves by itself for more than five seconds, the opening film included, and a visitor who asked
   their system for less motion gets the finished picture.
+- **One bar of glass.** Every way round the site is in it, at the foot of the window, and it goes by the rules of a
+  phone's own: small while the page is read, whole again on the way up, always in the middle, and with a lens on the
+  part being read that can be drawn along by hand. A press in it is one smooth movement to the part, however far
+  that is.
 - **Films made by a script.** Each case study has a silent film of about half a minute, in both languages, made from a
   recording of the project in use; the private one is drawn. The script writes the words, so a correction is a new run
   and not a new cut.
@@ -100,10 +106,10 @@ More in [docs/development.md](docs/development.md).
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
 text contrast in both themes, a strict CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser
 suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 280 to 2560px, both languages,
-the scenes, the films, the form and print) and gitleaks over the full history. The site deploys only after all of it
+the page under a finger, the scenes, the films, the form and print) and gitleaks over the full history. The site deploys only after all of it
 passes; each deploy is checked against the live origin, then IndexNow is told which pages it changed.
 
-Between deploys, a daily check reads the contact API's health, the domain's registration date and the
+Between deploys, a daily check reads the contact API's health, the date the domain's registration ends and the
 DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
 [docs/deployment.md](docs/deployment.md).
 

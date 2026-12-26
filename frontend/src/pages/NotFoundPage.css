@@ -5,10 +5,6 @@
     & p {
       margin-block-start: var(--space-4);
     }
-
-    & ul {
-      padding-inline-start: 1.2em;
-    }
   }
 
   .standalone__title {
@@ -16,13 +12,5 @@
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
     letter-spacing: -0.03em;
-  }
-
-  .standalone__list {
-    margin-block-start: var(--space-4);
-
-    & li + li {
-      margin-block-start: var(--space-2);
-    }
   }
 }

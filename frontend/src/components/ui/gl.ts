@@ -8,8 +8,7 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-// The program, in use, or null where it does not compile.
-export function programOf(gl: WebGL2RenderingContext, fragment: string, vertex = COVER) {
+function programFrom(gl: WebGL2RenderingContext, fragment: string, vertex: string) {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
@@ -21,9 +20,26 @@ export function programOf(gl: WebGL2RenderingContext, fragment: string, vertex =
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  return program;
+}
+
+function inUse(gl: WebGL2RenderingContext, program: WebGLProgram) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
   return program;
+}
+
+// The program, in use, or null where it does not compile.
+export const programOf = (gl: WebGL2RenderingContext, fragment: string, vertex = COVER) => inUse(gl, programFrom(gl, fragment, vertex));
+
+// The same for what is made while the page is being read. To ask whether it is
+// ready would hold the page until it is, so where the browser can say that it is
+// not yet, it is asked again in the next frame.
+export async function programSoon(gl: WebGL2RenderingContext, fragment: string) {
+  const program = programFrom(gl, fragment, COVER);
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await new Promise(requestAnimationFrame);
+  return inUse(gl, program);
 }
 
 export function placesOf<Name extends string>(gl: WebGL2RenderingContext, program: WebGLProgram, names: readonly Name[]) {
@@ -51,12 +67,12 @@ export function texturesOf<Name extends string>(gl: WebGL2RenderingContext, prog
 
 // Gives the canvas as many pixels as the screen has for it, two to one of CSS at
 // most.
-export function fitCanvas(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement) {
+export function fitCanvas(gl: WebGL2RenderingContext | null, canvas: HTMLCanvasElement) {
   const { clientWidth: width, clientHeight: height } = canvas;
   const ratio = Math.min(devicePixelRatio || 1, 2);
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl?.viewport(0, 0, canvas.width, canvas.height);
   return { width, height, ratio };
 }
 
@@ -64,11 +80,13 @@ export type Colour = [red: number, green: number, blue: number];
 
 // A colour token of tokens.css, as the shader takes it. The token names a
 // colour for each theme; asked for as the element's own, it is the one that
-// holds there.
+// holds there. For the page's own the head is asked, which shows nothing: on the
+// root every element under it would take the colour on, and give it back.
 export function colourOf(element: HTMLElement, token: string) {
-  element.style.color = `var(${token})`;
-  const parts = getComputedStyle(element).color.match(/[\d.]+/g)!;
-  element.style.color = "";
+  const asked = element === document.documentElement ? document.head : element;
+  asked.style.color = `var(${token})`;
+  const parts = getComputedStyle(asked).color.match(/[\d.]+/g)!;
+  asked.style.color = "";
   return parts.slice(0, 3).map((part) => Number(part) / 255) as Colour;
 }
 

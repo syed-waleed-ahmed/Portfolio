@@ -1,17 +1,19 @@
 import { clamp } from "@/components/ui/ease.ts";
+import { byFinger } from "@/later.ts";
 
 // The rim of a pane of glass bends what passes under it: near the edge it shows
 // the page from further in, stretched, with the colours a little apart; the
 // middle is only frosted. The browser is told by a picture of the pane, in
 // which red and green say where each pixel is taken from and blue where the
-// rim is. Chromium alone draws a page through such a filter; elsewhere the
-// pane is frosted all over (layout.css).
+// rim is. Chromium alone draws a page through such a filter, and it is made for
+// every picture of a page that moves, which is too much for a phone; elsewhere
+// the pane is frosted all over (components.css).
 
 const BEND = 0.7; // how far in the rim looks, in heights of the pane
 const RIM = 12; // how wide the rim is, at most
 const SETTLED = 90; // milliseconds without a change
 const KEPT = 2; // sizes of each pane, the folded and the open one
-const SPREAD = [1, 1.07, 1.14]; // how far red, green and blue are bent
+const SPREAD = [1, 1.03, 1.06]; // how far red, green and blue are bent
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -65,7 +67,7 @@ function filterOf(id: string, width: number, height: number, radius: number) {
     part("feImage", { ...size, href: picture(width, height, radius), preserveAspectRatio: "none", result: "pane" }),
     part("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 9 }),
     part("feColorMatrix", { type: "saturate", values: 1.5, result: "frosted" }),
-    part("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 0.6, result: "clear" }),
+    part("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 1.5, result: "clear" }),
     ...SPREAD.flatMap((far, channel) => [
       part("feDisplacementMap", { in: "clear", in2: "pane", scale: 2 * BEND * height * far, xChannelSelector: "R", yChannelSelector: "G" }),
       part("feColorMatrix", { type: "matrix", values: only(channel), result: `light${channel}` }),
@@ -82,7 +84,7 @@ function filterOf(id: string, width: number, height: number, radius: number) {
 // function it returns is called. While it grows or shrinks (layout/fold.ts) it is
 // only frosted: to cut a pane for every frame would take longer than the frame.
 export function glaze(panes: HTMLElement[]) {
-  if (!("userAgentData" in navigator) || matchMedia("(prefers-reduced-transparency: reduce)").matches) return () => {};
+  if (!("userAgentData" in navigator) || byFinger() || matchMedia("(prefers-reduced-transparency: reduce)").matches) return () => {};
   const filters = document.createElementNS(SVG, "svg");
   filters.setAttribute("class", "glass__filters");
   filters.setAttribute("aria-hidden", "true");
