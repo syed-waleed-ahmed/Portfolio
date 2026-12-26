@@ -109,7 +109,8 @@ export default function CaseStudy({ project: { slug }, role, glance, steps, show
             </div>
             <div>
               <dt>{study.stack}</dt>
-              <dd>{project.stack.join(", ")}</dd>
+              {/* A slash stays with the name before it. */}
+              <dd>{project.stack.join(", ").replaceAll(" / ", "\u00a0/ ")}</dd>
             </div>
             <div>
               <dt>{study.links}</dt>

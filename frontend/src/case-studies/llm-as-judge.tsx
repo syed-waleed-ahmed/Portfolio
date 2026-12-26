@@ -12,8 +12,6 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("llm-as-judge")!;
 
 const flow: DiagramSpec = {
-  width: 840,
-  height: 390,
   nodes: [
     { id: "input", label: "Two outputs", note: "plus task, criteria", x: 100, y: 150, width: 180, kind: "actor" },
     { id: "scan", label: "Validate, scan", note: "six injection patterns", x: 310, y: 150, width: 180 },
@@ -21,12 +19,12 @@ const flow: DiagramSpec = {
     { id: "ba", label: "Judge B then A", note: "same call, swapped", x: 520, y: 240, width: 170 },
     { id: "parse", label: "Parse and repair", note: "schema, one retry", x: 730, y: 150, width: 180 },
     { id: "merge", label: "Merge verdicts", note: "flag if winner flips", x: 730, y: 330, width: 180 },
-    { id: "out", label: "Verdict + warnings", note: "library, CLI, API, UI", x: 470, y: 340, width: 200, kind: "actor" },
+    { id: "out", label: "Verdict + warnings", note: "library, CLI, API, UI", x: 470, y: 330, width: 200, kind: "actor" },
   ],
   edges: [
     { from: "input", to: "scan" },
-    { from: "scan", to: "ab", label: "A first", labelOffset: [-18, -6] },
-    { from: "scan", to: "ba", label: "B first", labelOffset: [-18, 16] },
+    { from: "scan", to: "ab", label: "A first", labelOffset: [-30, -8] },
+    { from: "scan", to: "ba", label: "B first", labelOffset: [-30, 18] },
     { from: "ab", to: "parse" },
     { from: "ba", to: "parse" },
     { from: "parse", to: "merge" },

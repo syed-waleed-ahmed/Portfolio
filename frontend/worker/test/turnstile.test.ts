@@ -40,7 +40,8 @@ test("Cloudflare's test keys pass on a local run, and never on the site", async 
 });
 
 test("a check Cloudflare does not answer properly is unavailable, not a pass", async (t) => {
-  for (const answer of [() => new Response("oops", { status: 500 }), () => new Response("not json"), () => Promise.reject(new TypeError("network"))]) {
+  const pass = { success: true, hostname: HOST, action: "contact" };
+  for (const answer of [() => Response.json(pass, { status: 500 }), () => new Response("not json"), () => Promise.reject(new TypeError("network"))]) {
     cloudflareAnswers(t, answer);
     await assert.rejects(verifyTurnstile(TOKEN, post(), env), TurnstileUnavailable);
   }

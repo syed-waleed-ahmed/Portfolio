@@ -12,11 +12,9 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("multi-agent-research-team")!;
 
 const flow: DiagramSpec = {
-  width: 920,
-  height: 370,
   nodes: [
-    { id: "ui", label: "App React", note: "progressi live via SSE", x: 100, y: 60, kind: "actor" },
-    { id: "api", label: "FastAPI", note: "un container, Render", x: 370, y: 60, width: 180 },
+    { id: "ui", label: "App React", note: "progressi live via SSE", x: 110, y: 60, kind: "actor" },
+    { id: "api", label: "FastAPI", note: "un container, Render", x: 360, y: 60, width: 180 },
     { id: "db", label: "Postgres o SQLite", note: "job, eventi, heartbeat", x: 700, y: 60, width: 210, kind: "store" },
     { id: "research", label: "Ricerca", note: "da 2 a 6 ricerche web", x: 110, y: 200 },
     { id: "coding", label: "Codice", note: "senza tool", x: 360, y: 200, width: 160 },
@@ -28,7 +26,7 @@ const flow: DiagramSpec = {
   edges: [
     { from: "ui", to: "api", label: "SSE", both: true },
     { from: "api", to: "db", label: "job, eventi", both: true },
-    { from: "api", to: "research", label: "job runner", labelOffset: [-30, 4] },
+    { from: "api", to: "research", label: "job runner", labelOffset: [-48, -3] },
     { from: "research", to: "coding", label: "appunti" },
     { from: "coding", to: "synthesis", label: "esempi" },
     { from: "synthesis", to: "check", label: "report", labelOffset: [32, 4] },

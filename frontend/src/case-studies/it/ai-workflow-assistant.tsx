@@ -10,12 +10,10 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("ai-workflow-assistant")!;
 
 const graph: DiagramSpec = {
-  width: 920,
-  height: 380,
   nodes: [
-    { id: "ui", label: "App Next.js", note: "Vercel", x: 100, y: 60, kind: "actor" },
-    { id: "api", label: "FastAPI", note: "Render, un'istanza", x: 370, y: 60, width: 180 },
-    { id: "db", label: "Postgres + storage", note: "Supabase: job, Parquet", x: 700, y: 60, width: 210, kind: "store" },
+    { id: "ui", label: "App Next.js", note: "Vercel", x: 110, y: 60, kind: "actor" },
+    { id: "api", label: "FastAPI", note: "Render, un'istanza", x: 360, y: 60, width: 180 },
+    { id: "db", label: "Postgres + storage", note: "Supabase: job, Parquet", x: 650, y: 60, width: 210, kind: "store" },
     { id: "plan", label: "Piano", note: "LLM sceglie max 8 tool", x: 110, y: 200 },
     { id: "tools", label: "Tool pandas", note: "16, deterministici", x: 360, y: 200, width: 180 },
     { id: "verify", label: "Verifica", note: "un tool è riuscito?", x: 650, y: 200 },
@@ -26,7 +24,7 @@ const graph: DiagramSpec = {
   edges: [
     { from: "ui", to: "api", label: "/api", both: true },
     { from: "api", to: "db", label: "job, dati", both: true },
-    { from: "api", to: "plan", label: "thread worker", labelOffset: [-36, 4] },
+    { from: "api", to: "plan", label: "thread worker", labelOffset: [-58, -3] },
     { from: "plan", to: "tools", label: "chiamate" },
     { from: "tools", to: "verify" },
     { from: "verify", to: "report" },

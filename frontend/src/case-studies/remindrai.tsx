@@ -13,8 +13,6 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("remindrai")!;
 
 const system: DiagramSpec = {
-  width: 930,
-  height: 420,
   nodes: [
     { id: "host", label: "Host assistant", note: "embeds the capability", x: 130, y: 70, width: 190, kind: "actor" },
     { id: "console", label: "Operator console", note: "Next.js, no database", x: 450, y: 70, width: 190 },
@@ -25,9 +23,9 @@ const system: DiagramSpec = {
     { id: "db", label: "Turso / libSQL", note: "raw SQL, EU primary", x: 450, y: 360, width: 190, kind: "store" },
   ],
   edges: [
-    { from: "host", to: "api", label: "tool call, scoped key" },
+    { from: "host", to: "api", label: "tool call, scoped key", labelOffset: [-72, 16] },
     { from: "console", to: "api", label: "admin and org API", labelOffset: [72, 4] },
-    { from: "api", to: "llm", label: "channel turns" },
+    { from: "api", to: "llm", label: "channel turns", labelOffset: [50, 14] },
     { from: "queue", to: "api", label: "tick, jobs", both: true },
     { from: "api", to: "providers", label: "send, webhooks", both: true },
     { from: "api", to: "db", label: "claims, records", both: true, labelOffset: [62, 4] },
@@ -35,20 +33,18 @@ const system: DiagramSpec = {
 };
 
 const lifecycle: DiagramSpec = {
-  width: 960,
-  height: 350,
   nodes: [
     { id: "pending", label: "pending", note: "due at a UTC instant", x: 110, y: 175, width: 180 },
     { id: "queued", label: "queued", note: "batch-claimed", x: 340, y: 175, width: 160 },
     { id: "processing", label: "processing", note: "claimed by one worker", x: 580, y: 175, width: 190 },
-    { id: "sent", label: "sent", note: "accepted by provider", x: 850, y: 60, width: 170 },
-    { id: "failed", label: "failed", note: "dead letter, alert", x: 850, y: 290, width: 170 },
+    { id: "sent", label: "sent", note: "accepted by provider", x: 830, y: 60, width: 170 },
+    { id: "failed", label: "failed", note: "dead letter, alert", x: 830, y: 290, width: 170 },
   ],
   edges: [
     { from: "pending", to: "queued", label: "tick", labelOffset: [0, -14] },
     { from: "queued", to: "processing", label: "worker", labelOffset: [0, -14] },
-    { from: "processing", to: "sent", label: "all targets sent", labelOffset: [-46, -6] },
-    { from: "processing", to: "failed", label: "attempts used up", labelOffset: [-46, 16] },
+    { from: "processing", to: "sent", label: "all targets sent", labelOffset: [-62, -8] },
+    { from: "processing", to: "failed", label: "attempts used up", labelOffset: [-62, 18] },
     { from: "processing", to: "pending", label: "retry after backoff", curve: 110 },
     { from: "processing", to: "pending", label: "reaper: stuck over 5 min", curve: -110, labelOffset: [0, 20], dashed: true },
     { from: "sent", to: "failed", label: "provider fails it later", dashed: true, labelOffset: [-4, 4] },

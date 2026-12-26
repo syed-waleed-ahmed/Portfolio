@@ -4,14 +4,7 @@
 # Never converted or shown as text.
 *.avif binary
 *.ico binary
-*.jpg binary
 *.png binary
 *.webm binary
 *.webp binary
 *.woff2 binary
-
-# Generated: left out of the language statistics and folded in diffs.
-package-lock.json linguist-generated=true
-
-# Documentation is not part of the language statistics.
-docs/** linguist-documentation=true

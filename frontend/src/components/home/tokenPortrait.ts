@@ -150,9 +150,10 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
 
   const layout = () => {
     ({ width, height } = fitCanvas(gl, canvas));
-    if (!width || !height) return;
-
+    // A window that is being turned or divided has no room for a letter for a moment.
     const high = Math.max(6, width / 84);
+    if (width < high || height < high) return;
+
     cols = Math.round(width / (high * 0.6));
     rows = Math.round(height / high);
 

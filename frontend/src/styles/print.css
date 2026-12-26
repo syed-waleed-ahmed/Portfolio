@@ -10,6 +10,7 @@
       --color-ink-soft: #222222;
       --color-ink-muted: #333333;
       --color-accent: #000000;
+      --color-on-near: #000000;
       --color-rule: #bbbbbb;
       --color-rule-strong: #888888;
     }
@@ -21,6 +22,11 @@
       background: none !important;
     }
 
+    /* The photo, and not the words the script draws over it in the theme's colours. */
+    .portrait img {
+      opacity: 1 !important;
+    }
+
     /* A scene as it ends, with its words and without its picture. */
     .stage,
     .stage__view {
@@ -29,6 +35,8 @@
       padding: 0;
     }
 
+    .portrait canvas,
+    .plate,
     .film,
     .labels,
     .captcha,
@@ -37,10 +45,22 @@
     .ending,
     .cup,
     .layers__pile,
-    .wall > canvas {
+    .wall > canvas,
+    .line__guess,
+    .sheet__print,
+    .way__icon,
+    .flow,
+    .dock,
+    .site-footer,
+    .skip-link,
+    .contact-form,
+    .demo,
+    .caret,
+    .opening {
       display: none;
     }
 
+    .hero,
     .wall {
       min-height: 0;
     }
@@ -60,7 +80,9 @@
     }
 
     /* The sheet lies flat, and is a line of text: paper on paper. */
-    .sheet {
+    .sheet,
+    .sheet__page,
+    .way {
       translate: none !important;
       rotate: none !important;
       opacity: 1 !important;
@@ -68,11 +90,10 @@
 
     .sheet__page,
     .way {
-      translate: none !important;
-      rotate: none !important;
       aspect-ratio: auto;
       min-height: 0;
       padding: 0;
+      font-size: var(--text-sm);
       border: 0;
       box-shadow: none;
     }
@@ -82,29 +103,11 @@
       font-size: 1rem;
     }
 
-    .line__guess,
-    .sheet__print,
-    .way__icon {
-      display: none;
-    }
-
-    .hero {
-      min-height: 0;
-    }
-
-    .flow,
-    .dock,
-    .site-footer,
-    .skip-link,
-    .contact-form,
-    .demo,
-    .caret,
-    .opening {
-      display: none;
-    }
-
+    .facts,
+    .glance,
     .project,
-    .role {
+    .role,
+    .section__head {
       break-inside: avoid-page;
     }
 
@@ -115,8 +118,14 @@
       overflow-wrap: anywhere;
     }
 
+    /* In a grid a browser does not keep a head with what it is the head of. */
+    .section__grid {
+      display: block;
+    }
+
     .section__head {
       position: static;
+      margin-block-end: var(--space-6);
     }
 
     .section__head,

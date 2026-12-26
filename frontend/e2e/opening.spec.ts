@@ -1,5 +1,5 @@
-// The film the home page opens with. It plays on the first visit and on every
-// reload, holds the page still until it is over, and then leaves by itself.
+// The film the home page opens with. It plays once in a tab, holds the page
+// still until it is over, and then leaves by itself.
 import type { Page } from "@playwright/test";
 import { contextWith, expect, hydrated, LANGUAGES, test } from "./support.ts";
 
@@ -110,7 +110,7 @@ test("nothing scrolls the page or ends the film before its time, except Escape",
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
-test("it plays again on a reload from the middle of the page, not on the way back from a case study", async ({ page }) => {
+test("it plays once in a tab: a reload leaves the reader where they were, and so does the way back from a case study", async ({ page }) => {
   const asked = scripts(page);
   await page.goto("/");
   await playing(page);
@@ -118,14 +118,17 @@ test("it plays again on a reload from the middle of the page, not on the way bac
   await page.keyboard.press("Escape");
   await expect(film(page)).toHaveCount(0);
 
-  await page.evaluate(() => scrollTo({ top: 2000, behavior: "instant" }));
-  await page.reload();
-  await expect(film(page)).toBeVisible();
-  await playing(page);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  asked.length = 0;
+  for (const top of [2000, 9000, 0]) {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
+    await page.waitForTimeout(300);
+    await page.reload();
+    await hydrated(page);
+    await expect(film(page)).toHaveCount(0);
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+  }
 
   await page.goto("/work/remindrai/");
-  asked.length = 0;
   await page.goto("/");
   await hydrated(page);
   await expect(film(page)).toHaveCount(0);

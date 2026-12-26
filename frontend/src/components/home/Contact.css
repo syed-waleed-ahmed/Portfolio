@@ -111,7 +111,8 @@
     gap: var(--space-2) var(--space-3);
     grid-column: 1 / -1;
 
-    @media (min-width: 40rem) {
+    /* Where an error fits on its line beside the name of the field. */
+    @container (40rem <= width < 48rem) or (width >= 50rem) {
       &.field--name,
       &.field--email {
         grid-column: auto;
@@ -202,17 +203,22 @@
     width: 100%;
   }
 
-  /* Its room is kept, so that an answer of a line or two does not move the form. */
+  /* The room for an answer opens with it, softly and under the button, which stays
+     where it was. */
   .contact-form__status {
-    min-height: calc(var(--space-4) + 3.2em);
-    font-size: var(--text-sm);
+    display: grid;
+    grid-template-rows: 0fr;
 
-    & > * {
-      margin-block-start: var(--space-4);
+    &:has(*) {
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 280ms var(--ease);
     }
 
-    @media (min-width: 40rem) {
-      min-height: calc(var(--space-4) + 1.6em);
+    & > * {
+      min-height: 0;
+      padding-block-start: var(--space-4);
+      overflow: clip;
+      overflow-clip-margin: 0.25rem; /* for the focus on its link */
     }
   }
 

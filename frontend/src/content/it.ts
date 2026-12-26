@@ -467,7 +467,8 @@ const words: Content["words"] = {
   },
   work: {
     title: "Progetti scelti",
-    intro: "Ogni progetto ha un caso di studio con il problema, l'architettura, come l'ho provato e che cosa ancora non sa fare.",
+    intro:
+      "Ogni progetto ha un caso di studio con il problema, l'architettura, come l'ho provato e che cosa ancora non sa fare, tanto lo scopriresti lo stesso.",
     caseStudy: "Caso\u00a0di studio",
     source: "Codice",
     demo: "Demo",
@@ -516,14 +517,14 @@ const words: Content["words"] = {
     familiar: "Conosciute, non mostrate qui",
   },
   contact: {
-    intro: "Scrivimi per una posizione, un progetto o una collaborazione. Rispondo a tutti i messaggi.",
+    intro: 'Scrivimi per una posizione, un progetto o una collaborazione. Rispondo a tutti i messaggi, anche a quelli che iniziano con "una domanda veloce".',
     email: "La legge un essere umano. Io.",
     linkedin: "La versione di me in giacca.",
     github: "La versione di me che scrive i test.",
   },
   form: {
     labels: { name: "Nome", email: "Email", subject: "Oggetto", message: "Messaggio" },
-    required: "Tutti i campi sono obbligatori.",
+    required: "Tutti i campi sono obbligatori. Sì, anche l'oggetto.",
     privacy: "Privacy",
     count: (typed, max) => `${group(typed)} / ${group(max)} caratteri`,
     submit: "Invia il messaggio",
@@ -533,8 +534,8 @@ const words: Content["words"] = {
     interaction: "Completa il controllo sopra il pulsante, poi invia di nuovo.",
     pending: "Il controllo contro i bot non è ancora finito. Riprova tra un momento.",
     unavailable: "Non è stato possibile caricare il controllo contro i bot.",
-    limited: "Troppi messaggi da questa rete. Riprova tra 15 minuti.",
-    failed: "In questo momento non è stato possibile inviare il messaggio.",
+    limited: "Troppi messaggi da questa rete. Prenditi un caffè e riprova tra 15 minuti.",
+    failed: "In questo momento non è stato possibile inviare il messaggio. Non sei tu, è il server.",
     timeout: "Il server ha impiegato troppo tempo a rispondere.",
     unreachable: "Non è stato possibile raggiungere il server. Controlla la connessione e riprova.",
     orEmail: "Puoi anche scrivermi a",
@@ -592,7 +593,7 @@ const words: Content["words"] = {
     title: "Questa pagina non esiste.",
     says: "L'indirizzo potrebbe essere sbagliato, o la pagina potrebbe essere stata spostata. La barra qui sotto conosce la strada. Almeno lei.",
   },
-  broken: { text: "Non è stato possibile mostrare questa parte della pagina.", reload: "Ricarica la pagina" },
+  broken: { text: "Non è stato possibile mostrare questa parte della pagina. Sul mio computer funzionava.", reload: "Ricarica la pagina" },
 };
 
 const shownSkills = {

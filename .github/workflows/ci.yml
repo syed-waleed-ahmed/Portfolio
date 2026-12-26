@@ -5,22 +5,32 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Checks main again and publishes it, with no new commit.
+  workflow_dispatch:
 
 # Least privilege by default; jobs opt in to more if they ever need it.
 permissions:
   contents: read
 
+# A new push to a pull request ends the run of the one before it. On main it
+# waits instead, and of several waiting only the newest runs: a run that has
+# begun to publish also has to check the live site, take a bad version back and
+# tell the search engines, and versions go out in the order they were merged.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every action is pinned to a full commit SHA, with its version in a comment.
 # A tag can be moved to other code after review; a SHA cannot. Dependabot's
 # github-actions updater bumps the SHA and the comment together.
 #
-# The ruleset on main requires every job here but deploy, by its name. A
-# renamed job leaves pull requests waiting for a check that never reports, so
-# change the ruleset with it (docs/deployment.md, The rules on main).
+# The ruleset on main requires every job here by its name, but deploy and the
+# parts that webkit stands for. A renamed job leaves pull requests waiting for a
+# check that never reports, so change the ruleset with it (docs/deployment.md,
+# The rules on main).
+#
+# A step that several jobs share is written once, behind an &anchor, and the
+# others name it with an *alias.
 jobs:
   frontend:
     name: Site and Worker (lint, types, tests, invariants, build, size, audit)
@@ -30,14 +40,16 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # node-version-file, not a hardcoded number: .nvmrc is the single source
       # of truth for local work, CI and the deploy, so they can't drift apart.
       # The invariants test fails on a workflow that hardcodes a version.
-      - name: Use Node.js from .nvmrc
+      - &node
+        name: Use Node.js from .nvmrc
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
@@ -47,7 +59,8 @@ jobs:
       # --ignore-scripts: a package's install script is code that runs before
       # any check does. Nothing in the lockfile needs one to work; the
       # invariants test fails on an install without the flag.
-      - name: Install dependencies
+      - &dependencies
+        name: Install dependencies
         run: npm ci --ignore-scripts
 
       - name: Lint
@@ -65,116 +78,140 @@ jobs:
       - name: Repository invariants
         run: node --test ../test/invariants.test.ts
 
-      # Compiles the client and server bundles and prerenders the page, so a
+      # Compiles the client and server bundles and prerenders every page, so a
       # component that throws during render fails here rather than in a deploy.
-      # --ignore-scripts skips the prebuild gate, which repeats the three steps
-      # above; it exists for the deploys that do not pass through this job.
-      - name: Build
+      # --ignore-scripts skips the prebuild gate, which repeats the four steps
+      # above; it exists for a build that does not pass through this job.
+      - &build
+        name: Build
         run: npm run build --ignore-scripts
 
       - name: Bundle size budgets
         run: npm run size
 
-      - name: Audit (production deps only, fail on high+)
-        run: npm audit --omit=dev --audit-level=high
+      # What a visitor is sent, and Wrangler, which publishes it and holds the
+      # token meanwhile. A weakness in another tool stops no merge: Dependabot
+      # opens a pull request for it.
+      - name: Audit (production deps and Wrangler, fail on high+)
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm --prefix ../deploy audit --package-lock-only --audit-level=high
 
+      # The lockfile's hash says that a package is the one the lockfile was
+      # written with; the registry's signature says that npm published it.
+      - name: Package signatures
+        run: npm audit signatures
+
+  # The browser suite, one job for each engine, so a failure names its engine.
   e2e:
     name: Browser tests (Playwright + axe)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
+    env:
+      ENGINE: chromium
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      # The browser matching the installed @playwright/test, plus the system
-      # libraries it needs on the runner.
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Build
-        run: npm run build --ignore-scripts
-
+      - *checkout
+      - *node
+      - *dependencies
+      - &browser
+        name: Install the browser
+        run: bash scripts/install-browser.sh "$ENGINE"
+      - *build
       # Served by e2e/serve.mjs with the headers from public/_headers, so the
-      # suite runs under the production CSP. Firefox and WebKit run in the
-      # job below.
-      - name: Browser tests
-        run: npm run test:e2e -- --project=chromium
-
-      - name: Upload the Playwright report
+      # suite runs under the production CSP.
+      - &suite
+        name: Browser tests
+        run: npm run test:e2e -- --project="$ENGINE" --shard="${PART:-1}/${PARTS:-1}"
+      - &report
+        name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ env.ENGINE }}${{ env.PART }}
           path: frontend/playwright-report/
           retention-days: 14
 
-  # The same suite in the engines behind Firefox and Safari, one job each so a
-  # failure names its engine.
-  e2e-engines:
-    name: Browser tests (${{ matrix.browser }})
+  # Not in a matrix with another engine: the deploy waits for each by its own
+  # result (see webkit below).
+  firefox:
+    name: Browser tests (firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      ENGINE: firefox
+    steps:
+      - *checkout
+      - *node
+      - *dependencies
+      - *browser
+      - *build
+      - *suite
+      - *report
+
+  # WebKit draws without a graphics card here and takes three times as long as
+  # the others, so its tests are divided between three runners. Playwright
+  # divides them by number: every test is in one part, and in one only.
+  webkit-parts:
+    name: WebKit, part ${{ matrix.part }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - browser: firefox
-            no-upgrade: ""
-          # Playwright's WebKit applies upgrade-insecure-requests to the local
-          # http server and then loads nothing; serve.mjs drops the directive
-          # when E2E_NO_UPGRADE is set.
-          - browser: webkit
-            no-upgrade: "1"
+        part: [1, 2, 3]
+    outputs:
+      part-1: ${{ steps.passed.outputs.part-1 }}
+      part-2: ${{ steps.passed.outputs.part-2 }}
+      part-3: ${{ steps.passed.outputs.part-3 }}
     defaults:
       run:
         working-directory: frontend
+    env:
+      ENGINE: webkit
+      PART: ${{ matrix.part }}
+      PARTS: ${{ strategy.job-total }}
+      # Playwright's WebKit applies upgrade-insecure-requests to the local http
+      # server and then loads nothing; serve.mjs drops the directive when asked.
+      E2E_NO_UPGRADE: "1"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *node
+      - *dependencies
+      - *browser
+      - *build
+      - *suite
+      - *report
+      - name: Say that this part has passed
+        id: passed
+        run: echo "part-$PART=passed" >> "$GITHUB_OUTPUT"
 
-      - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Install ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-
-      - name: Build
-        run: npm run build --ignore-scripts
-
-      - name: Browser tests
-        run: npm run test:e2e -- --project=${{ matrix.browser }}
+  # The one check the ruleset knows WebKit by. A skipped job counts as passed
+  # there, and a job is skipped when one it needs fails or the run is cancelled:
+  # hence always(), and not !cancelled(). The result of the three together is
+  # not enough, because after a new run of one part alone it can say success
+  # while another is still failed: so each part has to have said it as well.
+  webkit:
+    name: Browser tests (webkit)
+    needs: webkit-parts
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part has passed
         env:
-          E2E_NO_UPGRADE: ${{ matrix.no-upgrade }}
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.browser }}
-          path: frontend/playwright-report/
-          retention-days: 14
+          RESULT: ${{ needs.webkit-parts.result }}
+          PART_1: ${{ needs.webkit-parts.outputs.part-1 }}
+          PART_2: ${{ needs.webkit-parts.outputs.part-2 }}
+          PART_3: ${{ needs.webkit-parts.outputs.part-3 }}
+        run: |
+          echo "Together: $RESULT. Part 1: $PART_1. Part 2: $PART_2. Part 3: $PART_3."
+          test "$RESULT $PART_1 $PART_2 $PART_3" = "success passed passed passed"
 
   secret-scan:
     name: Secret scan (gitleaks)
@@ -186,20 +223,28 @@ jobs:
           fetch-depth: 0 # gitleaks scans full history, not just the tip
           persist-credentials: false
 
+      # gitleaks itself and not its action, which reads only the commits of the
+      # push or pull request, fetches the program without checking it and wants
+      # a token. The hash is the one in the release's checksums file: change it
+      # with the version. The log is public, so --redact hides what is found.
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl --silent --show-error --fail --location --max-time 60 --retry 3 --output "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/gitleaks.tar.gz" --directory "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner
 
   # The site and its Worker ship only from here, and only once every job above
-  # is green on a push to main: a pull request is checked but never published.
-  # A newer push cancels this run (see `concurrency` at the top), which is safe
-  # at any point, since Cloudflare switches versions only when an upload has
-  # finished.
+  # is green on main: a pull request is checked but never published. To publish
+  # a commit again whose checks have passed, re-run this job alone.
   deploy:
     name: Deploy
-    needs: [frontend, e2e, e2e-engines, secret-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [frontend, e2e, firefox, webkit, secret-scan]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     # A called workflow sees only the secrets its caller hands on, and an
     # environment secret is no exception: without inherit, the deploy job's
     # production environment cannot supply the Cloudflare token.

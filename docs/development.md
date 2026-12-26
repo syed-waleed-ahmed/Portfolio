@@ -38,11 +38,11 @@ From the repository root:
 
 | Command | What it does |
 |---|---|
-| `npm run lint` | ESLint over the app, the Worker, the scripts and the tests |
+| `npm run lint` | ESLint over the app, the Worker, the scripts and the tests, those at the root included |
 | `npm run typecheck` | `tsc --noEmit` with strict settings |
 | `npm test` | Content, translation, routing and Worker tests, then the repository invariants |
 | `npm run build` | The prebuild gate (lint, types, tests, invariants), then client build, SSR build and prerender into `frontend/dist` |
-| `npm run test:e2e` | Playwright and axe against `frontend/dist` (needs a build) |
+| `npm run test:e2e -- --project=chromium` | Playwright and axe against `frontend/dist` (needs a build and, once, [the browsers](#tests)) |
 
 In `frontend/`: `npm run size` checks the size budgets in `.size-limit.js`
 after a build. `npm run build --ignore-scripts` skips the gate, as CI does
@@ -133,9 +133,10 @@ there.
 |---|---|---|
 | Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles and descriptions, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person, each page's own dates), a case study's dates in order, each page's social card (a case study's own, a 1200x630 PNG, none left without a case study), the name's other forms, the form's rules |
 | Translation | `frontend/test/italian.test.ts` | Each case study in both languages with the same figures, links and sections, the same figures in every sentence of the content, no word stuck to the code beside it, and the lines of the scenes in characters inside their grid |
+| Deploy check | `frontend/test/verify-deploy.test.ts` | What `verify-deploy.mjs` says of a site: a good one passes, each thing that can be wrong is named, a connection that breaks once is asked again |
 | IndexNow | `frontend/test/indexnow.test.ts` | Which pages a deploy reports: the sitemap read as address and date, and compared with the one that is live |
-| Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping, byte ranges for the demo films, a missing file answered with a 404 no browser keeps |
-| Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes and on the dock's glass, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, a poster for each demo film and its index before its frames, the Wrangler config, the Node pin, versions, no em dashes |
+| Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data however a send ends, a message through all of the Worker with only Cloudflare and Resend replaced, the limiter's window and alarm, IPv6 keys, email escaping, byte ranges for the demo films, a missing file answered with a 404 no browser keeps |
+| Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes and on the dock's glass, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, a poster for each demo film and its index before its frames, the Wrangler config, the workflows (each action pinned to a commit, read only, a time limit on every job, the jobs `main` waits for, WebKit's check green only with all its parts, no deploy without them), both lockfiles from the npm registry with hashes, the Node pin, versions, links between the documents, no em dashes |
 | Browser | `frontend/e2e/` | The built pages under their production headers, by subject below |
 
 The browser suite answers the contact API, the analytics beacon and Turnstile
@@ -156,11 +157,15 @@ nothing. What each file in `frontend/e2e/` covers:
 | `reload.spec.ts` | A page whose chunk the browser remembers as missing works on the next visit and never reloads more than once; a page brought back after a release is replaced, but not over a message someone has begun |
 | `preferences.spec.ts` | The theme: the system's, the visitor's choice and what is remembered; the two grounds in turns with all text at 7:1 on both, never the other theme's; the caret with reduced motion; print, with what a case study folds away open; a stylesheet that arrives late |
 
-CI runs the suite in Chromium, Firefox and WebKit, one job each. To run one
-engine locally:
+CI runs the suite in Chromium, Firefox and WebKit, the last in three parts at once
+(`--shard=1/3` and so on: the number is in the name of the job). The browsers are
+not part of `npm run install:all`; Playwright downloads the ones it is asked for.
+To run one engine locally:
 
 ```bash
 cd frontend
+node node_modules/@playwright/test/cli.js install chromium firefox webkit   # once
+npm run test:e2e -- --project=chromium
 npm run test:e2e -- --project=firefox
 E2E_NO_UPGRADE=1 npm run test:e2e -- --project=webkit
 ```
@@ -168,11 +173,13 @@ E2E_NO_UPGRADE=1 npm run test:e2e -- --project=webkit
 A test starts without the opening film unless it asks for it (`e2e/support.ts`).
 CI has no graphics card, so there the site leaves out what it leaves out for any
 computer without one ([design](design.md#motion)), and the tests of a WebGL drawing
-are skipped where the browser has no WebGL2.
+are skipped where the browser has no WebGL2. WebKit's screen has the scale 1 there, as
+the other two have everywhere; locally it has Safari's 2 (`playwright.config.ts`).
 
 WebKit needs `E2E_NO_UPGRADE=1` because Playwright's WebKit applies the CSP's
 `upgrade-insecure-requests` to `http://127.0.0.1` and then loads nothing; the
-test server drops that directive when asked.
+test server drops that directive when asked. A run without `--project` takes all
+three engines and fails in WebKit for the same reason.
 
 What is not tested automatically: real delivery through Resend (the Worker
 tests replace the mailer, and the live check reads only whether the secrets
@@ -187,8 +194,9 @@ can judge.
 | `npm ci` fails with `EPERM` on Windows | Vite or the test server holds a native binary open. Stop them first. |
 | A Git Bash argument `/` became `C:/Program Files/Git/` | Git Bash path conversion. Prefix the command with `MSYS_NO_PATHCONV=1`. |
 | The form says the server could not be reached in development | `npm run dev:api` is not running. |
+| Playwright says that a browser's executable does not exist | The browsers are not there yet, or are of an older Playwright. Install them, as under [Tests](#tests). |
 | `npm run build` stops before Vite | The prebuild gate failed; its output names the check. |
-| The opening film does not play | It played in this tab, the address names a section, or the system asks for less motion or less data. A reload plays it in the first case. |
+| The opening film does not play | It played in this tab, the address names a section, the page was reloaded, or the system asks for less motion or less data. A new tab plays it. |
 | Nothing types itself out behind the page | The browser draws without a graphics card, or the system asks for less motion. |
 | The pointer or the scroll bar is the system's own | The pointer needs a mouse or a trackpad, and the bar a browser that lets a page draw it; elsewhere it has the site's colours only. |
 | The wheel does not move the page as far as elsewhere | `components/layout/pace.ts` sets its pace ([design](design.md#motion)). |

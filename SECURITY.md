@@ -13,8 +13,8 @@ Please report privately, not in a public issue:
 
 The site states both at [/.well-known/security.txt](https://www.syedwaleedahmed.me/.well-known/security.txt) (RFC 9116), written at build time.
 
-Include what you found, how to reproduce it, and its impact. I will acknowledge a report within 72 hours and aim
-to fix a high-severity issue within 14 days.
+Include what you found, how to reproduce it, and its impact, in English or Italian. I will acknowledge a report within
+72 hours and aim to fix a high-severity issue within 14 days.
 
 ## Scope
 

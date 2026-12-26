@@ -21,6 +21,7 @@ The page on a phone, a portrait made of the code behind it, a glass bar that hol
 ### Changed
 
 - **A new opening.** A cup is filled with every coffee an Italian bar has a name for, until it runs over, and the line under it says "Coffee is never enough." The caret then takes the line to the middle of the window as it wipes it away, and opens into the page from there.
+- **A reload leaves the reader where they were.** The opening plays once in a tab, on the first visit to the home page. It used to play on every reload and to begin at the top again.
 - **All ways round the site are in the glass bar**, and no longer spread over the page. The buttons that led from one page to another are gone; a project's name is still a link.
 - **The bar is one row in the middle of the window**, on every screen. It makes room for the way back to the top and for the way into a project as they come, and closes up again when they go. Nothing stands over it.
 - **The bar goes by the rules of a phone's own.** On a touch screen it makes itself small while the page goes down, on a phone to the icon of the part being read, and is whole again on the way up or at a press. The lens stretches with the speed of the finger that draws it, and takes the bar along a little past either end; what is pressed gives way and springs back, and the icon in the lens is larger. On the narrowest phones all the icons are still in the one row.
@@ -32,7 +33,10 @@ The page on a phone, a portrait made of the code behind it, a glass bar that hol
 - **The portrait is made of the code behind the page.** As the page opens, the lines that type themselves out in the background rush in from both sides, stop and are the picture, and the background goes on writing. The letters no longer fall into place.
 - **From page to page.** A case study slides in and off again evenly from its first moment to its last, and the way back ends where the page was left.
 - There is less empty room between the parts of every page.
+- On a laptop a case study opens with its facts alone in the window, and the 404 page is whole in it.
 - A name in the bar stays in line with the others under the pointer, instead of growing out of it.
+- **Contact begins with its own line.** A press in the bar ends at "Enough about me. Your turn." with the form under it, where half of that line used to be cut by the top of the window.
+- The introductions, the form and its messages are a little drier in tone, in both languages.
 
 ### Removed
 
@@ -50,6 +54,11 @@ The page on a phone, a portrait made of the code behind it, a glass bar that hol
 - The glass bar let the text under it through unfrosted, so that words ran across its icons.
 - A tap in the bar no longer flashes a grey box over the glass, and holding a finger on it no longer opens the browser's preview of the link.
 - A scene's film that arrives late over a slow connection no longer breaks into a scene that has already played.
+- After a change of language the browser's Back could lead to the page it was pressed on. It leads to the page before.
+- The sitemap names English as the default language, as each page already does.
+- Diagrams were cut at the right on a small laptop, and some of their labels lay on the lines.
+- On paper the portrait was pale pink from the dark theme, and a heading could stand alone at the foot of a page. The photo is printed now, and the home page takes two pages less.
+- Without JavaScript the form on the Italian page was answered in English.
 
 ## [5.0.0] - 2026-12-26
 

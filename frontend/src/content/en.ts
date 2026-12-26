@@ -331,7 +331,7 @@ const words = {
   },
   work: {
     title: "Selected work",
-    intro: "Each project has a case study with the problem, the architecture, how I tested it and what it still cannot do.",
+    intro: "Each project has a case study with the problem, the architecture, how I tested it, and what it still cannot do, because you would find out anyway.",
     caseStudy: "Case study",
     source: "Source",
     demo: "Live demo",
@@ -382,14 +382,14 @@ const words = {
     familiar: "Familiar, not shown here",
   },
   contact: {
-    intro: "Write to me about a role, a project or a collaboration. I reply to every message.",
+    intro: 'Write to me about a role, a project or a collaboration. I reply to every message, even to the ones that open with "quick question".',
     email: "Read by a human. Me.",
     linkedin: "The version of me that wears a suit.",
     github: "The version of me that writes tests.",
   },
   form: {
     labels: { name: "Name", email: "Email", subject: "Subject", message: "Message" },
-    required: "All fields are required.",
+    required: "All fields are required. Yes, the subject too.",
     privacy: "Privacy",
     count: (typed: number, max: number) => `${typed.toLocaleString("en-US")} / ${max.toLocaleString("en-US")} characters`,
     submit: "Send message",
@@ -399,8 +399,8 @@ const words = {
     interaction: "Complete the check above the button, then send again.",
     pending: "The check for bots has not finished. Send again in a moment.",
     unavailable: "The check for bots could not load.",
-    limited: "Too many messages from this network. Please try again in 15 minutes.",
-    failed: "The message could not be sent right now.",
+    limited: "Too many messages from this network. Have a coffee, and try again in 15 minutes.",
+    failed: "The message could not be sent right now. It's not you, it's the server.",
     timeout: "The server took too long to answer.",
     unreachable: "The server could not be reached. Check your connection and try again.",
     orEmail: "You can also email me at",
@@ -459,7 +459,7 @@ const words = {
     title: "This page does not exist.",
     says: "The address may be mistyped, or the page may have moved. The bar below knows the way, which makes one of us.",
   },
-  broken: { text: "This part of the page could not be displayed.", reload: "Reload page" },
+  broken: { text: "This part of the page could not be displayed. It worked on my machine.", reload: "Reload page" },
 };
 
 export const en = {

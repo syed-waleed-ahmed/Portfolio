@@ -31,9 +31,10 @@ test("after each section of the home page comes one scene, and under each job an
       said(films.pisa.line),
       "about",
       said(captcha.line),
-      said(turn),
       "contact",
     ]);
+    // A link to the form leads to the line that gives the visitor the word.
+    await expect(page.locator("#contact > .line:first-child .line__text")).toHaveText(said(turn));
     await expect(page.locator(".role > .stage .line__text")).toHaveText([interview.line, same.line, drawers.line].map(said));
     await expect(page.locator(".role")).toHaveCount(content.experience.length);
   }
@@ -45,6 +46,46 @@ test("no page has two scenes in a row", async ({ page }) => {
     await page.goto(path);
     expect(await page.locator(".stage").count(), path).toBeGreaterThan(1);
     await expect(page.locator(".stage + .stage"), path).toHaveCount(0);
+  }
+});
+
+test("no scene cuts a card or its shadow short of the window's edge, and none makes the page wider", async ({ browser }) => {
+  test.slow();
+  for (const [width, hasTouch] of [
+    [320, true],
+    [390, true],
+    [820, true],
+    [1528, false],
+  ] as const) {
+    const context = await contextWith(browser, { viewport: { width, height: 700 }, hasTouch, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    for (const path of pagesOf("/")) {
+      await page.goto(path);
+      const cut = await page.locator(".stage").evaluateAll((scenes) => {
+        const wide = document.documentElement.clientWidth;
+        const cuts = scenes.flatMap((scene) => {
+          const clips: DOMRect[] = [];
+          for (let around = scene.querySelector(".stage__scene"); around && around.localName !== "main"; around = around.parentElement)
+            if (getComputedStyle(around).overflowX !== "visible") clips.push(around.getBoundingClientRect());
+          return [...scene.querySelectorAll(".stage__scene *")].filter((card) => {
+            const { boxShadow } = getComputedStyle(card);
+            if (boxShadow === "none" || boxShadow.includes("inset")) return false;
+            // How far it is blurred: the third length, after its place.
+            const reach = Number.parseFloat(boxShadow.replace(/rgba?\([^)]*\)/, "").match(/-?[\d.]+px/g)![2]!);
+            const { left, right } = card.getBoundingClientRect();
+            return clips.some((clip) => clip.right < Math.min(right + reach, wide) - 1 || clip.left > Math.max(left - reach, 0) + 1);
+          });
+        });
+        const past = [...document.querySelectorAll(".label")].filter((label) => {
+          const column = label.closest(".stage__scene")!.getBoundingClientRect();
+          const { left, right } = label.getBoundingClientRect();
+          return left < column.left - 1 || right > column.right + 1;
+        });
+        return [...cuts, ...past].map((card) => card.className).concat(document.documentElement.scrollWidth > wide ? ["wider"] : []);
+      });
+      expect(cut, `${path} at ${width}`).toEqual([]);
+    }
+    await context.close();
   }
 });
 

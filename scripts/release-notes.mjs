@@ -2,12 +2,11 @@
 //
 //   node scripts/release-notes.mjs 3.0.0 | gh release create v3.0.0 --title "3.0.0" --notes-file - --verify-tag
 //
-// The changelog is wrapped at about 78 columns, as every Markdown file here
-// is, and a Markdown file on GitHub joins those lines back into paragraphs.
-// Release notes do not: GitHub renders them as it renders a comment, where
-// every line break is kept. This joins each paragraph and each list item back
-// into one line before the notes are published, and leaves headings, tables,
-// quotes and code blocks as they are.
+// Many entries of the changelog are wrapped, and a Markdown file on GitHub joins
+// their lines back into paragraphs. Release notes do not: GitHub renders them as
+// it renders a comment, where every line break is kept. This joins each
+// paragraph and each list item back into one line before the notes are
+// published, and leaves headings, tables, quotes and code blocks as they are.
 import { readFileSync } from "node:fs";
 
 // A line that starts a block of its own rather than continuing the one above.

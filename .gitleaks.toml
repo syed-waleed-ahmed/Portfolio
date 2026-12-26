@@ -6,7 +6,7 @@ useDefault = true
 # The Cloudflare Web Analytics token is public by design: every page sends it
 # to every visitor in the beacon's markup (frontend/src/head.ts). It names the
 # site to count, and grants nothing.
-[allowlist]
+[[allowlists]]
 description = "Cloudflare Web Analytics beacon token, public in every page"
 regexTarget = "line"
 regexes = ['''data-cf-beacon=''']

@@ -26,9 +26,12 @@ npm run dev
 ## Checks
 
 ```bash
-npm run build      # lint, types, tests and the repository invariants, then the build
-npm run test:e2e   # browser tests against that build
+npm run build                             # lint, types, tests and the repository invariants, then the build
+npm run test:e2e -- --project=chromium    # browser tests against that build
 ```
+
+The browser tests need Playwright's browsers, which [Tests](docs/development.md#tests) says how to install, with the
+commands for the other two engines.
 
 CI runs the same checks in Chromium, Firefox and WebKit, and adds size budgets and a scan for secrets.
 

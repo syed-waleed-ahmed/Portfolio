@@ -1,10 +1,14 @@
 name: Health check
 
-# Once a day, checks what the site rests on outside the repository: the
-# contact API and its secrets, the domain's registration, and the DNS records
-# that mail, certificates and Search Console depend on. A failed run emails
-# the repository owner, so a break is noticed by the owner rather than by a
-# visitor. It only reads: it never sends a message or changes a record.
+# Once a day, checks that the site answers and what it rests on outside the
+# repository: the contact API's secrets, the date security.txt ends, the
+# domain's registration, and the DNS records that mail, certificates and Search
+# Console depend on. A failed run emails the repository owner, so a break is
+# noticed by the owner rather than by a visitor. It only reads: it never sends a
+# message or changes a record.
+#
+# GitHub switches a schedule off in a public repository after 60 days without
+# activity in it (docs/deployment.md).
 on:
   schedule:
     - cron: "23 6 * * *"
@@ -15,15 +19,43 @@ permissions:
 
 jobs:
   health:
-    name: Contact API health
+    name: Pages and contact API
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SITE: https://www.syedwaleedahmed.me
     steps:
-      - name: Read /api/health
+      # Cloudflare serves the pages without the Worker the next step asks.
+      - name: Read the home page
         run: |
-          body="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 https://www.syedwaleedahmed.me/api/health)"
+          page="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 "$SITE/")"
+          grep --quiet '<h1' <<< "$page"
+
+      - name: Read /api/health
+        if: ${{ !cancelled() }}
+        run: |
+          body="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 "$SITE/api/health")"
           echo "$body"
-          echo "$body" | jq -e '.status == "ok" and .mailer == "configured" and .turnstile == "configured"' > /dev/null
+          jq -e '.status == "ok" and .mailer == "configured" and .turnstile == "configured"' > /dev/null <<< "$body"
+
+      # Written at build time for 364 days, so it ends only if nothing is deployed
+      # for as long. Past its date the file counts as stale (RFC 9116), and
+      # whoever found a weakness has nowhere to report it.
+      - name: Read security.txt
+        if: ${{ !cancelled() }}
+        run: |
+          file="$(curl --silent --show-error --fail --max-time 20 --retry 3 --retry-delay 10 "$SITE/.well-known/security.txt")"
+          expires="$(sed -n 's/^Expires: //p' <<< "$file")"
+          if [ -z "$expires" ]; then
+            echo "::error::security.txt has no Expires line."
+            exit 1
+          fi
+          days=$(( ($(date -d "$expires" +%s) - $(date +%s)) / 86400 ))
+          echo "security.txt ends on $expires, in $days days."
+          if [ "$days" -lt 30 ]; then
+            echo "::error::security.txt expires in $days days: run the CI workflow on main, which deploys and writes a new date."
+            exit 1
+          fi
 
   zone:
     name: Domain and DNS

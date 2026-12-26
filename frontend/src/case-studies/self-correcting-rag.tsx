@@ -11,8 +11,6 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("self-correcting-rag")!;
 
 const system: DiagramSpec = {
-  width: 900,
-  height: 410,
   nodes: [
     { id: "client", label: "Web UI, CLI", note: "static site, terminal", x: 110, y: 60, kind: "actor" },
     { id: "api", label: "FastAPI service", note: "Render Free, Frankfurt", x: 380, y: 60, width: 190 },

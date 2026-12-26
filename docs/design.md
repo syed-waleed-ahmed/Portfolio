@@ -101,7 +101,8 @@ proportions.
   once.
 - **Between two sections** there is one scene of the trade, and never two. What
   belongs to a job is under that job, and what belongs to a project is on its
-  case study. The line before the form says that it is the visitor's turn.
+  case study. The contact section opens with a line that says it is the
+  visitor's turn.
 - **The container** stops at 80rem. From 72rem each section, on the home page and
   on a case study, puts its title and summary in a sticky left column and the
   content beside it, so the page uses the width without stretching lines.
@@ -177,9 +178,12 @@ it".
   sections there.
 - Text keeps the measure; diagrams and tables take the full column and scroll
   sideways rather than shrinking their text, with a shadow at the edge that has
-  more to show. A diagram is never drawn narrower than 50rem, which keeps its
-  smallest labels near 10px; a table's caption wraps to the frame and stays in it
-  while the columns scroll.
+  more to show. A diagram is cut to what is drawn in it, has no frame of its own
+  in a fold, and is never drawn narrower than 47rem, which keeps its smallest labels
+  near 10px; a table's caption wraps to the frame and stays in it while the columns
+  scroll.
+- **From 64rem a case study's header fills the window over the dock**, so that no
+  scene looks in at its foot before the reader goes on.
 
 ## Components worth knowing
 
@@ -262,7 +266,7 @@ it".
   it lands. On the 404 page the net stands alone.
 - **Code wall** (`components/ui/CodeWall.tsx`, `discover.ts`, `wall.ts`): the top of
   the 404 page. The camera draws back from a wall of code until two lines can be
-  read in it.
+  read in it. It takes what the rest of the page leaves of the window.
 - **Footer** (`components/layout/SiteFooter.tsx`): one line, signed as code is: a
   comment and `git blame waleed`, which leads to the source. Every page but the
   home page, which has the contact section, also has `sudo hire waleed`, which
@@ -365,7 +369,7 @@ rules that hold for all of it:
 
 | Piece | Where | What it does |
 |---|---|---|
-| Opening film | `components/home/Opening.tsx`, `brew.ts`, `Opening.css`, `public/opening.js` | The caret comes down on an empty window with a cup. Into the cup fall the names of the coffees of an Italian bar, one after the other, until it runs over, while the caret writes "Coffee is never enough." under it. It draws the line to the middle of the window as it wipes it away, grows as high as the window there and opens into the page, all in less than five seconds. It plays on the first visit and on every reload, and the page does not scroll until it is over. Escape ends it, and it ends itself on a computer too slow for it. It does not play on the way back from a case study, on a link to a section, or when the page replaces itself after a release |
+| Opening film | `components/home/Opening.tsx`, `brew.ts`, `Opening.css`, `public/opening.js` | The caret comes down on an empty window with a cup. Into the cup fall the names of the coffees of an Italian bar, one after the other, until it runs over, while the caret writes "Coffee is never enough." under it. It draws the line to the middle of the window as it wipes it away, grows as high as the window there and opens into the page, all in less than five seconds. It plays once in a tab, and the page does not scroll until it is over. Escape ends it, and it ends itself on a computer too slow for it. A reload leaves the reader where they were, without it, and it does not play on a link to a section either |
 | Portrait | `components/home/tokenPortrait.ts`, `components/ui/rush.ts` | As the film opens (`handover.ts`) the lines of the code behind the page rush in from both sides and are the picture, then it lights each part of the claim in turn |
 | Caret and lines | `components/ui/travel.ts`, `components/home/caret.ts` | One caret comes down on each stop from above, in 0.14 to 0.4 seconds; where the next one is above it, it goes out at the foot of the window and comes in at its head, in one fall. It is the stop's own caret that falls, so it goes with the page and never runs after it. Whoever was sent to a part by the dock finds it behind that part's title, where it stays until they scroll. It leaves no line half written that is still to be seen. A line it begins once it is there, at no more than 50 keystrokes a second |
 | Scenes | `components/home/Stage.tsx`, `follow.ts` | Pinned for one window of scroll, and played by it. A page that stopped there from one moment to the next would seem to be stuck, so a scene slows down into its place over one window of scroll, begins to play on its way there, and is taken along again as softly, with its end behind it. Under a finger not pinned, and played by the clock |
@@ -394,8 +398,9 @@ stylesheet back to check for it.
 `src/styles/print.css` prints ink on white in either theme. A scene is printed
 with its words and without its picture, the caret's lines and the resume's links
 are whole, what a case study folds away lies open, and the address of each external
-link is spelled out. The dock, the background, the opening film, the demo films, the
-end of the home page and the form are left out.
+link is spelled out. The portrait is printed as the photo it is made from. The dock,
+the background, the opening film, the demo films, the projects' pictures of characters,
+the end of the home page and the form are left out.
 
 ## Generated assets
 

@@ -96,7 +96,7 @@ export default [
   },
   // One sheet for every page: the opening film, the dock and most of the scenes
   // are drawn in it instead of in pictures or scripts.
-  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "19 kB" },
+  { name: "The stylesheet every page waits for", path: "dist/assets/index-*.css", gzip: true, limit: "19.5 kB" },
   { name: "The one font file", path: "dist/fonts/*.woff2", ...asItIs, limit: "36 kB" },
   // The scroll plays these, so each is whole before it moves. The home page has
   // three, each asked for near its scene; a case study has one.

@@ -31,7 +31,7 @@ does, and what it cannot do. What an engineer wants to know is folded into the p
 flowchart LR
   browser["Browser"]
   pages["Cloudflare<br/>prerendered pages from frontend/dist,<br/>strict security headers"]
-  worker["Worker<br/>validate, limit, send"]
+  worker["Worker<br/>validate, check, limit, send"]
   limits[("Durable Objects<br/>one per client,<br/>one for the day's total")]
   resend["Resend"]
   inbox["Inbox"]
@@ -97,20 +97,21 @@ npm run dev:api      # optional: the contact API on :8787 (run npm ci --prefix d
 | `npm run lint` and `npm run typecheck` | ESLint and TypeScript |
 | `npm test` | Content, translation, routing and Worker tests, then the repository invariants |
 | `npm run build` | The checks above, then build and prerender into `frontend/dist` |
-| `npm run test:e2e` | Browser tests against the build, under its production headers |
+| `npm run test:e2e -- --project=chromium` | Browser tests against the build, under its production headers |
 
 More in [docs/development.md](docs/development.md).
 
 ## Quality checks
 
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
-text contrast in both themes, a strict CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser
-suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 280 to 2560px, both languages,
-the page under a finger, the scenes, the films, the form and print) and gitleaks over the full history. The site deploys only after all of it
-passes; each deploy is checked against the live origin, then IndexNow is told which pages it changed.
+text contrast in both themes, a strict CSP, pinned actions and packages, the deploy configuration), a build, size
+budgets, `npm audit`, the browser suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout
+from 280 to 2560px, both languages, the page under a finger, the scenes, the films, the form and print) and gitleaks
+over the full history. The site deploys only after all of it passes; each deploy is checked against the live origin and
+taken back if it fails there, then IndexNow is told which pages it changed.
 
-Between deploys, a daily check reads the contact API's health, the date the domain's registration ends and the
-DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
+Between deploys, a daily check reads the home page, the contact API's health, the date the domain's registration ends
+and the DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in
 [docs/deployment.md](docs/deployment.md).
 
 ## Documentation
@@ -136,4 +137,6 @@ Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 ## License
 
 MIT, see [LICENSE](LICENSE). You are welcome to adapt it for your own site; replace the content in
-`frontend/src/content/`, the case studies in `frontend/src/case-studies/` and the images in `frontend/public/`.
+`frontend/src/content/`, the case studies in `frontend/src/case-studies/`, the films in `frontend/src/assets/` and the
+images in `frontend/public/`. The font, Hanken Grotesk, has the
+[SIL Open Font License](frontend/public/fonts/OFL-hanken-grotesk.txt).

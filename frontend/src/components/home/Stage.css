@@ -10,9 +10,9 @@
        the middle, or there would be more nothing than scene. */
     --view: 100svh;
 
+    /* What swings past its edge is cut at the window's (main, in base.css), and not
+       here: a shadow would end in a line down the page. */
     padding-block: var(--section-space);
-    /* What swings past the edge of a phone does not widen the page. */
-    overflow-x: clip;
 
     & .line {
       font-size: clamp(1.875rem, min(9vw, 7.4svh), 5rem);
@@ -106,7 +106,11 @@
     display: grid;
     place-items: center;
     --fan: 7deg;
-    /* How much larger the hand is than what lay on the shelf. */
+    /* How far down the pile the hand turns, how far that and the one on top of it
+       part, and how much larger they are than what lay on the shelf. */
+    --turns: 14rem;
+    --up: 0rem;
+    --down: 3.5rem;
     --nearer: 0;
     --top: 1.3;
 
@@ -117,26 +121,50 @@
       --fan: 4deg;
     }
 
-    /* On a phone's side all of the shelf is seen at once. */
-    @media (max-height: 33.99rem) {
-      min-height: 17rem;
-    }
-
-    @media (max-width: 47.99rem) and (pointer: coarse) {
-      --nearer: 0.14;
-      --top: 1.55;
-    }
-
-    @media (max-width: 22.5rem) and (pointer: coarse) {
-      --top: 1.35;
-    }
-
     @media (min-width: 48rem) {
       --fan: 15deg;
     }
 
     @media (min-width: 48rem) and (min-height: 34rem) {
       min-height: 22rem;
+    }
+
+    /* Under a finger it fills the room the shelf has left, and no card goes past the column. */
+    @media (pointer: coarse) {
+      --up: 2rem;
+      --down: 3rem;
+      --nearer: 0.15;
+      --top: 1.5;
+    }
+
+    @media (max-width: 47.99rem) and (pointer: coarse) {
+      --fan: 8deg;
+      min-height: 24rem;
+    }
+
+    @media (max-width: 29.99rem) and (pointer: coarse) {
+      --fan: 5deg;
+      --turns: 70cqw;
+      --up: 4.5rem;
+      --down: 2.5rem;
+      --nearer: 0.2;
+      --top: 1.7;
+    }
+
+    @media (max-width: 22.5rem) and (pointer: coarse) {
+      --fan: 4deg;
+      --nearer: 0.1;
+      --top: 1.4;
+    }
+
+    /* On a phone's side all of the shelf is seen at once. */
+    @media (max-height: 33.99rem) {
+      --up: 0.5rem;
+      --down: 1.75rem;
+      --nearer: 0;
+      --top: 1.3;
+
+      min-height: 17rem;
     }
   }
 
@@ -161,9 +189,9 @@
     color: var(--color-print);
     box-shadow: var(--shadow-pop);
     /* From where it lies on its shelf into a hand of cards. */
-    transform: translate(calc(var(--x) * var(--away) * 1cqw), calc(var(--y) * var(--away) * 1cqh))
+    transform: translate(calc(var(--x) * var(--away) * 1cqw), calc(var(--y) * var(--away) * 1cqh - var(--up) * (1 - var(--away))))
       rotate(calc(var(--r) * var(--away) + (var(--i) - 3) * (1 - var(--away)) * var(--fan))) scale(calc(1 + var(--nearer) * (1 - var(--away))));
-    transform-origin: 50% calc(50% + 14rem * (1 - var(--away)));
+    transform-origin: 50% calc(50% + var(--turns) * (1 - var(--away)));
 
     /* Drawn once on a phone, shadow and all, and then only moved. */
     .stage[data-seen] & {
@@ -333,7 +361,7 @@
     background-color: var(--color-accent);
     color: var(--color-bg);
     opacity: calc((1 - var(--away)) * 6);
-    transform: perspective(60rem) translateY(calc(3.5rem * (1 - var(--away)))) rotateX(calc(90deg * var(--away)))
+    transform: perspective(60rem) translateY(calc(var(--down) * (1 - var(--away)))) rotateX(calc(90deg * var(--away)))
       scale(calc(1 + (var(--top) - 1) * (1 - var(--away))));
     transform-origin: 50% 50%;
 

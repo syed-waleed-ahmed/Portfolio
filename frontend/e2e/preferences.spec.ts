@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { en } from "../src/content/en.ts";
 import { PERSON } from "../src/content/site.ts";
-import { expect, hydrated, LANGUAGES, pixels, test, unfold, violations } from "./support.ts";
+import { expect, hasWebGL, hydrated, LANGUAGES, pixels, test, unfold, violations } from "./support.ts";
 
 // Inside a size container, Chromium takes a stylesheet that arrives after
 // the page for a change of style: a transition declared on a link at rest
@@ -90,10 +90,14 @@ test("print hides what paper cannot do, and spells out the links and the lines",
   await page.goto("/");
   await hydrated(page);
   await expect(page.locator(".caret--writes").last()).toBeAttached();
+  if (await hasWebGL(page)) await expect(page.locator(".portrait")).toHaveAttribute("data-live", "true", { timeout: 15_000 });
   await page.emulateMedia({ media: "print" });
   for (const hidden of [".dock", ".contact-form", ".cup", ".ending", ".flow", ".caret", ".film", ".captcha", ".labels"]) {
     await expect(page.locator(hidden).filter({ visible: true }), hidden).toHaveCount(0);
   }
+  // The photo is printed, and not the portrait in words, which has the colours of the theme.
+  await expect(page.locator(".portrait canvas")).toBeHidden();
+  await expect(page.locator(".portrait img")).toHaveCSS("opacity", "1");
   // What the caret writes is on paper whole, wherever the page was, and once.
   const { line } = en.words.captcha;
   for (const letter of await page.locator(".stage--captcha .line__meant .line__letter").all()) await expect(letter).toBeVisible();

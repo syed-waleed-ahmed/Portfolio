@@ -199,17 +199,17 @@ test("the resume rises with its line, and the caret waits behind the line before
   await expect.poll(() => written(".line--brief")).toBe(solid(brief.line));
   for (const sheet of await page.locator(".sheet").all()) await expect(sheet).toHaveCSS("opacity", "1");
 
-  const last = "main > .stage + .line:not(.line--brief)";
+  const last = "#contact > .line";
   await put(page, last, 0.95);
   await expect.poll(() => written(last)).toBe("");
-  await put(page, "#contact", 0.3);
+  await put(page, last, 0.3);
   await expect.poll(() => written(last)).toBe(solid(turn));
   // Behind the full stop, and not in the form: there it would look as if the
   // visitor were typing already.
   const caret = page.locator(`${last} .caret--writes`);
   await expect(caret).toHaveAttribute("data-rests");
   await expect(caret).toHaveAttribute("data-here");
-  await expect(page.locator("#contact .caret")).toHaveCount(0);
+  await expect(page.locator("#contact .caret")).toHaveCount(1);
 });
 
 for (const [width, height] of [

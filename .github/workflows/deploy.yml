@@ -1,23 +1,15 @@
 name: Deploy
 
 # Builds the frontend and publishes it to Cloudflare Workers as static assets
-# (frontend/wrangler.jsonc). Nothing reaches the site except through this file:
-#
-#   * ci.yml calls it once every check has passed on a push to main, so a
-#     commit that fails lint, a test, a size budget or the audit never ships.
-#   * workflow_dispatch republishes main by hand, with no new commit.
+# (frontend/wrangler.jsonc). Nothing reaches the site except through this file,
+# and nothing starts it but ci.yml, once every check has passed on the same
+# commit of main: one that fails a test, a size budget or the audit never ships.
 #
 # The Worker that serves the contact API ships in the same deploy. Its mail
 # settings are secrets set once with `wrangler secret put`; the verification
 # step fails while they are missing (docs/deployment.md).
 on:
   workflow_call:
-    inputs:
-      ref:
-        description: The commit to deploy. Defaults to the one that started the run.
-        type: string
-        default: ""
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,8 +33,9 @@ jobs:
       url: ${{ env.SITE_URL }}
     env:
       # The origin the published build is verified against: the first route in
-      # frontend/wrangler.jsonc and the canonical URL in index.html. The
-      # invariants test fails if the three stop agreeing.
+      # frontend/wrangler.jsonc and SITE.url in src/content/site.ts, which every
+      # canonical link starts with. The invariants test fails if the three stop
+      # agreeing.
       SITE_URL: https://www.syedwaleedahmed.me
     defaults:
       run:
@@ -50,7 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
       - name: Use Node.js from .nvmrc
@@ -68,10 +60,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      # No --ignore-scripts on the build: the prebuild gate (lint, content
-      # tests, repository invariants) runs here too. After CI it repeats checks
-      # that just passed, which costs seconds; for a manual run it is the only
-      # gate there is.
+      # No --ignore-scripts on the build: the prebuild gate (lint, types, tests,
+      # invariants) runs here too. It repeats checks that have just passed, which
+      # costs seconds, and this is the build that is published.
       - name: Build, behind the prebuild gate
         run: npm run build
 
@@ -80,7 +71,9 @@ jobs:
       # before the token exists in the environment.
       - name: Install Wrangler from its lockfile
         working-directory: deploy
-        run: npm ci --ignore-scripts
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
 
       # The sitemap the site serves before this deploy, so the IndexNow step can
       # send only the pages whose lastmod moved. If it cannot be read, that
@@ -102,8 +95,11 @@ jobs:
       # The live site must now serve this build, apply every rule in _headers
       # and answer unknown paths with the 404 page. A failure here means the
       # deploy went out wrong, so it fails the run rather than passing quietly.
+      # The step has a limit of its own, well over what the script takes: at the
+      # job's limit the run would be cancelled, and the step below skipped.
       - name: Verify the live site
         id: verify
+        timeout-minutes: 5
         run: node scripts/verify-deploy.mjs "$SITE_URL"
 
       # The version before is up again within seconds, while the run stays

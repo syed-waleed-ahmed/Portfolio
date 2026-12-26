@@ -81,13 +81,15 @@ await writeFile(new URL("_redirects", DIST), `${redirects.join("\n")}\n`);
 
 // Each page's lastmod is the day its own content last changed (metaFor in
 // meta.ts), so a search engine recrawls the case study that changed rather
-// than all of them.
+// than all of them. Its languages are the ones its head names (src/head.ts).
 const urls = pages
   .filter((page) => page.indexable)
-  .map(
-    (page) =>
-      `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n${page.alternates.map(({ locale, path }) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${SITE.url}${path}" />\n`).join("")}  </url>`
-  );
+  .map(({ path, updated, alternates }) => {
+    const languages = [...alternates, { locale: "x-default", path: alternates[0].path }]
+      .map((other) => `    <xhtml:link rel="alternate" hreflang="${other.locale}" href="${SITE.url}${other.path}" />\n`)
+      .join("");
+    return `  <url>\n    <loc>${SITE.url}${path}</loc>\n    <lastmod>${updated}</lastmod>\n${languages}  </url>`;
+  });
 await writeFile(
   new URL("sitemap.xml", DIST),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`

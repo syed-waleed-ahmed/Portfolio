@@ -59,9 +59,11 @@ test("the alarm deletes everything once the window has passed", async () => {
   const limiter = new ContactLimiter({ storage }, undefined, () => now);
   await limiter.fetch();
   assert.deepEqual(alarms, [CLIENT.windowMs]);
-  now = CLIENT.windowMs + 1;
+  // At the very moment it was set for, or it would set itself again for the same one.
+  now = CLIENT.windowMs;
   await limiter.alarm();
   assert.equal(data.size, 0, "no submission times are kept after the window");
+  assert.equal(alarms.length, 1);
 });
 
 test("clients are keyed by IPv4 address and by IPv6 /56", () => {

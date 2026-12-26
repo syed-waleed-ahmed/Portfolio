@@ -50,10 +50,11 @@ test("without a range, or with one it does not support, the whole video is sent 
   assert.equal((await ask({ Range: "bytes=0-1" }, "HEAD")).status, 200);
 });
 
-test("a range past the end is refused with the video's size", async () => {
+test("a range past the end is refused with the video's size, and no browser keeps the refusal", async () => {
   const response = await ask({ Range: "bytes=10-" });
   assert.equal(response.status, 416);
   assert.equal(response.headers.get("Content-Range"), "bytes */10");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
 test("a missing video, or one the browser already holds, is passed on as it is", async () => {
