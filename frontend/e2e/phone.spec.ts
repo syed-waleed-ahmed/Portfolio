@@ -155,8 +155,18 @@ test("a finger that begins on a scene scrolls the page up and down, and not to t
   await bring(page, `${interview} .stage__scene`, 0.2);
   await ends(page, interview);
   const cdp = await page.context().newCDPSession(page);
+  // Where the page has come to rest: a slow machine still brings it the last
+  // few pixels of a finger that has let go.
+  const rests = () =>
+    page.evaluate(async () => {
+      for (let at = -1; at !== scrollY;) {
+        at = scrollY;
+        await new Promise((then) => setTimeout(then, 250));
+      }
+      return scrollY;
+    });
   const draw = async (dx: number, dy: number) => {
-    const at = await page.evaluate(() => scrollY);
+    const at = await rests();
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", part: number) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200 + dx * part, y: 450 + dy * part }] });
     await touch("touchStart", 0);
@@ -166,7 +176,7 @@ test("a finger that begins on a scene scrolls the page up and down, and not to t
     }
     const go = await goes(page, interview);
     await touch("touchEnd", 1);
-    return { moved: Math.abs((await page.evaluate(() => scrollY)) - at), go };
+    return { moved: Math.abs((await rests()) - at), go };
   };
   const up = await draw(12, -150);
   expect(up.moved).toBeGreaterThan(80);
