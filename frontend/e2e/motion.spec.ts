@@ -34,8 +34,20 @@ test("a project's scene plays once and comes to rest within five seconds", async
   const scene = page.locator(".plate").first();
   // Until it is seen it waits at its beginning.
   await expect(scene).not.toContainText(due);
+  // By the page's own clock: a slow browser may take a while to begin.
+  await scene.evaluate((plate) => {
+    const changes: number[] = [];
+    Object.assign(window, { changes });
+    new MutationObserver(() => changes.push(performance.now())).observe(plate, { subtree: true, childList: true, characterData: true });
+  });
   await scene.scrollIntoViewIfNeeded();
-  const played = await rests(() => scene.textContent());
+  await expect(scene).toContainText(due);
+  const quiet = () => page.evaluate(() => performance.now() - (window as unknown as { changes: number[] }).changes.at(-1)!);
+  await expect.poll(quiet).toBeGreaterThan(1500);
+  const played = await page.evaluate(() => {
+    const { changes } = window as unknown as { changes: number[] };
+    return changes.at(-1)! - changes[0]!;
+  });
   expect(played).toBeGreaterThan(1000);
   expect(played).toBeLessThan(5000);
   await expect(scene).toContainText(due);
