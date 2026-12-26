@@ -1,0 +1,214 @@
+@layer components {
+  /* The box everybody has argued with (Captcha.tsx), as wide as the page. The
+     street is 24 squares long and four high, and seen is what makes them as
+     large as the height of the window allows: four in the middle of a phone. */
+  .stage--captcha .stage__scene {
+    gap: var(--space-5);
+  }
+
+  .captcha {
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+
+    & > p {
+      padding: var(--space-3) var(--space-4);
+      background-color: var(--color-accent);
+      font-size: var(--text-base);
+      line-height: var(--leading-snug);
+      color: var(--color-bg);
+
+      & > b {
+        font-size: var(--text-xl);
+        line-height: 1.1;
+        color: inherit;
+      }
+    }
+  }
+
+  .captcha__street {
+    margin: var(--space-2);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+
+  .captcha__grid {
+    position: relative;
+    display: grid;
+    --seen: 4;
+    --square: calc(100cqi / var(--seen));
+
+    grid-template-columns: repeat(24, 1fr);
+    aspect-ratio: 6;
+    width: calc(2400% / var(--seen));
+    margin-inline-start: calc((var(--seen) - 24) * 50% / var(--seen));
+
+    @media (max-height: 54rem) {
+      --seen: 6;
+    }
+
+    @media (min-width: 40rem) {
+      --seen: 8;
+    }
+
+    /* A phone on its side: the whole height of the street over the dock. */
+    @media (min-width: 40rem) and (max-height: 33.99rem) {
+      --seen: 14;
+    }
+
+    @media (min-width: 56rem) {
+      --seen: 12;
+    }
+
+    @media (min-width: 56rem) and (max-height: 54rem) {
+      --seen: 16;
+    }
+
+    @media (min-width: 56rem) and (max-height: 46rem) {
+      --seen: 20;
+    }
+
+    @media (min-width: 56rem) and (max-height: 42rem) {
+      --seen: 24;
+    }
+
+    & > svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* A square. What is chosen is framed, and has a tick in its corner. All of
+       that goes by the size of the square, which on a small phone is a quarter
+       of what it is on a desk. */
+    & > i {
+      --on: 0;
+      --tick: clamp(1rem, var(--square) * 0.36, 1.8rem);
+      --edge: calc(var(--square) * 0.07);
+      --from-left: var(--edge);
+
+      position: relative;
+      box-shadow:
+        inset 0 0 0 2px var(--color-surface),
+        inset 0 0 0 calc(var(--on) * min(0.6rem, var(--square) * 0.09)) var(--color-surface);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: var(--edge) auto auto var(--from-left);
+        width: var(--tick);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background-color: var(--color-accent);
+        scale: var(--on);
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: calc(var(--edge) + var(--tick) * 0.2) auto auto calc(var(--from-left) + var(--tick) * 0.35);
+        width: calc(var(--tick) * 0.3);
+        height: calc(var(--tick) * 0.5);
+        border: solid var(--color-bg);
+        border-width: 0 calc(var(--tick) * 0.11) calc(var(--tick) * 0.11) 0;
+        rotate: 45deg;
+        scale: var(--on);
+      }
+    }
+
+    /* The lamps and the pole stand on the left of these: the tick would cover
+       what it is about. */
+    & > .is-sure + .is-sure,
+    & > .is-pole {
+      --from-left: calc(var(--square) - var(--edge) - var(--tick));
+    }
+
+    & > .is-sure {
+      --on: clamp(0, (var(--go) - var(--at)) * 30, 1);
+      --at: 0.06;
+
+      & + .is-sure {
+        --at: 0.13;
+      }
+
+      &:nth-of-type(36) {
+        --at: 0.2;
+      }
+
+      &:nth-of-type(37) {
+        --at: 0.27;
+      }
+    }
+
+    /* Yes. No. Yes. No. Well, yes. The lower square a little later. */
+    & > .is-pole {
+      --then: calc(var(--go) - var(--late, 0));
+      --on: calc(
+        clamp(0, (var(--then) - 0.38) * 40, 1) - clamp(0, (var(--then) - 0.48) * 40, 1) + clamp(0, (var(--then) - 0.56) * 40, 1) -
+          clamp(0, (var(--then) - 0.66) * 40, 1) + clamp(0, (var(--then) - 0.8) * 40, 1)
+      );
+
+      &:nth-of-type(85) {
+        --late: 0.04;
+      }
+    }
+  }
+
+  .captcha__street {
+    background-color: color-mix(in srgb, var(--color-far) 35%, var(--color-surface));
+  }
+
+  .captcha__far {
+    fill: var(--color-far);
+  }
+
+  .captcha__near {
+    fill: var(--color-near);
+  }
+
+  .captcha__road {
+    fill: var(--color-sunk);
+  }
+
+  .captcha__lines {
+    stroke: var(--color-ink-muted);
+    stroke-width: 8;
+  }
+
+  .captcha__crossing,
+  .captcha__glass {
+    fill: var(--color-paper);
+  }
+
+  .captcha__bus {
+    fill: var(--color-vivid);
+  }
+
+  .captcha__wheel {
+    fill: var(--color-ink-muted);
+    stroke: var(--color-print);
+    stroke-width: 8;
+  }
+
+  .captcha__box,
+  .captcha__pole {
+    fill: var(--color-print);
+    stroke: var(--color-paper);
+    stroke-width: 4;
+  }
+
+  /* Red, amber and green, the green lit. */
+  .captcha__lamp {
+    fill: var(--color-vivid);
+
+    & + & {
+      fill: var(--color-warning);
+    }
+
+    & + & + & {
+      fill: var(--color-success);
+    }
+  }
+}

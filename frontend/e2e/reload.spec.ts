@@ -1,8 +1,9 @@
-// A page whose own script did not load (src/startOver.ts).
+// A page whose own script did not load (src/startOver.ts), and a page that is
+// older than the site (src/stayCurrent.ts).
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Browser } from "@playwright/test";
-import { BEACON, expect, hydrated, test } from "./support.ts";
+import type { Browser, Page } from "@playwright/test";
+import { BEACON, contextWith, expect, hydrated, test } from "./support.ts";
 
 // The page and its files, with another answer for that script for as long as
 // `instead` is set, under the headers of the host: the browser may keep it
@@ -42,7 +43,7 @@ const site = async (browser: Browser, baseURL: string | undefined, instead: Answ
     response.end(answer.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const context = await browser.newContext();
+  const context = await contextWith(browser, {});
   return {
     state,
     visit: async () => {
@@ -78,4 +79,38 @@ test("is reloaded once and no more if the script is there and fails, and can sti
   expect(state.visits).toBe(2);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await close();
+});
+
+// The site changes while the page is open: the host now names another script.
+const release = async (page: Page) => {
+  await page.route("/", async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replace(/(src="\/assets\/index-)/, "$1next-") });
+  });
+  await page.evaluate(() => {
+    document.documentElement.dataset.old = "";
+  });
+};
+const comeBack = (page: Page) => page.evaluate(() => void dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+
+test("a page brought back after a release is replaced by the new one", async ({ page }) => {
+  await page.goto("/");
+  await hydrated(page);
+  await comeBack(page);
+  await page.waitForTimeout(500);
+  await release(page);
+  const reloaded = page.waitForEvent("domcontentloaded");
+  await comeBack(page);
+  await reloaded;
+  expect(await page.evaluate(() => document.documentElement.dataset.old)).toBeUndefined();
+});
+
+test("a release never takes away a message that has been started", async ({ page }) => {
+  await page.goto("/");
+  await hydrated(page);
+  await page.getByLabel("Message", { exact: true }).fill("Hello");
+  await release(page);
+  await comeBack(page);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => document.documentElement.dataset.old)).toBe("");
 });

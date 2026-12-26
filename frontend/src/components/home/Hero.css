@@ -1,79 +1,67 @@
 @layer components {
   .hero {
-    padding-block: clamp(var(--space-10), 6vw, var(--space-20)) clamp(var(--space-12), 6vw, var(--space-16));
+    display: grid;
+    min-height: 100svh;
+    overflow-x: clip;
   }
 
-  /* Phone: copy, then the facts, with a small portrait beside the status.
-     Desktop: copy on the left, portrait on the right, facts across the
-     bottom of both. */
+  /* The portrait stands on the foot of the window, behind the dock: under the
+     copy where the window is upright, beside it where it is not. */
   .hero__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-8) var(--space-6);
+    /* On a phone from edge to edge. */
+    --portrait: min(100% + 2 * var(--gutter), 60svh, 44rem);
 
-    @media (min-width: 64rem) {
-      column-gap: clamp(var(--space-10), 6vw, var(--space-20));
-      align-items: center;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--space-6);
+    padding-block-start: var(--space-8);
+
+    @media (min-width: 64rem) and (min-aspect-ratio: 1), (min-width: 36rem) and (max-height: 32rem) {
+      --portrait: min(42vw, 76svh, 44rem);
+
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: none;
+      gap: 0;
     }
   }
 
   .hero__copy {
-    display: grid;
-    gap: var(--space-6);
-    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+    align-self: center;
 
-    @media (min-width: 48rem) {
-      grid-column: 1;
+    @media (min-width: 64rem) and (min-aspect-ratio: 1), (min-width: 36rem) and (max-height: 32rem) {
+      /* As much as the grid has above it: the middle of the window. */
+      padding-block-end: var(--space-8);
+      /* The claim's longest line may run over the empty corner of the
+         portrait, beside the head. */
+      margin-inline-end: -4rem;
     }
   }
 
-  .hero__status {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    justify-self: start;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-ink-soft);
-  }
-
-  .hero__dot {
-    width: 0.5rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background-color: var(--color-success);
-  }
-
-  /* The greeting and the name line take the heading's size; the claim sets
-     its own. */
   .hero__title {
     display: grid;
-    gap: var(--space-3);
-    font-size: var(--text-lg);
+    gap: var(--space-4);
   }
 
-  /* The greeting: the site's personal line, in the monospace and the
-     accent, with a caret that blinks unless motion is reduced. */
+  /* The greeting, the name and the role: one line from a tablet up, in the
+     monospace and the accent, with a caret that blinks unless motion is
+     reduced. */
   .hero__greeting {
     font-family: var(--font-mono);
+    font-size: clamp(1.0625rem, 0.72rem + 0.85vw, 1.5rem);
     font-weight: var(--weight-regular);
     letter-spacing: 0;
     color: var(--color-accent);
-  }
 
-  .hero__caret {
-    display: inline-block;
-    width: 0.55em;
-    height: 1.05em;
-    margin-inline-start: 0.15em;
-    vertical-align: text-bottom;
-    background-color: currentColor;
-    animation: hero-caret 1.1s step-end infinite;
-  }
+    /* One line, over the head of the portrait. */
+    @media (min-width: 64rem) {
+      white-space: nowrap;
+    }
 
-  @keyframes hero-caret {
-    50% {
-      opacity: 0;
+    /* A phone on its side is so low that a line too many is under the dock. */
+    @media (max-height: 32rem) {
+      font-size: clamp(0.875rem, 2.1vw, 1.0625rem);
     }
   }
 
@@ -84,71 +72,75 @@
     line-height: var(--leading-tight);
     letter-spacing: -0.032em;
     color: var(--color-ink-strong);
+
+    @media (max-height: 32rem) {
+      font-size: min(var(--text-display), 5.4vw, 11svh);
+    }
   }
 
-  .hero__portrait {
-    grid-row: 1;
-    grid-column: 2;
-    align-self: center;
-    width: 4.5rem;
+  /* A part of the claim, and the words in the portrait that back it. */
+  .hero__part[data-lit] {
+    color: var(--color-accent);
+  }
 
-    @media (min-width: 48rem) {
-      width: 11rem;
-    }
+  .portrait {
+    position: relative;
+    place-self: end center;
+    width: var(--portrait);
 
-    @media (min-width: 64rem) {
-      width: 15rem;
-    }
-
-    & img {
+    & img,
+    & canvas {
+      display: block;
       width: 100%;
       height: auto;
-      aspect-ratio: 1;
-      object-fit: cover;
-      border-radius: var(--radius-md);
-      background-color: var(--color-sunk);
-    }
-  }
-
-  /* On a phone the copy's children join the hero grid, so the small portrait
-     sits beside the status line and everything else runs full width under
-     them. */
-  @media (max-width: 47.99rem) {
-    .hero__copy {
-      display: contents;
+      aspect-ratio: 840 / 794;
+      mask-image: linear-gradient(currentcolor 84%, transparent);
     }
 
-    .hero__status {
-      grid-column: 1;
-      grid-row: 1;
-      align-self: center;
+    /* A finger scrolls the page over it; a tap shows the photo. */
+    & canvas {
+      position: absolute;
+      inset: 0;
+      font-family: var(--font-mono);
+      touch-action: pan-y;
+      visibility: hidden;
     }
 
-    .hero__title {
-      grid-column: 1 / -1;
+    &[data-live] img {
+      opacity: 0;
     }
-  }
 
-  /* A datasheet: the facts a recruiter screens on, in one row on a
-     desktop. */
-  .hero__facts {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--space-5) var(--space-8);
-    padding-block-start: var(--space-6);
-    border-block-start: 1px solid var(--color-rule);
+    &[data-live] canvas {
+      visibility: visible;
+    }
 
-    & dt {
+    /* Said to whoever touches it, and to a screen reader. */
+    & figcaption {
+      position: absolute;
+      inset-block-end: calc(var(--dock) + var(--space-2));
+      inset-inline: 0;
+      display: none;
+      width: max-content;
+      max-width: 100%;
+      margin-inline: auto;
+      padding: var(--space-1) var(--space-3);
       font-family: var(--font-mono);
       font-size: var(--text-xs);
-      color: var(--color-ink-muted);
+      line-height: var(--leading-snug);
+      color: var(--color-ink);
+      background-color: var(--color-surface);
+      border-radius: var(--radius-sm);
+      opacity: 0;
+      pointer-events: none;
     }
 
-    & dd {
-      margin-block-start: var(--space-1);
-      color: var(--color-ink-strong);
-      font-weight: var(--weight-medium);
+    &[data-live] figcaption {
+      display: block;
+    }
+
+    &:hover figcaption {
+      opacity: 1;
+      transition: opacity var(--duration);
     }
   }
 }

@@ -49,9 +49,23 @@ const isEmail = (value: string) => EMAIL_RE.test(value) && !EMAIL_UNSENDABLE_RE.
 
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
+// What each problem is called. The API says it in a sentence, for whoever calls
+// it; the form has a word or two, beside the field's name (content/en.ts).
+interface ErrorWords {
+  required: (label: string) => string;
+  long: (label: string, max: number) => string;
+  email: (typed: string) => string;
+}
+
+const ERRORS: ErrorWords = {
+  required: (label) => `${label} is required.`,
+  long: (label, max) => `${label} must be ${max} characters or fewer.`,
+  email: () => "Enter a valid email address, like name@example.com.",
+};
+
 // Every field's problem, if it has one, with the trimmed values. Unknown or
 // non-string input counts as empty. The form shows all errors at once.
-export function contactErrors(input: unknown): { values: ContactValues; errors: FieldErrors } {
+export function contactErrors(input: unknown, words: ErrorWords = ERRORS): { values: ContactValues; errors: FieldErrors } {
   const body = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   const values = {} as ContactValues;
   const errors: FieldErrors = {};
@@ -59,14 +73,14 @@ export function contactErrors(input: unknown): { values: ContactValues; errors: 
     const raw = body[name];
     const value = typeof raw === "string" ? raw.trim() : "";
     values[name] = value;
-    if (!value) errors[name] = `${label} is required.`;
-    else if (value.length > max) errors[name] = `${label} must be ${max} characters or fewer.`;
+    if (!value) errors[name] = words.required(label);
+    else if (value.length > max) errors[name] = words.long(label, max);
   }
-  if (!errors.email && !isEmail(values.email)) errors.email = "Enter a valid email address, like name@example.com.";
+  if (!errors.email && !isEmail(values.email)) errors.email = words.email(values.email);
   return { values, errors };
 }
 
-export type Validation =
+type Validation =
   | { ok: true; values: ContactValues }
   | { ok: false; field: FieldName; error: string };
 

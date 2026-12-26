@@ -41,10 +41,7 @@ export function changedUrls(previousXml: string, currentXml: string, host: strin
   const urls =
     before.size === 0
       ? [...after.keys()]
-      : [
-          ...[...after].filter(([loc, lastmod]) => before.get(loc) !== lastmod).map(([loc]) => loc),
-          ...[...before.keys()].filter((loc) => !after.has(loc)),
-        ];
+      : [...[...after].filter(([loc, lastmod]) => before.get(loc) !== lastmod).map(([loc]) => loc), ...[...before.keys()].filter((loc) => !after.has(loc))];
   return urls.filter((loc) => URL.canParse(loc) && new URL(loc).host === host);
 }
 
@@ -64,9 +61,7 @@ async function main(): Promise<void> {
     console.error("indexnow: frontend/dist/sitemap.xml is missing. Run npm run build first.");
     process.exit(2);
   }
-  const keys = readdirSync(dist).filter(
-    (name) => KEY_FILE.test(name) && readFileSync(path.join(dist, name), "utf8").trim() === name.slice(0, -4),
-  );
+  const keys = readdirSync(dist).filter((name) => KEY_FILE.test(name) && readFileSync(path.join(dist, name), "utf8").trim() === name.slice(0, -4));
   if (keys.length !== 1) {
     console.error(`indexnow: expected one key file (32 hex characters, .txt, holding its own name) in public/, found ${keys.length}.`);
     process.exit(1);

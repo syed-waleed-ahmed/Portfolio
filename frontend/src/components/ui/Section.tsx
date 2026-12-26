@@ -1,24 +1,36 @@
 import type { ReactNode } from "react";
+import Caret from "@/components/ui/Caret";
+import Decoded from "@/components/ui/Decoded";
 
 interface Props {
   id: string;
   title: string;
-  intro: string;
+  // What a programmer would leave in the margin of it.
+  aside: string;
+  intro?: string;
+  // Under the title: beside the text on a wide screen, over it on a phone.
+  beside?: ReactNode;
   children: ReactNode;
 }
 
-// A numbered home-page section. The number is a CSS counter, so it follows the
-// order of SECTIONS without being written anywhere. tabIndex -1 lets an in-page
-// jump move focus here, as a native anchor jump would.
-export default function Section({ id, title, intro, children }: Props) {
+// A section of the home page or of a case study. The page changes its ground as
+// it comes up (components/layout/turn.ts). tabIndex -1 lets an in-page jump move
+// focus here, as a native anchor jump would.
+export default function Section({ id, title, aside, intro, beside, children }: Props) {
   return (
-    <section id={id} className="section" aria-labelledby={`${id}-title`} tabIndex={-1}>
+    <section id={id} className="section" data-turn aria-labelledby={`${id}-title`} tabIndex={-1}>
       <div className="container section__grid">
         <header className="section__head">
-          <h2 id={`${id}-title`} className="section__title">
-            {title}
-          </h2>
-          <p className="section__intro">{intro}</p>
+          <div>
+            <h2 id={`${id}-title`} className="section__title">
+              <Decoded>{title}</Decoded>
+              {/* Before the form it stays at the line that says whose turn it is. */}
+              {id !== "contact" && <Caret />}
+            </h2>
+            <p className="aside">{aside}</p>
+          </div>
+          {intro && <p className="section__intro">{intro}</p>}
+          {beside}
         </header>
         <div className="section__body">{children}</div>
       </div>

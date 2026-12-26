@@ -1,0 +1,101 @@
+@layer components {
+  /* A sentence with gaps, and what could go into the next one (Guess.tsx). */
+  .stage--guess .stage__scene {
+    gap: clamp(var(--space-4), 3.4svh, var(--space-8));
+  }
+
+  .guess__said {
+    font-size: clamp(1.75rem, min(5.4vw, 8.4svh), 4.75rem);
+    font-weight: var(--weight-bold);
+    line-height: 1.22;
+    letter-spacing: -0.035em;
+    color: var(--color-ink-strong);
+
+    & > span {
+      --t: clamp(0, (var(--go) - var(--at)) * 22, 1);
+
+      &:nth-child(1) {
+        --at: 0.2;
+      }
+
+      &:nth-child(2) {
+        --at: 0.52;
+      }
+
+      &:nth-child(3) {
+        --at: 0.84;
+      }
+    }
+
+    /* A gap, until its word drops into it. */
+    & b {
+      display: inline-block;
+      padding-inline: 0.12em;
+      background: linear-gradient(var(--color-vivid), var(--color-vivid)) 0 100% / 100% 0.08em no-repeat;
+      font-weight: inherit;
+      color: color-mix(in srgb, var(--color-ink-strong) calc(var(--t) * 100%), transparent);
+    }
+  }
+
+  .guess__rounds {
+    display: grid;
+  }
+
+  .guess__round {
+    --grown: clamp(0, (var(--go) - var(--from)) * 9, 1);
+
+    grid-area: 1 / 1;
+    display: grid;
+    gap: var(--space-2);
+    opacity: calc(clamp(0, (var(--go) - var(--from) + 0.02) * 40, 1) - clamp(0, (var(--go) - var(--to)) * 40, 1));
+
+    &:nth-child(1) {
+      --from: 0.02;
+      --to: 0.3;
+    }
+
+    &:nth-child(2) {
+      --from: 0.34;
+      --to: 0.62;
+    }
+
+    &:nth-child(3) {
+      --from: 0.66;
+      --to: 2;
+    }
+
+    & > p {
+      display: grid;
+      grid-template-columns: 5.8em 1fr 2.4em;
+      gap: var(--space-4);
+      align-items: center;
+      font-size: clamp(1.0625rem, min(4.4vw, 3.2svh), 2.25rem);
+      line-height: 1.2;
+      color: var(--color-ink);
+
+      & > :last-child {
+        font-family: var(--font-mono);
+        font-size: 0.85em;
+        text-align: end;
+      }
+
+      &:first-child {
+        font-weight: var(--weight-bold);
+        color: var(--color-ink-strong);
+      }
+    }
+
+    & svg {
+      display: block;
+      width: 100%;
+      height: clamp(1rem, 4.4svh, 3rem);
+      /* Near alone is too faint on the turned ground to be compared. */
+      fill: color-mix(in srgb, var(--color-near) 55%, var(--color-accent));
+      clip-path: inset(0 calc((1 - var(--grown)) * 100%) 0 0);
+    }
+
+    & > :first-child svg {
+      fill: var(--color-vivid);
+    }
+  }
+}

@@ -1,0 +1,565 @@
+/* A whole number the scroll sets and a counter can show. */
+@property --marks {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 9;
+}
+
+/* The second scene of each case study (Homework.tsx and the others here). */
+@layer components {
+  .paper {
+    padding: clamp(var(--space-4), 3.4svh, var(--space-10));
+    border-radius: var(--radius-sm);
+    background-color: var(--color-paper);
+    color: var(--color-print);
+    box-shadow: var(--shadow-pop);
+
+    & :where(p, li, b, strong, dt, dd, code) {
+      color: inherit;
+    }
+
+    /* Paper on paper: its edge is all that is left of it. */
+    @media print {
+      border: 1px solid var(--color-rule-strong);
+      box-shadow: none;
+    }
+  }
+
+  /* ===== Marked in red (Homework.tsx) ===== */
+  .homework {
+    --pad: clamp(var(--space-4), 3.4svh, var(--space-10));
+    /* The margin the teacher writes in, and the room on both sides of its line. */
+    --margin: clamp(5rem, 16vw, 13rem);
+    --beside: clamp(var(--space-4), 3vw, var(--space-10));
+
+    display: grid;
+    gap: clamp(var(--space-3), 3svh, var(--space-8));
+    padding: var(--pad);
+    /* Ruled, as exercise books are. */
+    background-image: linear-gradient(color-mix(in srgb, var(--color-red-pen) 60%, var(--color-paper)) 0 0);
+    background-position: right calc(var(--pad) + var(--margin) + var(--beside) / 2) top 0;
+    background-size: 1px 100%;
+    background-repeat: no-repeat;
+    font-size: clamp(1.125rem, min(4.5svh, 5vw), 2.625rem);
+    line-height: 1.25;
+
+    & > p {
+      padding-inline-end: calc(var(--margin) + var(--beside));
+      font-weight: var(--weight-bold);
+    }
+
+    & > ol {
+      display: grid;
+      gap: clamp(var(--space-3), 2.6svh, var(--space-6));
+      list-style: none;
+    }
+
+    & li {
+      --note: calc(var(--at) + 0.09);
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--margin);
+      gap: var(--beside);
+      align-items: baseline;
+
+      &:nth-child(1) {
+        --at: 0.02;
+      }
+
+      &:nth-child(2) {
+        --at: 0.2;
+      }
+
+      &:nth-child(3) {
+        --at: 0.38;
+      }
+
+      &:nth-child(4) {
+        --at: 0.76;
+      }
+
+      /* Written, from the left to the right. */
+      & > span {
+        justify-self: start;
+        clip-path: inset(-0.2em calc((1 - clamp(0, (var(--go) - var(--at)) * 11, 1)) * 100%) -0.2em 0);
+      }
+
+      & > small {
+        justify-self: start;
+        font-size: max(var(--text-xs), 0.62em);
+        font-weight: var(--weight-semibold);
+        color: var(--color-red-pen);
+        opacity: clamp(0, (var(--go) - var(--note)) * 30, 1);
+        rotate: -4deg;
+      }
+
+      /* Struck out, each of its lines where it takes two. */
+      &:nth-child(3) > span {
+        background: linear-gradient(transparent 51%, var(--color-red-pen) 0 61%, transparent 0) 0 0 / calc(clamp(0, (var(--go) - 0.62) * 9, 1) * 100%) 1.25em
+          repeat-y;
+      }
+    }
+  }
+
+  /* ===== At length (Longer.tsx) ===== */
+  .longer {
+    display: grid;
+    gap: var(--space-4);
+
+    @media (min-width: 48rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+      gap: clamp(var(--space-3), 2.6svh, var(--space-6)) var(--space-8);
+    }
+
+    & > .paper {
+      display: grid;
+      grid-template: 1fr auto / minmax(0, 1fr) auto;
+      gap: 0 var(--space-4);
+      align-items: end;
+      padding: clamp(var(--space-3), 3svh, var(--space-8));
+      font-size: clamp(1rem, min(2.9svh, 4.4vw), 1.625rem);
+      line-height: 1.35;
+
+      & > p {
+        align-self: start;
+      }
+
+      /* The marks out of ten. */
+      & > i {
+        grid-area: 1 / 2 / span 2;
+        font-size: clamp(2.5rem, min(11svh, 14vw), 7rem);
+        font-style: normal;
+        font-weight: var(--weight-bold);
+        font-variant-numeric: tabular-nums;
+        line-height: 0.8;
+        letter-spacing: -0.04em;
+
+        &::after {
+          content: "6";
+        }
+      }
+    }
+
+    & > .paper + .paper {
+      --marks: calc(4 + 5 * clamp(0, (var(--go) - 0.08) / 0.56, 1));
+
+      counter-reset: marks var(--marks);
+
+      & > i {
+        color: var(--color-red-pen);
+
+        &::after {
+          content: counter(marks);
+        }
+      }
+
+      & span {
+        opacity: clamp(0, (var(--go) - var(--at)) * 24, 1);
+
+        &:nth-child(1) {
+          --at: 0.06;
+        }
+
+        &:nth-child(2) {
+          --at: 0.18;
+        }
+
+        &:nth-child(3) {
+          --at: 0.3;
+        }
+
+        &:nth-child(4) {
+          --at: 0.42;
+        }
+
+        &:nth-child(5) {
+          --at: 0.54;
+        }
+      }
+    }
+
+    /* A stamp comes down on it, clear of what is written there. */
+    & strong {
+      --t: clamp(0, (var(--go) - 0.74) * 14, 1);
+
+      grid-area: 2 / 1;
+      justify-self: end;
+      margin-block: 0.45em 0.2em;
+      padding: 0.25em 0.6em;
+      border: 0.14em solid var(--color-red-pen);
+      border-radius: var(--radius-sm);
+      background-color: var(--color-paper);
+      font-size: clamp(1rem, min(4.4svh, 5.4vw), 2.5rem);
+      line-height: 1.1;
+      white-space: nowrap;
+      color: var(--color-red-pen);
+      opacity: var(--t);
+      rotate: -4deg;
+      scale: calc(2.4 - 1.4 * var(--t));
+    }
+  }
+
+  .longer__question {
+    font-size: clamp(1.25rem, min(4.2svh, 5.6vw), 2.25rem);
+    font-weight: var(--weight-bold);
+    line-height: 1.15;
+    color: var(--color-ink-strong);
+
+    @media (min-width: 48rem) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ===== Close enough (Rounded.tsx) ===== */
+  .stage--rounded .stage__scene {
+    gap: clamp(var(--space-5), 6svh, var(--space-16));
+  }
+
+  .rounded {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: clamp(3px, 0.5vw, 8px);
+
+    @media (min-width: 40rem) {
+      grid-template-columns: repeat(16, 1fr);
+    }
+
+    & > span {
+      --go-on: clamp(0, (var(--go) * 1.12 - 0.14 - var(--i) * 0.058) * 6, 1);
+
+      display: grid;
+      place-items: center;
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--color-rule-strong);
+      border-radius: var(--radius-sm);
+      font-size: min(8vw, 5rem);
+      line-height: 1;
+
+      @media (min-width: 40rem) {
+        font-size: min(4.6vw, 4.5rem);
+      }
+    }
+
+    & b {
+      font-weight: var(--weight-bold);
+      color: var(--color-ink-strong);
+    }
+
+    /* These are kept. */
+    & > :nth-child(-n + 4) {
+      border-color: var(--color-vivid);
+      background-color: var(--color-vivid);
+
+      & > b {
+        color: var(--color-bg);
+
+        @media print {
+          color: var(--color-ink-strong);
+        }
+      }
+    }
+
+    /* And these fall out of their places, the last one first. */
+    & > :nth-child(n + 5) > b {
+      opacity: calc(1 - var(--go-on) * var(--go-on));
+      translate: 0 calc(var(--go-on) * var(--go-on) * 60svh);
+      rotate: calc(var(--go-on) * var(--lean, 70deg));
+    }
+
+    & > :nth-child(2n) {
+      --lean: -110deg;
+    }
+
+    & > :nth-child(5) {
+      --i: 11;
+    }
+
+    & > :nth-child(6) {
+      --i: 10;
+    }
+
+    & > :nth-child(7) {
+      --i: 9;
+    }
+
+    & > :nth-child(8) {
+      --i: 8;
+    }
+
+    & > :nth-child(9) {
+      --i: 7;
+    }
+
+    & > :nth-child(10) {
+      --i: 6;
+    }
+
+    & > :nth-child(11) {
+      --i: 5;
+    }
+
+    & > :nth-child(12) {
+      --i: 4;
+    }
+
+    & > :nth-child(13) {
+      --i: 3;
+    }
+
+    & > :nth-child(14) {
+      --i: 2;
+    }
+
+    & > :nth-child(15) {
+      --i: 1;
+    }
+
+    & > :nth-child(16) {
+      --i: 0;
+    }
+  }
+
+  /* ===== Against the receipt (Checked.tsx) ===== */
+  .checked {
+    display: grid;
+    gap: var(--space-5);
+
+    @media (min-width: 48rem) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-10);
+      align-items: center;
+    }
+
+    & > .paper {
+      display: grid;
+      gap: clamp(var(--space-2), 2.8svh, var(--space-6));
+      font-size: clamp(1.125rem, min(4svh, 5vw), 2.25rem);
+      line-height: 1.3;
+    }
+
+    & .checked__title {
+      font-size: max(var(--text-xs), 0.7em);
+      font-weight: var(--weight-semibold);
+    }
+
+    /* The first figure, the second and the third, here and on the receipt. */
+    & p:nth-child(2),
+    & dl > :nth-child(1) {
+      --at: 0.08;
+    }
+
+    & p:nth-child(3),
+    & dl > :nth-child(2) {
+      --at: 0.32;
+    }
+
+    & p:nth-child(4),
+    & dl > :nth-child(3) {
+      --at: 0.56;
+    }
+
+    & mark,
+    & dl > div {
+      background: linear-gradient(var(--color-mark), var(--color-mark)) 0 0 / calc(clamp(0, (var(--go) - var(--at)) * 14, 1) * 100%) 100% no-repeat;
+      color: inherit;
+    }
+
+    & mark {
+      padding-inline: 0.12em;
+      font-weight: var(--weight-bold);
+    }
+
+    /* Not on the receipt. */
+    & s {
+      background: linear-gradient(var(--color-red-pen), var(--color-red-pen)) 0 55% / calc(clamp(0, (var(--go) - 0.7) * 14, 1) * 100%) 0.1em no-repeat;
+      text-decoration: none;
+    }
+
+    & ins {
+      font-weight: var(--weight-bold);
+      color: var(--color-red-pen);
+      text-decoration: none;
+      opacity: clamp(0, (var(--go) - 0.8) * 20, 1);
+    }
+
+    & > .receipt {
+      justify-self: center;
+      width: min(100%, 24rem);
+      border-radius: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, min(2.9svh, 4.4vw), 1.5rem);
+      /* Torn off. */
+      mask: conic-gradient(from -45deg at 50% 100%, var(--color-print) 25%, transparent 0) 50% 100% / 1rem 100% repeat-x;
+      box-shadow: none;
+      rotate: 1.5deg;
+
+      & > p {
+        text-align: center;
+      }
+
+      & > dl > div {
+        display: flex;
+        gap: var(--space-4);
+        justify-content: space-between;
+        padding: 0.35em 0.3em;
+        border-block-start: 1px dashed var(--color-print);
+      }
+
+      & dd {
+        font-weight: var(--weight-bold);
+      }
+    }
+  }
+
+  /* ===== Threads (Traced.tsx) ===== */
+  .traced {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem minmax(0, 1fr);
+    gap: clamp(var(--space-2), 1.6svh, var(--space-4)) 0;
+    /* Where the stamp hangs from the last page. */
+    padding-block-end: 1.5em;
+    font-size: clamp(var(--text-xs), min(2.5svh, 2.6vw), 1.375rem);
+    line-height: 1.25;
+
+    @media print {
+      font-size: var(--text-xs);
+    }
+
+    @media (max-width: 22.49rem) {
+      grid-template-columns: minmax(0, 1fr) 2rem minmax(0, 1fr);
+    }
+
+    @media (min-width: 40rem) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 5fr);
+    }
+
+    & > p {
+      font-weight: var(--weight-semibold);
+      color: var(--color-ink-strong);
+    }
+
+    & > p + p {
+      grid-column: 3;
+    }
+
+    & > ol,
+    & > ul {
+      display: grid;
+      grid-auto-rows: minmax(clamp(3rem, 8.5svh, 6.5rem), 1fr);
+      gap: 0;
+      list-style: none;
+    }
+
+    /* As high as the pages beside it, which it must not stretch. */
+    & > svg {
+      width: 100%;
+      height: 0;
+      min-height: 100%;
+      overflow: visible;
+      fill: none;
+      stroke: var(--color-vivid);
+    }
+
+    & path {
+      --t: clamp(0, (var(--go) - var(--at)) * 9, 1);
+
+      stroke-width: 4px;
+      vector-effect: non-scaling-stroke;
+      /* Uncovered from the left: browsers do not agree on the dashes of a line
+         that keeps its width in a stretched picture. */
+      clip-path: inset(-20% calc(104% - 108% * var(--t)) -20% -4%);
+    }
+
+    & li {
+      position: relative;
+      align-self: center;
+      padding: 0.8em 0.9em;
+      font-family: var(--font-mono);
+      overflow-wrap: anywhere;
+
+      @media (max-width: 39.99rem) {
+        padding: 0.6em;
+      }
+
+      /* Too narrow for an address in one line, it takes two: all of them have
+         their slash in the thirteenth place, so there the line ends. */
+      @media (max-width: 29.99rem) {
+        --beside: 0.6em;
+
+        padding-inline: var(--beside) max(var(--beside), 100% - var(--beside) - 13.5 * (1ch - var(--closer, 0em)));
+      }
+
+      @media (max-width: 22.49rem) {
+        --beside: 0.35em;
+        --closer: 0.06em;
+
+        letter-spacing: calc(-1 * var(--closer));
+      }
+
+      /* A pin. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: calc(50% - 0.4em) -0.4em auto auto;
+        z-index: 1;
+        width: 0.8em;
+        height: 0.8em;
+        border-radius: 50%;
+        background-color: var(--color-vivid);
+        scale: clamp(0, (var(--go) - var(--at)) * 20, 1);
+      }
+    }
+
+    & > ul > li::after {
+      inset-inline: -0.4em auto;
+    }
+
+    & > ol > li:nth-child(1),
+    & > ul > li:nth-child(3),
+    & path:nth-child(1) {
+      --at: 0.08;
+    }
+
+    & > ol > li:nth-child(2),
+    & > ul > li:nth-child(1),
+    & path:nth-child(2) {
+      --at: 0.26;
+    }
+
+    & > ol > li:nth-child(3),
+    & > ul > li:nth-child(2),
+    & path:nth-child(3) {
+      --at: 0.44;
+    }
+
+    & > ol > li:nth-child(4),
+    & path:nth-child(4) {
+      --at: 0.62;
+    }
+
+    /* The search found this one, and the report does not use it. */
+    & > ul > li:nth-child(4)::after {
+      display: none;
+    }
+
+    & strong {
+      --t: clamp(0, (var(--go) - 0.76) * 14, 1);
+
+      position: absolute;
+      inset: calc(100% - 0.3em) auto auto 12%;
+      z-index: 2;
+      padding: 0.2em 0.6em;
+      border: 0.14em solid var(--color-red-pen);
+      border-radius: var(--radius-sm);
+      background-color: var(--color-paper);
+      font-family: var(--font-sans);
+      font-size: 1.25em;
+      line-height: 1.1;
+      color: var(--color-red-pen);
+      white-space: nowrap;
+      opacity: var(--t);
+      rotate: -3deg;
+      scale: calc(2.4 - 1.4 * var(--t));
+    }
+  }
+}

@@ -1,0 +1,207 @@
+@layer components {
+  /* ===== From Friday to Sunday (Week.tsx) ===== */
+  /* What it says for itself stands beside the notice where there is room. */
+  .stage--week .stage__scene {
+    @media (min-width: 48rem) {
+      grid-template-columns: 24rem minmax(0, 1fr);
+      column-gap: var(--space-8);
+
+      & > * {
+        grid-column: 1 / -1;
+      }
+
+      & > .week__notice {
+        grid-column: 1;
+      }
+
+      & > .aside {
+        grid-column: 2;
+        align-self: center;
+      }
+    }
+  }
+
+  .week__ask,
+  .week__notice {
+    justify-self: start;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+    background-color: var(--color-surface);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--color-ink-strong);
+  }
+
+  /* A board like those in a station. */
+  .week__board {
+    display: flex;
+    flex-wrap: wrap;
+    font-weight: var(--weight-bold);
+    line-height: 1.24;
+    letter-spacing: 0;
+
+    /* Its flaps do not lie flat on paper. */
+    @media print {
+      display: none;
+    }
+
+    color: var(--color-ink-strong);
+    container-type: inline-size;
+
+    /* The day above the hour, or both in one row where there is room. */
+    & > div {
+      display: flex;
+      gap: 0.06em;
+      font-size: min(24cqi, 15svh);
+
+      @container (min-width: 36rem) {
+        font-size: min(13.6cqi, 27svh, 10.8rem);
+      }
+    }
+
+    & > :first-child {
+      margin-inline-end: 0.3em;
+      margin-block-end: 0.12em;
+    }
+
+    /* The two points of the clock. */
+    & > :last-child > :nth-child(2) {
+      margin-inline-end: 0.24em;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0.38em -0.19em auto auto;
+        width: 0.08em;
+        height: 0.08em;
+        background-color: var(--color-accent);
+        box-shadow: 0 0.36em var(--color-accent);
+      }
+    }
+  }
+
+  .place {
+    position: relative;
+    width: 0.9em;
+    height: 1.24em;
+    text-align: center;
+    perspective: 5em;
+
+    & i {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 50%;
+      overflow: hidden;
+      border-radius: 0.06em 0.06em 0 0;
+      background-color: var(--color-surface);
+      box-shadow: inset 0 0 0 1px var(--color-rule);
+      font-style: normal;
+      backface-visibility: hidden;
+    }
+
+    & > .place__foot {
+      inset: 50% 0 auto;
+    }
+
+    & .place__foot {
+      border-radius: 0 0 0.06em 0.06em;
+      line-height: 0;
+    }
+  }
+
+  .flap {
+    --turn: clamp(0, (var(--go) - var(--at)) * 9, 1);
+
+    position: absolute;
+    inset: 0;
+    z-index: calc(3 - var(--turn) * 2);
+    transform: rotateX(calc(-180deg * var(--turn)));
+    transform-style: preserve-3d;
+
+    .place > & {
+      --at: calc(0.2 + var(--late, 0) * 0.02);
+    }
+
+    .place > & + & {
+      --at: calc(0.42 + var(--late, 0) * 0.02);
+
+      z-index: calc(1 + var(--turn) * 2);
+    }
+
+    & > .place__foot {
+      transform: rotateX(180deg);
+    }
+  }
+
+  .place:nth-child(2) {
+    --late: 1;
+  }
+
+  .place:nth-child(3) {
+    --late: 2;
+  }
+
+  .place:nth-child(4) {
+    --late: 3;
+  }
+
+  .week__days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-6);
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    color: var(--color-ink-soft);
+    list-style: none;
+
+    & > li {
+      opacity: clamp(0, (var(--go) - var(--at)) * 25, 1);
+
+      &:nth-child(1) {
+        --at: 0.04;
+      }
+
+      &:nth-child(2) {
+        --at: 0.3;
+      }
+
+      &:nth-child(3) {
+        --at: 0.62;
+
+        color: var(--color-accent);
+      }
+    }
+  }
+
+  .week__notice {
+    --t: clamp(0, (var(--go) - 0.8) * 9, 1);
+
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    width: min(100%, 24rem);
+    border-radius: 1.25rem;
+    opacity: var(--t);
+    translate: 0 calc((1 - var(--t)) * 3rem);
+
+    & > .icon {
+      width: 1.5rem;
+      height: 1.5rem;
+      color: var(--color-accent);
+      rotate: calc((1 - var(--t)) * 60deg);
+    }
+
+    & small {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--color-ink-muted);
+    }
+
+    & + .aside {
+      margin: 0;
+      opacity: clamp(0, (var(--go) - 0.9) * 20, 1);
+    }
+  }
+}

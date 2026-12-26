@@ -1,0 +1,65 @@
+@layer components {
+  /* ===== What the site runs on (Cup.tsx) ===== */
+  .cup {
+    --left: 1;
+
+    display: flex;
+    gap: var(--space-4);
+    align-items: end;
+    min-width: 0;
+
+    & > svg {
+      flex: none;
+      width: 4.5rem;
+      fill: none;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Two lines at most, so that nothing under it moves. */
+    & > .aside {
+      width: 26ch;
+      min-height: calc(2em * var(--leading-snug));
+      margin: 0;
+    }
+
+    @media (max-width: 22.5rem) {
+      gap: var(--space-3);
+
+      & > svg {
+        width: 3rem;
+      }
+    }
+
+    @media (min-width: 72rem) {
+      flex-direction: column;
+      align-items: start;
+      margin-block-start: var(--space-8);
+
+      & > svg {
+        width: 8.5rem;
+      }
+    }
+  }
+
+  .cup__glass {
+    stroke: var(--color-ink-strong);
+  }
+
+  .cup__coffee {
+    fill: var(--color-vivid);
+    translate: calc((1 - var(--left)) * 18px) calc((1 - var(--left)) * 54px);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+  }
+
+  /* It goes cold as it goes down. */
+  .cup__steam {
+    stroke: var(--color-ink-muted);
+    opacity: calc(var(--left) * 1.6 - 0.6);
+    translate: 0 calc((1 - var(--left)) * 8px);
+  }
+}

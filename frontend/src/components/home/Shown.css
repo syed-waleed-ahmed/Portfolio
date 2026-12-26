@@ -1,0 +1,168 @@
+@layer components {
+  /* What a scene shows, in so many words. Each line is lit as the scroll gets
+     to it, and stays lit; a caret goes down beside them. */
+  .steps {
+    --steps: 3;
+
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    padding-inline-start: var(--space-6);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    list-style: none;
+
+    &:has(> :nth-child(4)) {
+      --steps: 4;
+    }
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0.3rem;
+      background-color: color-mix(in srgb, var(--color-ink-muted) 45%, transparent);
+    }
+
+    &::after {
+      background-color: var(--color-accent);
+      transform: scaleY(var(--go));
+      transform-origin: top;
+    }
+
+    & > li {
+      --lit: clamp(0, (var(--go) * var(--steps) - var(--i)) * 9 + 1, 1);
+
+      color: color-mix(in srgb, var(--color-ink-strong) calc(var(--lit) * 100%), var(--color-ink-muted));
+
+      &:nth-child(1) {
+        --i: 0;
+      }
+
+      &:nth-child(2) {
+        --i: 1;
+      }
+
+      &:nth-child(3) {
+        --i: 2;
+      }
+
+      &:nth-child(4) {
+        --i: 3;
+      }
+    }
+
+    /* On a phone the arrow back to the top lies over the end of the dock, and
+       the last line keeps clear of it. */
+    @media (max-width: 39.99rem) {
+      .stage__scene > &:last-child > li:last-child {
+        padding-inline-end: 2.75rem;
+      }
+    }
+  }
+
+  /* Under what they are about, from the left to the right. */
+  .steps--across {
+    @media (min-width: 56rem), (min-width: 40rem) and (max-height: 33.99rem) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+      padding: var(--space-5) 0 0;
+
+      &::before,
+      &::after {
+        inset: 0 0 auto;
+        width: auto;
+        height: 0.3rem;
+      }
+
+      &::after {
+        transform: scaleX(var(--go));
+        transform-origin: left;
+      }
+    }
+  }
+
+  /* ===== The films (Shown.tsx) ===== */
+  .stage--shown .stage__scene {
+    gap: var(--space-6) var(--space-12);
+
+    @media (min-width: 56rem), (min-width: 36rem) and (max-height: 33.99rem) {
+      &:not(:has(> .film--wide)) {
+        grid-template-columns: minmax(15rem, 2fr) minmax(0, 5fr);
+        align-items: center;
+      }
+
+      & > .steps:not(.steps--across) {
+        gap: clamp(var(--space-3), 2.7svh, var(--space-6));
+        font-size: clamp(var(--text-base), 3svh, var(--text-xl));
+      }
+    }
+  }
+
+  .film {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    /* Its edges are empty, so it may come under the line and to the edge of a
+       phone. */
+    margin-inline: calc(-0.6 * var(--gutter));
+
+    & > * {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    & > canvas {
+      font-family: var(--font-mono);
+    }
+
+    /* The film is there: its last picture was a photograph. */
+    &[data-live] > img {
+      visibility: hidden;
+    }
+
+    &:not([data-live]) > canvas {
+      visibility: hidden;
+    }
+
+    @media (min-width: 56rem), (min-width: 36rem) and (max-height: 33.99rem) {
+      --high: min(100svh - var(--dock) - 13rem, 60rem);
+
+      grid-area: 1 / 2;
+      justify-self: end;
+      width: min(100%, var(--high) * 4 / 3);
+      margin: 0;
+    }
+
+    /* Pinned, it has the height of the window, and the line above it is short. */
+    @media screen and (min-width: 56rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
+      .stage:not([data-loose]) &:not(.film--wide) {
+        margin-block-start: -4rem;
+      }
+    }
+
+    /* A phone on its side: nothing is pinned, and the film has the window over
+       the dock to itself. */
+    @media (min-width: 36rem) and (max-height: 33.99rem) {
+      --high: calc(100svh - var(--dock) - var(--space-8));
+    }
+  }
+
+  .film--wide {
+    aspect-ratio: 2;
+
+    @media (min-width: 56rem), (min-width: 36rem) and (max-height: 33.99rem) {
+      grid-area: auto;
+      justify-self: center;
+      width: min(100%, (var(--high) - 7rem) * 2);
+      margin: 0;
+    }
+
+    @media (min-width: 36rem) and (max-height: 33.99rem) {
+      width: min(100%, var(--high) * 2);
+    }
+  }
+}

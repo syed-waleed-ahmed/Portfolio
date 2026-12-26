@@ -1,43 +1,85 @@
 /* Design tokens. Every colour, size and duration on the site is one of these.
 
-   Two themes, chosen by the visitor's system setting: warm paper and ink by
-   day, near-black by night. Every text colour, the accent and the status
-   colours hold 7:1 (WCAG AAA) against every surface in both themes, and
-   borders that mark a control hold 3:1. test/invariants.test.ts computes both
-   from this file, so a value that breaks either fails the build. */
+   Two colours, and two themes that are each other turned round: coral on wine
+   and near-black, and raspberry on coral and near-white. GitHub shows Swift in
+   the one and C++ in the other. The accent of a theme is never the hue of its
+   ground, so what can be pressed stands out. Each theme has two grounds, which
+   the sections of a page take in turns (components/layout/turn.ts). A page is in
+   the visitor's own theme, or in the one they chose. Every text colour, the
+   accent and the status colours hold 7:1 (WCAG AAA) against every surface in
+   both themes, and borders that mark a control hold 3:1. test/invariants.test.ts
+   computes both from this file, so a value that breaks either fails the build. */
 @layer tokens {
   :root {
     color-scheme: light dark;
+  }
 
-    /* Surfaces: the page, a panel on it, and a well cut into a panel. */
-    --color-bg: #f7f6f2;
-    --color-surface: #ffffff;
-    --color-sunk: #efede6;
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  /* Each colour is written once, for light and for dark. */
+  :root {
+    /* Surfaces: the page's two grounds, which its sections take in turns, a
+       panel on them, and a well cut into a panel. */
+    --color-bg: light-dark(#f7f3f3, #0e0a0c);
+    --color-bg-turned: light-dark(#ffc6b0, #36081e);
+    --color-surface: light-dark(#fffdfc, #181215);
+    --color-sunk: light-dark(#efe7e6, #080607);
 
     /* Text, four steps: headings, body, secondary, metadata. */
-    --color-ink-strong: #121417;
-    --color-ink: #25282e;
-    --color-ink-soft: #3b3f47;
-    --color-ink-muted: #484c54;
+    --color-ink-strong: light-dark(#1b0b10, #f8edf1);
+    --color-ink: light-dark(#342228, #e4dade);
+    --color-ink-soft: light-dark(#473037, #c9bfc3);
+    --color-ink-muted: light-dark(#4b333a, #afa5a9);
 
     /* One accent for what can be acted on and where you are. */
-    --color-accent: #92290a;
-    --color-accent-hover: #6f1f07;
-    --color-accent-ink: #ffffff;
+    --color-accent: light-dark(#7d0a38, #ff9f80);
+    --color-accent-hover: light-dark(#590526, #ffc9b6);
+    --color-accent-ink: light-dark(#ffffff, #0e0a0c);
 
     /* Lines: a hairline separates; a strong line outlines a control; a field
        border marks where to type (3:1 against panel and page). */
-    --color-rule: #d6d2c7;
-    --color-rule-strong: #85817a;
-    --color-field: #7a766c;
+    --color-rule: light-dark(#e3d1d0, #2e272a);
+    --color-rule-strong: light-dark(#8a6c70, #786f73);
+    --color-field: light-dark(#84666a, #83797d);
+
+    /* The code behind the page, where nothing is written over it. */
+    --color-flow: light-dark(#dd8f86, #96484c);
+
+    /* What a scene is made of: the thing it is about, 3:1 against both grounds
+       and never text; paper, what is printed on it, a marker and a red pen,
+       which are the same by day and by night; and what stands behind, far and
+       near, and what is written on the near. */
+    --color-vivid: light-dark(#c8104e, #ff6f4d);
+    --color-paper: light-dark(#fffdfc, #fff4ef);
+    --color-print: light-dark(#1b0b10, #1b0b10);
+    --color-far: light-dark(#f2b3a6, #5b1a38);
+    --color-near: light-dark(#e08a8c, #8a2e52);
+    --color-on-near: light-dark(#1b0b10, #fff4ef);
+    --color-mark: light-dark(#ffb59f, #ffb59f);
+    --color-red-pen: light-dark(#a00a3c, #a00a3c);
 
     /* Status, shown only while there is something to report. */
-    --color-success: #1a5530;
-    --color-warning: #6b4600;
-    --color-danger: #8e1c1c;
+    --color-success: light-dark(#0c4727, #86d9a6);
+    --color-warning: light-dark(#523400, #f0c674);
+    --color-danger: light-dark(#6b2a00, #ff9ab8);
 
-    --shadow-pop: 0 12px 32px rgb(18 20 23 / 0.14);
+    --shadow-pop: 0 12px 32px light-dark(rgb(27 11 16 / 0.14), rgb(0 0 0 / 0.5));
 
+    /* A pane of glass over the page: its tint, a lens in it, the light on its
+       rim and the shade at its edge. Words on it are in the strongest ink. */
+    --glass: light-dark(rgb(255 253 252 / 0.72), rgb(24 18 21 / 0.8));
+    --glass-lens: light-dark(rgb(27 11 16 / 0.08), rgb(255 236 243 / 0.07));
+    --glass-shine: light-dark(rgb(255 255 255 / 0.95), rgb(255 236 243 / 0.45));
+    --glass-edge: light-dark(rgb(27 11 16 / 0.12), rgb(255 236 243 / 0.1));
+  }
+
+  :root {
     /* Typography. Hanken Grotesk is self-hosted; the monospace is the
        system's, used for metadata, figures and code, where its fixed width
        lines numbers up. */
@@ -53,6 +95,8 @@
     --text-xl: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
     --text-2xl: clamp(1.875rem, 1.4rem + 1.6vw, 2.75rem);
     --text-display: clamp(2.25rem, 1.35rem + 3.3vw, 4.25rem);
+    /* What the caret writes over the whole window. */
+    --text-line: clamp(1.875rem, min(10.4vw, 8.6svh), 6rem);
 
     --leading-tight: 1.08;
     --leading-snug: 1.3;
@@ -81,8 +125,10 @@
     /* A line of 70 to 80 characters: the face's "0" is wider than its average
        letter, so 58ch holds more than 58 of them. */
     --measure: 58ch;
-    --section-space: clamp(3.5rem, 2.25rem + 4vw, 6.5rem);
-    --header-height: 3.75rem;
+    --section-space: clamp(3rem, 2rem + 3vw, 5rem);
+    /* The dock, and what it takes of the window with a gap on both sides. */
+    --dock-height: 3.75rem;
+    --dock: calc(var(--dock-height) + 2 * var(--space-3));
 
     --radius-sm: 4px;
     --radius-md: 8px;
@@ -93,30 +139,9 @@
     --tap-target: 44px;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media (min-width: 48rem), (max-height: 30rem) {
     :root {
-      --color-bg: #111214;
-      --color-surface: #18191c;
-      --color-sunk: #0c0d0e;
-
-      --color-ink-strong: #f3f1ec;
-      --color-ink: #dddad2;
-      --color-ink-soft: #c4c0b6;
-      --color-ink-muted: #aaa69c;
-
-      --color-accent: #ff9466;
-      --color-accent-hover: #ffb391;
-      --color-accent-ink: #111214;
-
-      --color-rule: #2c2d31;
-      --color-rule-strong: #68696e;
-      --color-field: #75767b;
-
-      --color-success: #86d9a6;
-      --color-warning: #f0c674;
-      --color-danger: #ffa3a3;
-
-      --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+      --dock-height: 3.25rem;
     }
   }
 

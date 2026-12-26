@@ -9,7 +9,8 @@ import { projects } from "../src/content/projects.ts";
 import { PERSON, SITE } from "../src/content/site.ts";
 import { familiarSkills, shownSkills } from "../src/content/skills.ts";
 import { renderHead } from "../src/head.ts";
-import { matchRoute, metaFor, PAGES, pathFor, RETIRED } from "../src/routes.ts";
+import { metaFor } from "../src/meta.ts";
+import { matchRoute, PAGES, pathFor, RETIRED } from "../src/routes.ts";
 import { contactErrors, FIELDS, validateContact } from "../src/shared/contact.ts";
 
 const SRC = new URL("../src/", import.meta.url);
@@ -24,7 +25,7 @@ test("every project has a unique slug and a case study page", () => {
     assert.match(slug, /^[a-z0-9-]+$/);
     assert.ok(existsSync(new URL(`case-studies/${slug}.tsx`, SRC)), `src/case-studies/${slug}.tsx is missing`);
   }
-  const files = readdirSync(new URL("case-studies/", SRC)).map((file) => file.replace(/\.tsx$/, ""));
+  const files = readdirSync(new URL("case-studies/", SRC)).filter((file) => file.endsWith(".tsx")).map((file) => file.replace(/\.tsx$/, ""));
   assert.deepEqual(files.sort(), [...slugs].sort(), "a case study file has no project in content/projects.ts");
 });
 
@@ -65,7 +66,6 @@ test("experience bullets are complete sentences of a readable length", () => {
       assert.ok(n >= 12 && n <= 42, `${role.organization}: ${n}-word bullet`);
       assert.match(bullet, /\.$/, `${role.organization}: bullet should end with a full stop`);
     }
-    if (role.caseStudy) assert.ok(projects.some((project) => project.slug === role.caseStudy), `${role.organization}: no case study "${role.caseStudy}"`);
   }
   assert.ok(education.length > 0);
 });
@@ -138,7 +138,7 @@ test("titles and descriptions are unique and a sensible length", () => {
   }
   // A search for the name should find it at the start of the home page's
   // result, and the description whole: results cut it at about 160.
-  const home = metaFor({ kind: "home" });
+  const home = metaFor({ kind: "home", locale: "en" });
   assert.ok(home.title.startsWith(PERSON.name), "the home page's title does not lead with the name");
   assert.ok(home.description.includes(PERSON.name), "the home page's description does not name the person");
   assert.ok(home.description.length <= 160, `the home page's description is ${home.description.length} characters`);

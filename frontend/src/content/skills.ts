@@ -3,7 +3,7 @@
 // names where. "Familiar" means coursework or trainee-level use with nothing
 // on the site to inspect. Tools the CVs no longer list are not here.
 
-export interface SkillGroup {
+interface SkillGroup {
   name: string;
   skills: string[];
   // Where the work on this site shows the group, by project slug or role.
@@ -14,7 +14,7 @@ export const shownSkills: SkillGroup[] = [
   {
     name: "Languages",
     skills: ["Python", "TypeScript", "SQL"],
-    shownIn: "Every project; RemindrAI is TypeScript and SQL, the other five are Python first",
+    shownIn: "Every project. RemindrAI is TypeScript and SQL, the other five are mostly Python",
   },
   {
     name: "LLM systems",
@@ -31,7 +31,7 @@ export const shownSkills: SkillGroup[] = [
   {
     name: "Frameworks",
     skills: ["Vercel AI SDK", "Mastra", "LangGraph", "CrewAI", "PyTorch, Transformers and PEFT", "llama.cpp", "FastAPI", "Next.js", "React", "Node.js"],
-    shownIn: "Named in each case study's stack; PyTorch through the fine-tune's training",
+    shownIn: "Each case study lists its stack. PyTorch is from training the fine-tune",
   },
   {
     name: "Data",
@@ -41,7 +41,7 @@ export const shownSkills: SkillGroup[] = [
   {
     name: "Delivery",
     skills: ["Docker", "GitHub Actions", "pytest", "Vitest", "Playwright", "Vercel", "Google Cloud Run", "Cloudflare Workers", "Render"],
-    shownIn: "Every project is deployed and tested in CI; this site runs on Cloudflare Workers",
+    shownIn: "Every project is deployed and tested in CI. This site runs on Cloudflare Workers",
   },
 ];
 

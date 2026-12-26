@@ -88,9 +88,9 @@ jobs:
       - name: Keep the live sitemap for IndexNow
         run: curl -fsS --max-time 20 "$SITE_URL/sitemap.xml" -o "$RUNNER_TEMP/live-sitemap.xml" || true
 
-      # The only step that sees the token. It is scoped to Workers on this one
-      # account; the account ID is a repository variable, since it is an
-      # identifier and not a credential.
+      # This step and the one that takes it back are the only ones that see the
+      # token. It is scoped to Workers on this one account; the account ID is a
+      # repository variable, since it is an identifier and not a credential.
       - name: Publish to Cloudflare Workers
         working-directory: deploy
         run: npm run wrangler -- deploy
@@ -103,7 +103,19 @@ jobs:
       # and answer unknown paths with the 404 page. A failure here means the
       # deploy went out wrong, so it fails the run rather than passing quietly.
       - name: Verify the live site
+        id: verify
         run: node scripts/verify-deploy.mjs "$SITE_URL"
+
+      # The version before is up again within seconds, while the run stays
+      # failed and says what was wrong.
+      - name: Go back to the version before
+        if: failure() && steps.verify.outcome == 'failure'
+        working-directory: deploy
+        run: npm run wrangler -- rollback --yes --message "verify-deploy failed for $GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
 
       # Tells Bing, Yandex, Seznam, Naver and Yep which pages changed, through
       # IndexNow, so they recrawl them without waiting for the sitemap; Google

@@ -1,0 +1,133 @@
+@layer components {
+  /* One cabinet, asked twice (Drawers.tsx). The scroll reads along the rows, and
+     the bar under each is how long that took. */
+  .drawers {
+    display: grid;
+    gap: var(--space-6);
+
+    @media (min-width: 48rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-10);
+    }
+
+    /* The two cabinets stand at one height, however long what is over them. */
+    & > figure {
+      --row: 0.088;
+      --from: 0.04;
+      --until: 0.48;
+
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: var(--space-3);
+
+      & + figure {
+        --from: 0.54;
+        --until: 0.804;
+      }
+    }
+
+    & figcaption {
+      font-size: var(--text-lg);
+      align-self: end;
+      text-wrap: balance;
+      font-weight: var(--weight-semibold);
+      line-height: var(--leading-snug);
+      color: var(--color-ink-strong);
+    }
+
+    & svg {
+      display: block;
+      width: 100%;
+      height: clamp(5rem, 14.5svh, 11rem);
+      fill: var(--color-paper);
+
+      @media (min-width: 48rem) {
+        height: clamp(9rem, 82svh - 24rem, 32rem);
+      }
+    }
+
+    /* How long it took, and what that is. */
+    & p {
+      display: grid;
+      gap: var(--space-2);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      line-height: 1.2;
+      color: var(--color-ink-strong);
+
+      & > i {
+        height: 0.75rem;
+        background-color: var(--color-vivid);
+        transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.44, 1));
+        transform-origin: left;
+      }
+
+      & > span {
+        opacity: clamp(0, (var(--go) - var(--until)) * 25, 1);
+      }
+    }
+
+    & > figure + figure p > i {
+      transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.44, 0.6));
+    }
+  }
+
+  .drawers__row {
+    --turn: 0;
+
+    &:nth-child(3) {
+      --turn: 1;
+    }
+
+    &:nth-child(4) {
+      --turn: 2;
+    }
+
+    &:nth-child(5) {
+      --turn: 3;
+    }
+
+    &:nth-child(6) {
+      --turn: 4;
+    }
+
+    & > .drawers__open {
+      --read: clamp(0, (var(--go) - var(--from) - var(--turn) * var(--row)) / var(--row), 1);
+
+      clip-path: inset(0 calc((1 - var(--read)) * 100%) 0 0);
+      /* Near alone would be too close to paper by day. */
+      fill: color-mix(in srgb, var(--color-near) 55%, var(--color-accent));
+    }
+
+    & > .drawers__handles {
+      fill: var(--color-print);
+    }
+
+    /* The first, the third and the fifth. The others are left alone, and stay
+       as they were: shut. */
+    figure + figure > svg > &:nth-child(4) {
+      --turn: 1;
+    }
+
+    figure + figure > svg > &:nth-child(6) {
+      --turn: 2;
+    }
+
+    figure + figure > svg > &:nth-child(2n + 3) > .drawers__open {
+      visibility: hidden;
+    }
+  }
+
+  .drawers__case {
+    fill: var(--color-far);
+  }
+
+  .drawers__found {
+    fill: var(--color-vivid);
+    stroke: var(--color-paper);
+    stroke-width: 3px;
+    vector-effect: non-scaling-stroke;
+    opacity: clamp(0, (var(--go) - var(--until)) * 60, 1);
+  }
+}

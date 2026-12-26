@@ -1,104 +1,123 @@
 import type { ReactNode } from "react";
 import { FaGithub } from "react-icons/fa";
-import { LuArrowLeft, LuArrowRight, LuExternalLink } from "react-icons/lu";
+import { LuExternalLink } from "react-icons/lu";
+import Figure, { Demo } from "@/components/case-study/Figure";
+import Plate from "@/components/home/Plate";
+import Shown, { type Shows } from "@/components/home/Shown";
+import Caret from "@/components/ui/Caret";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pipeline from "@/components/ui/Pipeline";
-import { projects, type Project } from "@/content/projects.ts";
-import { caseStudyPath } from "@/routes.ts";
+import Section from "@/components/ui/Section";
+import type { Project } from "@/content/projects.ts";
+import { PERSON } from "@/content/site.ts";
+import { homePath } from "@/routes.ts";
+import { useContent } from "@/useContent.ts";
 
-export interface CaseSection {
-  id: string;
-  title: string;
-  content: ReactNode;
+// A thing said twice: for anyone, and folded under it for whoever builds such
+// things. The fold is what the page can be read without.
+interface Told {
+  plain: ReactNode;
+  deep: ReactNode;
 }
 
 interface Props {
   project: Project;
-  // The figures a reader should leave with, each stated with its caveat.
-  glance: { label: string; value: string }[];
   // What the author did, said plainly.
   role: string;
-  sections: CaseSection[];
+  // The whole page in four sentences that need no trade: what was wrong, what
+  // this does about it, what came of it, and the catch.
+  glance: Record<"problem" | "does" | "result" | "catch", string>;
+  // The film's steps, in its order and in words: they are its text equivalent.
+  steps: string[];
+  // What is seen in the film, and what it does not show.
+  shows: ReactNode;
+  how: Told;
+  // Every figure with its caveat in the same sentence.
+  results: Told;
+  limits: ReactNode;
+  // One thing the project does, played with the scroll once it has been explained.
+  scene: ReactNode;
+  // And one before that, where the problem itself needs showing.
+  opening?: ReactNode;
 }
 
-// The layout every case study shares: a header with the facts a reviewer
-// checks first, a contents list, then the sections. The order of sections is
-// the case study's own, but each has a problem, the architecture, decisions,
-// evaluation and limitations.
-//
-// The contents list is rendered twice and shown once: beside the article and
-// in view on a desktop, and folded into a disclosure above it on a narrower
-// screen, where a page this long otherwise has no way to its later sections.
-export default function CaseStudy({ project, glance, role, sections }: Props) {
-  // The studies form a ring, so every page ends with one link each way and a
-  // reader can go through all of them without returning to the home page.
-  const index = projects.findIndex((p) => p.slug === project.slug);
-  const previous = projects[(index - 1 + projects.length) % projects.length];
-  const next = projects[(index + 1) % projects.length];
-
-  const contents = (
-    <ol>
-      {[{ id: "at-a-glance", title: "At a glance" }, ...sections].map((section) => (
-        <li key={section.id}>
-          <a href={`#${section.id}`}>{section.title}</a>
-        </li>
-      ))}
-    </ol>
+function Deep({ children }: { children: ReactNode }) {
+  const { fold, foldAside } = useContent().words.study;
+  return (
+    <details className="deep">
+      <summary>
+        {fold}
+        <span className="aside">{foldAside}</span>
+      </summary>
+      <div className="told">{children}</div>
+    </details>
   );
+}
+
+// The page every project has, in one order: what it is, how to use it, how it
+// works, what came out and what it cannot do. Each part can be read by somebody
+// who has never written a line of code; what is under the hood is folded into
+// the part it belongs to, and the rest is on GitHub. The dock leads to the parts.
+export default function CaseStudy({ project: { slug }, role, glance, steps, shows, how, results, limits, scene, opening }: Props) {
+  const { locale, projects, words } = useContent();
+  const { study } = words;
+  const index = projects.findIndex((other) => other.slug === slug);
+  const project = projects[index]!;
+  const { source, demo } = project;
+  const live = demo && (
+    <li>
+      <ExternalLink href={demo}>
+        <LuExternalLink className="icon" aria-hidden="true" />
+        {words.work.demo}
+      </ExternalLink>
+    </li>
+  );
+  const code =
+    source.kind === "public" ? (
+      <li>
+        <ExternalLink href={source.repository}>
+          <FaGithub className="icon" aria-hidden="true" />
+          {words.work.source}
+        </ExternalLink>
+      </li>
+    ) : (
+      <li className="link-row__note">{source.note}</li>
+    );
 
   return (
     <article className="case" aria-labelledby="case-title">
       <header className="case__header">
         <div className="container case__header-inner">
-          <p className="case__crumb">
-            <a href="/#work">
-              <LuArrowLeft className="icon" aria-hidden="true" />
-              All work
-            </a>
-          </p>
           <p className="meta">
-            {project.context} · {project.period}
+            {PERSON.name} · {project.context} · {project.period}
           </p>
           {/* The space is not drawn (the heading is a grid), but it keeps the
               title and subtitle two words apart in the heading's text. */}
           <h1 id="case-title" className="case__title">
-            {project.title}{" "}
+            <span>
+              {project.title}
+              <Caret />
+            </span>{" "}
             <span className="case__subtitle">{project.subtitle}</span>
           </h1>
-          <p className="case__summary">{project.summary}</p>
-          <Pipeline steps={project.pipeline} label={`How ${project.title} works, in order`} />
-
+          <p className="aside">{words.asides.projects[index]}</p>
+          <p className="case__plain">{project.plain}</p>
+          <Plate slug={slug} />
           <dl className="case__facts">
             <div>
-              <dt>My role</dt>
+              <dt>{study.role}</dt>
               <dd>{role}</dd>
             </div>
             <div>
-              <dt>Stack</dt>
+              <dt>{study.stack}</dt>
               <dd>{project.stack.join(", ")}</dd>
             </div>
             <div>
-              <dt>Links</dt>
+              <dt>{study.links}</dt>
               <dd>
                 <ul className="link-row">
-                  {project.source.kind === "public" ? (
-                    <li>
-                      <ExternalLink href={project.source.repository}>
-                        <FaGithub className="icon" aria-hidden="true" />
-                        Source
-                      </ExternalLink>
-                    </li>
-                  ) : (
-                    <li className="link-row__note">{project.source.note}</li>
-                  )}
-                  {project.demo && (
-                    <li>
-                      <ExternalLink href={project.demo}>
-                        <LuExternalLink className="icon" aria-hidden="true" />
-                        Live demo
-                      </ExternalLink>
-                    </li>
-                  )}
+                  {code}
+                  {live}
                 </ul>
               </dd>
             </div>
@@ -106,67 +125,65 @@ export default function CaseStudy({ project, glance, role, sections }: Props) {
         </div>
       </header>
 
-      <div className="container case__layout">
-        <nav className="case__toc" aria-label="On this page">
-          <p className="meta">On this page</p>
-          {contents}
-        </nav>
+      {/* The project at a glance, as a thing everyone has seen. */}
+      <Shown name={slug as Shows} turns />
 
-        {/* Opens and closes without the script; with it, choosing a section
-            folds the list away again. */}
-        <nav className="case__jump" aria-label="On this page">
-          <details
-            onClick={(event) => {
-              if (event.target instanceof HTMLAnchorElement) event.currentTarget.removeAttribute("open");
-            }}
-          >
-            <summary>On this page</summary>
-            {contents}
-          </details>
-        </nav>
-
-        <div className="case__body">
-          <section id="at-a-glance" className="case__section" aria-labelledby="at-a-glance-title" tabIndex={-1}>
-            <h2 id="at-a-glance-title">At a glance</h2>
-            <dl className="glance">
-              {glance.map((item) => (
-                <div key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {sections.map((section) => (
-            <section key={section.id} id={section.id} className="case__section" aria-labelledby={`${section.id}-title`} tabIndex={-1}>
-              <h2 id={`${section.id}-title`}>{section.title}</h2>
-              {section.content}
-            </section>
+      <Section id="at-a-glance" title={study.glance} aside={study.asides.glance}>
+        <dl className="glance">
+          {(["problem", "does", "result", "catch"] as const).map((part) => (
+            <div key={part}>
+              <dt>{study.parts[part]}</dt>
+              <dd>{glance[part]}</dd>
+            </div>
           ))}
+        </dl>
+      </Section>
+      {opening}
 
-          {previous && next && next.slug !== project.slug && (
-            <nav className="case__next" aria-label="Other case studies">
-              <p>
-                <span className="meta">
-                  <LuArrowLeft className="icon" aria-hidden="true" /> Previous case study
-                </span>
-                <a href={caseStudyPath(previous.slug)} rel="prev">
-                  {previous.title}: {previous.subtitle}
-                </a>
-              </p>
-              <p>
-                <span className="meta">
-                  Next case study <LuArrowRight className="icon" aria-hidden="true" />
-                </span>
-                <a href={caseStudyPath(next.slug)} rel="next">
-                  {next.title}: {next.subtitle}
-                </a>
-              </p>
-            </nav>
-          )}
+      {/* The projects' READMEs link here as #demo. */}
+      <Section id="demo" title={study.use} aside={study.asides.use}>
+        <Figure caption={shows}>
+          <Demo name={slug} label={study.film(project.title)} />
+        </Figure>
+        <ol className="use">
+          {steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        {demo && <ul className="link-row">{live}</ul>}
+      </Section>
+
+      <Section id="how" title={study.how} aside={study.asides.how}>
+        <div className="told">{how.plain}</div>
+        <Deep>
+          <p>{project.summary}</p>
+          <Pipeline steps={project.pipeline} label={study.pipeline(project.title)} />
+          {how.deep}
+        </Deep>
+      </Section>
+      {scene}
+
+      <Section id="results" title={study.results} aside={study.asides.results}>
+        <div className="told">{results.plain}</div>
+        <Deep>{results.deep}</Deep>
+      </Section>
+
+      <Section id="limits" title={study.limits} aside={study.asides.limits}>
+        <div className="told">
+          {limits}
+          <p className="callout">
+            {source.kind === "public" ? (
+              <>
+                {study.rest.public} <ExternalLink href={source.repository}>{words.work.source}</ExternalLink>
+              </>
+            ) : (
+              <>
+                {study.rest.private} <a href={`${homePath(locale)}#contact`}>{study.rest.ask}</a>
+              </>
+            )}
+          </p>
         </div>
-      </div>
+      </Section>
     </article>
   );
 }

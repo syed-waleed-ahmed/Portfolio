@@ -1,22 +1,83 @@
 @layer components {
+  /* The jobs stand on a line that fills with the accent as the page scrolls. */
+  .career {
+    position: relative;
+  }
+
   .roles {
+    --rail: 1.5rem;
+
+    display: grid;
+    gap: var(--space-16);
+    padding-inline-start: var(--rail);
     list-style: none;
+
+    @container (min-width: 48rem) {
+      --rail: 2.5rem;
+    }
+  }
+
+  .career::before,
+  .career__read {
+    content: "";
+    position: absolute;
+    inset: 0.6rem auto 0 0;
+    width: 1px;
+    background-color: var(--color-rule-strong);
+  }
+
+  /* As high as the window and hung over the line, its foot stays where the
+     reader is: it stands in the window while the line goes by. Tied to the
+     scroll by an animation it came a frame late, and shook. */
+  .career__read {
+    width: 2px;
+    overflow: clip;
+    background: none;
+
+    &::after {
+      content: "";
+      position: sticky;
+      inset-block-start: calc(45vh - 100vh);
+      display: block;
+      height: 100vh;
+      margin-block-start: -100vh;
+      background-color: var(--color-accent);
+    }
+  }
+
+  /* Where each begins, a block the size of the caret. */
+  .role::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(-0.25rem + 1px);
+    width: 0.5rem;
+    height: 1rem;
+    margin-block-start: 0.4rem;
+    background-color: var(--color-accent);
   }
 
   .role {
     display: grid;
     gap: var(--space-4) var(--space-10);
-    padding-block: var(--space-8);
-    border-block-start: 1px solid var(--color-rule);
 
-    &:first-child {
-      padding-block-start: 0;
-      border-block-start: 0;
-    }
-
-    /* The same split as a project row, so the two sections share a column. */
     @container (min-width: 48rem) {
       grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    }
+  }
+
+  /* A scene of the job, as wide as both columns. */
+  .role > .stage {
+    grid-column: 1 / -1;
+
+    /* The column is narrower than the page. */
+    @media (min-width: 48rem) {
+      & .labels {
+        padding-inline: 5cqw;
+      }
+
+      & .label {
+        width: min(34cqw, 15rem);
+      }
     }
   }
 
@@ -39,22 +100,21 @@
     display: grid;
     gap: var(--space-4);
     max-width: var(--measure);
+  }
 
-    /* The link to the role's case study, sized like a link row's. */
-    & > p > a {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-height: var(--tap-target);
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-    }
+  .role__plain {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--color-ink-strong);
+    text-wrap: pretty;
   }
 
   .role__bullets {
     display: grid;
     gap: var(--space-3);
     padding-inline-start: 1.1em;
+    list-style: disc;
 
     & li::marker {
       color: var(--color-ink-muted);

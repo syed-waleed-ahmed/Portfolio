@@ -40,7 +40,7 @@ From the repository root:
 |---|---|
 | `npm run lint` | ESLint over the app, the Worker, the scripts and the tests |
 | `npm run typecheck` | `tsc --noEmit` with strict settings |
-| `npm test` | Content, routing and Worker tests, then the repository invariants |
+| `npm test` | Content, translation, routing and Worker tests, then the repository invariants |
 | `npm run build` | The prebuild gate (lint, types, tests, invariants), then client build, SSR build and prerender into `frontend/dist` |
 | `npm run test:e2e` | Playwright and axe against `frontend/dist` (needs a build) |
 
@@ -59,18 +59,26 @@ contains `&`.
 | Name and its shorter forms, role, links, work authorisation, languages | `src/content/site.ts` |
 | A role or a degree | `src/content/experience.ts` |
 | A project's summary, pipeline, decision or result | `src/content/projects.ts` |
-| A case study's prose, tables or diagrams | `src/case-studies/<slug>.tsx` |
+| A case study's prose, steps, tables or diagrams | `src/case-studies/<slug>.tsx` |
+| What a demo film shows and says | `scripts/demos/films.js`, then make the film again ([design](design.md#demo-films)) |
 | Skills | `src/content/skills.ts` |
-| The hero's copy | `src/components/home/Hero.tsx` |
-| The About section, its open-source pull requests and counts | `src/components/home/About.tsx` |
+| The hero's copy, the words of the opening film, the lines, the scenes, the scroll's films and the asides, the form's messages and every other label | `words` in `src/content/en.ts` |
+| The About story, its open-source pull requests and counts | `src/components/home/Story.tsx` |
+| Any of these in Italian | `src/content/it.ts`, `src/case-studies/it/<slug>.tsx`, `src/components/home/it/Story.tsx` |
 
 Rules that keep the content honest:
 
+- **Both languages change together.** The types catch a missing phrase and
+  `test/italian.test.ts` a figure, a link or a section that differs; nothing
+  checks that a sentence still means the same.
 - **Experience follows the CVs**, which are kept outside this repository. A
   figure goes on the site only if a CV or the project's own repository or
   report states it.
 - **A result carries its caveat** in the same sentence, and a test count never
   headlines a project. The content tests check the second.
+- **A figure in a demo film is in the picture.** When one changes, the film is
+  made again, and the steps and the caption beside it on the page change with it.
+- **What is made up in a scene says so**, in the note under it.
 - **A skill is "shown"** only if a project or role on the site uses it; the
   rest go under "familiar".
 - **The open-source counts in About carry their month.** Count both again on
@@ -88,28 +96,46 @@ Rules that keep the content honest:
   `lastmod` in the sitemap and its article's `dateModified`. The content tests
   hold `published` <= `updated` <= `SITE.updated`, so move `SITE.updated` too.
 
-Adding a project means an entry in `projects.ts` with `published` and
-`updated` set to the day it goes live, a case study in
-`src/case-studies/` named by its slug, and optionally screenshots in
-`src/assets/projects/` (`<name>-480`, `-960`, `-1440` and `-1920`, each
-`.avif` and `.webp`, cut 2:1 from a master at least 1920px wide) and a demo
-video in `src/assets/demos/` ([design](design.md#generated-assets)). Its social
-card is drawn from the entry: run `scripts/gen-og-card.mjs` as
-[design](design.md#generated-assets) describes and commit
-`public/images/og/<slug>.png`; the content tests fail until it is there, and
-run it again when a title or subtitle changes. The route, the sitemap and the
-structured data follow from the data. Moving
-`SITE.updated` in `site.ts` marks the content as reviewed; the footer, the
-home page's `lastmod` and the `ProfilePage`'s `dateModified` read it.
+Moving `SITE.updated` in `site.ts` marks the content as reviewed; the home page's
+`lastmod` and the `ProfilePage`'s `dateModified` read it, and no page shows it.
+
+### Adding a project
+
+The route, the sitemap and the structured data follow from the entry in
+`projects.ts`. The rest is made by hand, under the project's slug:
+
+1. The entry in `src/content/projects.ts`, with `published` and `updated` set to the
+   day it goes live, and its Italian words in `it.ts`.
+2. In `words` of `en.ts` and `it.ts`: `films.<slug>`, a line and four steps, and one
+   more aside in `asides.projects`, which follows the order of the projects.
+3. The case study, `src/case-studies/<slug>.tsx` and `it/<slug>.tsx`. `CaseStudy`
+   asks for its parts by name ([design](design.md#the-case-studies)); a part that is
+   missing does not compile.
+4. Its scene for the scroll, a component in `components/case-study/` built on
+   `Stage` and passed as `scene`, with its words in `en.ts` and `it.ts`.
+5. Its scene in characters for the home page, in `components/home/scenes.ts`.
+6. The film the scroll plays, `src/assets/films/<slug>.webp` and
+   `<slug>-still.webp`, and its cut in `components/home/Shown.tsx`
+   ([design](design.md#scene-films)).
+7. The demo film in both languages: a recording in `scripts/demos/record.mjs`, an
+   entry in `films.js`, and a run of `gen-demos.mjs`
+   ([design](design.md#demo-films)).
+8. The social card: run `scripts/gen-og-card.mjs` and commit
+   `public/images/og/<slug>.png` ([design](design.md#social-cards)). Run it again
+   when a title or subtitle changes.
+
+The content tests fail until the case study in both languages and the card are
+there.
 
 ## Tests
 
 | Layer | Where | What it covers |
 |---|---|---|
 | Content and logic | `frontend/test/content.test.ts` | Project and experience rules, the font subset, routes round-trip, retired addresses, unique titles and descriptions, the name leading the home page's title and description, structured data per page (one graph, every reference defined on its page, one person, each page's own dates), a case study's dates in order, each page's social card (a case study's own, a 1200x630 PNG, none left without a case study), the name's other forms, the form's rules |
+| Translation | `frontend/test/italian.test.ts` | Each case study in both languages with the same figures, links and sections, the same figures in every sentence of the content, no word stuck to the code beside it, and the lines of the scenes in characters inside their grid |
 | IndexNow | `frontend/test/indexnow.test.ts` | Which pages a deploy reports: the sitemap read as address and date, and compared with the one that is live |
-| Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping, byte ranges for the demo videos, a missing file answered with a 404 no browser keeps |
-| Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, the Wrangler config, the Node pin, versions, no em dashes |
+| Worker | `frontend/worker/test/` | Every status the API returns, the Turnstile check before any quota (missing, refused, unanswered and unconfigured, and what siteverify is sent), the honeypot answering like a real send, the body cap, origin checks, logs without personal data, the limiter's window and alarm, IPv6 keys, email escaping, byte ranges for the demo films, a missing file answered with a 404 no browser keeps |
+| Invariants | `test/invariants.test.ts` | 7:1 text contrast in both themes and on the dock's glass, colours only from tokens, a strict CSP with no inline code, each stylesheet loaded once, a poster for each demo film and its index before its frames, the Wrangler config, the Node pin, versions, no em dashes |
 | Browser | `frontend/e2e/` | The built pages under their production headers, by subject below |
 
 The browser suite answers the contact API, the analytics beacon and Turnstile
@@ -119,11 +145,15 @@ nothing. What each file in `frontend/e2e/` covers:
 | File | What it covers |
 |---|---|
 | `pages.spec.ts` | Every page: no console errors, no cookies, no request to another host but the analytics beacon and, near the form, Turnstile; axe (WCAG 2.2 AA and best practice) and the 7:1 rule in light and dark; only its own chunk loaded; its `lastmod` in the sitemap; its social card served as a PNG. Also the home page's heading, the 404 page, retired addresses, and `rel="me"` on the links to the person's own profiles and on no other |
-| `layout.spec.ts` | No sideways scroll from 320 to 2560 px, the header's contents inside it at every width, section headings that stay in view, the measure of running text, no text under 14 px, links within a page leaving the address clean, a project's name leading to its case study, the menu without JavaScript |
-| `case-studies.spec.ts` | Contents lists and diagrams, the contents list on a phone, previous and next round every case study, demo videos that load only when played and can be jumped through, the poster's link to the recording without JavaScript, and at phone width tables and diagrams reachable by keyboard, captions in frame, legible labels and axe |
-| `contact.spec.ts` | Every state of the form and of its Turnstile check, the privacy note, and text typed before the script loads or put back by the browser |
-| `reload.spec.ts` | A page whose chunk the browser remembers as missing works on the next visit and never reloads more than once |
-| `preferences.spec.ts` | Reduced motion, print, a stylesheet that arrives late |
+| `layout.spec.ts` | No sideways scroll from 280 to 2560 px, the sections in the order of `SECTIONS`, the dock at every width in both languages with each name on one line, what it holds on a case study, its way back to the top, nothing focused under it, section headings that stay in view, the measure of running text, no text under 14 px, the dock's lens in step with the page, at once on what is pressed, and drawn by hand, links within a page leaving the address clean and, where they lead far, coming near at once, a project's name leading to its case study, the facts and the resume in each language offered once, the hero's words in the middle of the window, every section reachable without JavaScript |
+| `language.spec.ts` | Which language opens and what the switch remembers, the 404 page and the form in Italian, the `hreflang` links |
+| `opening.spec.ts` | The opening film: what it says in each language, within five seconds and inside every window; when it plays and when not, and that it is not loaded when it does not; that nothing but Escape ends it early, and that a slow computer is spared it; the page without JavaScript |
+| `motion.spec.ts` | The scenes in characters and the background rest within five seconds and answer the pointer; the caret writes with the scroll, unwrites on the way back, goes with the reader from part to part and stands right behind every line and title; the wheel at the foot of the page, and slower while a line is written; the end of the page; the cup as full as what is left to read; a project sliding in over the page before it, and off again on the way back; all of it still and complete with reduced motion |
+| `scenes.spec.ts` | One scene after each section and under each job, and never two in a row; every scene complete with reduced motion and without JavaScript; the same place of the page showing the same moment on the way down and on the way up; every scene whole in windows from 320 by 568 to 1920 by 1080, in both languages |
+| `case-studies.spec.ts` | The parts of every case study in their order, what is folded away, by pointer and by keyboard; the demo film in the page's language, loaded only when it is played, that can be jumped through and is told in words; the poster's link to it without JavaScript; `#demo`; the dock's Next round all the studies; and at phone width, unfolded, tables and diagrams reachable by keyboard, captions in frame, legible labels and axe |
+| `contact.spec.ts` | Every state of the form and of its Turnstile check, which is seen only when it asks for something, the privacy note, and text typed before the script loads or put back by the browser |
+| `reload.spec.ts` | A page whose chunk the browser remembers as missing works on the next visit and never reloads more than once; a page brought back after a release is replaced, but not over a message someone has begun |
+| `preferences.spec.ts` | The theme: the system's, the visitor's choice and what is remembered; the two grounds in turns with all text at 7:1 on both, never the other theme's; the caret with reduced motion; print, with what a case study folds away open; a stylesheet that arrives late |
 
 CI runs the suite in Chromium, Firefox and WebKit, one job each. To run one
 engine locally:
@@ -134,13 +164,20 @@ npm run test:e2e -- --project=firefox
 E2E_NO_UPGRADE=1 npm run test:e2e -- --project=webkit
 ```
 
+A test starts without the opening film unless it asks for it (`e2e/support.ts`).
+CI has no graphics card, so there the site leaves out what it leaves out for any
+computer without one ([design](design.md#motion)), and the tests of a WebGL drawing
+are skipped where the browser has no WebGL2.
+
 WebKit needs `E2E_NO_UPGRADE=1` because Playwright's WebKit applies the CSP's
 `upgrade-insecure-requests` to `http://127.0.0.1` and then loads nothing; the
 test server drops that directive when asked.
 
 What is not tested automatically: real delivery through Resend (the Worker
 tests replace the mailer, and the live check reads only whether the secrets
-are set), and the truth of the content, which no test can judge.
+are set), how the motion looks on a real graphics card, what the demo films show
+and say, the quality of the Italian, and the truth of the content, which no test
+can judge.
 
 ## Troubleshooting
 
@@ -150,4 +187,9 @@ are set), and the truth of the content, which no test can judge.
 | A Git Bash argument `/` became `C:/Program Files/Git/` | Git Bash path conversion. Prefix the command with `MSYS_NO_PATHCONV=1`. |
 | The form says the server could not be reached in development | `npm run dev:api` is not running. |
 | `npm run build` stops before Vite | The prebuild gate failed; its output names the check. |
+| The opening film does not play | It played in this tab, the address names a section, or the system asks for less motion or less data. A reload plays it in the first case. |
+| Nothing types itself out behind the page | The browser draws without a graphics card, or the system asks for less motion. |
+| The pointer or the scroll bar is the system's own | The pointer needs a mouse or a trackpad, and the bar a browser that lets a page draw it; elsewhere it has the site's colours only. |
+| The wheel does not move the page as far as elsewhere | `components/layout/pace.ts` sets its pace ([design](design.md#motion)). |
+| `gen-demos.mjs` finds no recordings | They are not in the repository. Record them, or name their folder in `DEMO_TAKES` ([design](design.md#demo-films)). |
 | A hydration warning in the console | Something renders differently at build time and in the browser. Move it into an effect. |

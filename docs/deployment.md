@@ -16,7 +16,7 @@ flowchart TD
   publish --> verify["verify-deploy.mjs checks the live origin"]
   verify -- "all pass" --> live["The new version is live and confirmed"]
   live --> indexnow["indexnow.ts sends the changed pages to IndexNow"]
-  verify -- "a check fails" --> failed["The run fails"]
+  verify -- "a check fails" --> failed["The version before is put back,<br/>and the run fails"]
   again -- "a job fails" --> stopped["Nothing is published"]
 ```
 
@@ -38,7 +38,8 @@ flowchart TD
    page), answers unknown paths with the 404 page and a 404, which no browser
    keeps even under `/assets/` or `/fonts/`,
    redirects HTTP and the bare domain to `https://www.`, and reports the Worker healthy with
-   its mail and Turnstile secrets set and its own HSTS header. Any failure fails the run.
+   its mail and Turnstile secrets set and its own HSTS header. Any failure fails
+   the run, after `wrangler rollback` has put the version before back.
 4. `scripts/indexnow.ts` then sends IndexNow the pages that are new, whose
    `lastmod` moved, or that left the sitemap, compared with the sitemap the
    site served before the deploy ([Search and analytics](#search-and-analytics)).
@@ -136,7 +137,8 @@ environment secret is no exception. To replace the token, roll
 it in Cloudflare (My Profile, API Tokens) and set the new value under
 Settings, Environments, `production`.
 
-Within the deploy job, only one step, the publish, receives the token.
+Within the deploy job, only the publish and the step that takes it back
+receive the token.
 Wrangler is installed before it, from `deploy/package-lock.json` and without
 install scripts, so every package that step runs is pinned by hash. Dependabot
 proposes Wrangler updates weekly, a week after each release.
@@ -260,7 +262,8 @@ handling a browser that asked for a new script in between got a 404 it kept
 for a year: the page could be read, but nothing on it that needs the script
 worked, the form included. So `not_found_handling` in `wrangler.jsonc` is
 `none`, which sends a path that matches no file, and only such a path, to the
-Worker. `worker/notFound.ts` answers it with `404.html` under that page's own
+Worker. `worker/notFound.ts` answers it with `404.html`, or `it/404.html`
+below `/it/`, under that page's own
 headers, `max-age=0, must-revalidate`. `verify-deploy.mjs` asks for a missing
 file in each directory whose files are kept.
 
@@ -270,11 +273,23 @@ scripts past the cache and reloads the page, once. It cannot help when the
 entry script or a chunk the entry imports is the one missing, since then
 nothing of the page's runs; the next visit asks for it again.
 
+A visit always gets the latest version, but a page can also be looked at
+again without a visit: one left open in a tab, or brought back by the Back
+button. `src/stayCurrent.ts` then compares its scripts and stylesheets with
+the live page's and reloads if the site has changed, never while something is
+typed in the form.
+
 ## Rolling back
 
-Revert the commit on `main`; the revert deploys like any other change. The
-Cloudflare dashboard can also roll the Worker back to an earlier version
-immediately, without a commit.
+A deploy that fails its verification goes back to the version before by itself.
+The commit is still on `main` then, so the next deploy brings it again: fix or
+revert it first. If what failed is a setting in Cloudflare and not the code, the
+version before fails in the same way; correct the setting and run `deploy.yml` by
+hand.
+
+For anything the verification does not see, revert the commit on `main`; the
+revert deploys like any other change. The Cloudflare dashboard can also roll the
+Worker back to an earlier version immediately, without a commit.
 
 ## Releases
 

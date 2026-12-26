@@ -56,7 +56,7 @@ function exitPoint(node: DiagramNode, tx: number, ty: number): [number, number] 
 }
 
 export default function Diagram({ spec, title, description }: { spec: DiagramSpec; title: string; description: string }) {
-  const id = useId().replace(/:/g, "");
+  const id = useId();
   const nodes = new Map(spec.nodes.map((node) => [node.id, node]));
 
   return (

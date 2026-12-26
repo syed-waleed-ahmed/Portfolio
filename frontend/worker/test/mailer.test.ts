@@ -54,6 +54,24 @@ test("the send posts one message to Resend with the sender as Reply-To", async (
   assert.equal(body.subject, "Portfolio: Hi");
 });
 
+test("a message sent twice reaches the inbox once", async () => {
+  const values = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello" };
+  const keys: (string | null)[] = [];
+  const answer = (name: string) =>
+    (async (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      return Response.json({ statusCode: 409, name }, { status: 409 });
+    }) as unknown as typeof fetch;
+  // Resend has it already, with the time of the first send in it.
+  await sendContactEmail(values, env, answer("invalid_idempotent_request"));
+  // The first send is still under way, and may yet fail.
+  await assert.rejects(sendContactEmail(values, env, answer("concurrent_idempotent_requests")), EmailDeliveryError);
+  await sendContactEmail({ ...values, message: "Hello again" }, env, answer("invalid_idempotent_request"));
+  assert.match(keys[0]!, /^[0-9a-f]{64}$/);
+  assert.equal(keys[1], keys[0], "the same message has the same key");
+  assert.notEqual(keys[2], keys[0], "another message has another");
+});
+
 test("a refusal and an unreachable provider are both delivery errors", async () => {
   const values = { name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello" };
   await assert.rejects(sendContactEmail(values, env, (async () => new Response("no", { status: 403 })) as unknown as typeof fetch), EmailDeliveryError);

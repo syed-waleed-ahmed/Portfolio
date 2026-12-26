@@ -23,9 +23,4 @@ export default defineConfig({
     // trip later, and nobody else downloads the imitation.
     modulePreload: { polyfill: false },
   },
-  define: {
-    // Fixed at build time so the prerendered HTML and the hydrating client
-    // print the same year.
-    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
-  },
 });

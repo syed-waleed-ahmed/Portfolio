@@ -1,0 +1,143 @@
+@layer components {
+  /* A talk on the left and a form on the right that nobody fills in
+     (Interview.tsx). What is said is marked, and then it is in the form. */
+  .interview {
+    display: grid;
+    gap: var(--space-4);
+
+    @media (min-width: 48rem) {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      gap: var(--space-10);
+      align-items: center;
+    }
+
+    /* When each answer is given, and when each part of it is noted down. */
+    & li:nth-child(1) {
+      --at: 0.06;
+      --first: 0.18;
+      --second: 0.3;
+    }
+
+    & li:nth-child(2) {
+      --at: 0.46;
+      --first: 0.6;
+      --second: 0.74;
+    }
+
+    & dl > :nth-child(1) {
+      --at: 0.22;
+    }
+
+    & dl > :nth-child(2) {
+      --at: 0.34;
+    }
+
+    & dl > :nth-child(3) {
+      --at: 0.64;
+    }
+
+    & dl > :nth-child(4) {
+      --at: 0.78;
+    }
+  }
+
+  .interview__talk {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0;
+    font-size: clamp(var(--text-base), 2.7svh, 1.75rem);
+    line-height: var(--leading-snug);
+    list-style: none;
+
+    & > li {
+      display: grid;
+      gap: var(--space-3);
+      opacity: clamp(0, (var(--go) - var(--at) + 0.08) * 20, 1);
+    }
+
+    & p {
+      justify-self: start;
+      max-width: 16em;
+      padding: var(--space-3) var(--space-4);
+      border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+      background-color: var(--color-near);
+      color: var(--color-on-near);
+    }
+
+    & p + p {
+      --t: clamp(0, (var(--go) - var(--at)) * 16, 1);
+
+      justify-self: end;
+      border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+      background-color: var(--color-paper);
+      color: var(--color-print);
+      opacity: var(--t);
+      translate: 0 calc((1 - var(--t)) * 1.5rem);
+    }
+
+    /* A marker goes over it. */
+    & mark {
+      padding-block: 0.05em;
+      background: linear-gradient(var(--color-mark), var(--color-mark)) 0 0 / calc(clamp(0, (var(--go) - var(--first)) * 25, 1) * 100%) 100% no-repeat;
+      color: inherit;
+
+      & ~ mark {
+        --first: var(--second);
+      }
+    }
+  }
+
+  .interview__form {
+    padding: clamp(var(--space-4), 2.6svh, var(--space-8));
+    border-radius: var(--radius-sm);
+    background-color: var(--color-paper);
+    color: var(--color-print);
+    box-shadow: var(--shadow-pop);
+
+    & > p {
+      font-size: clamp(var(--text-lg), 3.6svh, 2.5rem);
+      font-weight: var(--weight-bold);
+      letter-spacing: -0.02em;
+    }
+
+    /* Two and two on a phone, or it would not fit under the talk. */
+    & dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-4);
+
+      @media (min-width: 48rem) {
+        grid-template-columns: none;
+      }
+    }
+
+    & dl > div {
+      padding-block: clamp(var(--space-2), 1.6svh, var(--space-5));
+      border-block-end: 1px solid var(--color-near);
+
+      @media (min-width: 48rem) {
+        display: grid;
+        grid-template-columns: 7rem 1fr;
+        align-items: baseline;
+      }
+    }
+
+    & dt {
+      font-size: var(--text-sm);
+      color: inherit;
+    }
+
+    & dd {
+      font-size: clamp(var(--text-md), 3svh, 2rem);
+      font-weight: var(--weight-semibold);
+      line-height: 1.2;
+      color: inherit;
+
+      /* Typed, letter by letter. */
+      & > span {
+        display: inline-block;
+        clip-path: inset(0 calc((1 - clamp(0, (var(--go) - var(--at)) * 14, 1)) * 100%) 0 0);
+      }
+    }
+  }
+}

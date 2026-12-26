@@ -1,0 +1,236 @@
+@layer components {
+  /* In the room between two sections, as large as the window takes, with a caret
+     of its own (caret.ts). */
+  .line {
+    position: relative;
+    font-size: var(--text-line);
+  }
+
+  /* Between two sections it has the room a section has. A margin, for where it is
+     written goes by its own box (caret.ts). */
+  main > .line {
+    margin-block-start: var(--section-space);
+  }
+
+  .line__text {
+    font-weight: var(--weight-semibold);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: var(--color-ink-strong);
+  }
+
+  .line__word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .line__letter {
+    display: inline-block;
+    visibility: hidden;
+
+    &[data-on] {
+      visibility: visible;
+    }
+  }
+
+  /* What it wrote first and what it meant, in one place. */
+  .line__slip {
+    display: inline-grid;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    & > :first-child {
+      color: var(--color-accent);
+    }
+  }
+
+  /* Its place and its size are the last letter's (caret.ts). It blinks once it
+     has written, and waits. */
+  .caret.caret--writes:not([data-rests]) {
+    animation: none;
+  }
+
+  /* ===== All of it on one page (Brief.tsx) ===== */
+  .line--brief {
+    display: grid;
+    gap: var(--space-10);
+    /* The sheets swing a little out of it. */
+    margin-block-end: calc(var(--section-space) + var(--space-8));
+
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-12) clamp(var(--space-12), 8vw, 8rem);
+
+      & > .line__text {
+        align-self: end;
+      }
+
+      & > .sheets {
+        grid-area: 1 / 2 / span 2;
+        align-self: center;
+      }
+    }
+  }
+
+  /* What a recruiter screens on. Two and two, never three and one. */
+  .facts {
+    display: grid;
+    gap: var(--space-5) var(--space-8);
+    align-content: start;
+    font-size: var(--text-base);
+
+    @media (min-width: 23rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & dt {
+      font-size: var(--text-sm);
+      color: var(--color-ink-muted);
+    }
+
+    & dd {
+      margin-block-start: var(--space-1);
+      font-weight: var(--weight-medium);
+      color: var(--color-ink-strong);
+    }
+  }
+
+  /* The resume in two languages, held like two cards: they come up with the
+     scroll, and the one that is pointed at comes to the front. */
+  .sheets {
+    /* With its swing a sheet is half as high again as it is wide, and all of it
+       has to stand over the dock. */
+    --fits: calc((100svh - var(--dock) - var(--space-8)) / 1.5);
+    --sheet: clamp(8rem, var(--fits), 15rem);
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, var(--sheet)));
+    justify-content: center;
+    column-gap: var(--space-4);
+
+    /* A corner that swings past the edge of a phone does not widen the page. */
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: clip;
+
+    @media (min-width: 64rem) {
+      --sheet: clamp(8rem, var(--fits), clamp(12rem, 18vw, 17rem));
+    }
+  }
+
+  .sheet {
+    container-type: inline-size;
+
+    &:first-child {
+      z-index: 1;
+    }
+
+    &:hover,
+    &:focus-within {
+      z-index: 2;
+    }
+
+    /* The browser scrolls to where it stands when the focus comes, so it has to
+       lie in its place by then, whatever caret.ts has written on it. */
+    &:focus-within {
+      translate: none !important;
+      rotate: none !important;
+      opacity: 1 !important;
+    }
+  }
+
+  .sheet__page {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--space-5);
+    aspect-ratio: 210 / 297;
+    padding: clamp(var(--space-3), 8%, var(--space-6));
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-ink-strong);
+    box-shadow: var(--shadow-pop);
+    text-decoration: none;
+    rotate: -4deg;
+
+    .sheet + .sheet > & {
+      translate: 0 var(--space-5);
+      rotate: 5deg;
+    }
+
+    .sheet > &:hover {
+      color: var(--color-accent);
+      rotate: 0deg;
+      translate: 0 -0.5rem;
+      transition:
+        rotate 260ms var(--ease),
+        translate 260ms var(--ease);
+    }
+  }
+
+  .sheet__print {
+    display: grid;
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+
+    /* So small that the jobs would have no height left. */
+    @container (max-width: 9rem) {
+      grid-auto-rows: minmax(1rem, 1fr);
+      gap: var(--space-2);
+    }
+
+    /* A job: a mark like those down the page (Experience.css), and what is
+       written about it. */
+    & i {
+      position: relative;
+      margin-inline-start: var(--space-4);
+      background: repeating-linear-gradient(var(--color-rule-strong) 0 2px, transparent 2px 0.6rem);
+    }
+
+    & i::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto calc(-1 * var(--space-4));
+      width: 0.4rem;
+      height: 0.8rem;
+      background-color: var(--color-accent);
+    }
+  }
+
+  .sheet__name {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+
+    /* The English word and the arrow are wider than so small a sheet. */
+    @container (max-width: 9rem) {
+      font-size: var(--text-lg);
+    }
+
+    & small {
+      grid-row: 2;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      letter-spacing: 0;
+    }
+
+    & .icon {
+      grid-area: 1 / 2 / span 2;
+
+      /* There it stands beside the smaller of the two lines. */
+      @container (max-width: 9rem) {
+        grid-row: 2;
+        font-size: var(--text-md);
+      }
+    }
+  }
+}

@@ -34,7 +34,7 @@ jobs:
             --no-progress
             --root-dir ${{ github.workspace }}/frontend/public
             'frontend/src/content/*.ts'
-            'frontend/src/case-studies/*.tsx'
+            'frontend/src/case-studies/**/*.tsx'
             'frontend/src/components/**/*.tsx'
             frontend/index.html
             README.md

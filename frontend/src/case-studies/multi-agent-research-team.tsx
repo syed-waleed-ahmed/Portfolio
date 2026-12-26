@@ -1,7 +1,8 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
+import Traced from "@/components/case-study/Traced";
 import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Screenshot } from "@/components/case-study/Figure";
+import Figure from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, SECURITY.md, docs (ARCHITECTURE.md,
@@ -49,182 +50,154 @@ export default function MultiAgentResearchTeamCaseStudy() {
     <CaseStudy
       project={project}
       role="Sole author, rebuilding a command-line prototype into a hosted web platform."
-      glance={[
-        {
-          label: "Orchestration",
-          value: "A fixed three-stage pipeline: research, coding, synthesis. No agent delegates to another; only the research stage has a tool.",
-        },
-        {
-          label: "Checks on the report",
-          value: "Links must be URLs the search actually returned, and code blocks must parse. The app does not check that a source supports its claim; a command-line option does. The code is never run.",
-        },
-        {
-          label: "Resilience",
-          value: "Persisted jobs, a heartbeat sweep and graceful drain on deploy; a stage that exhausts its retries re-runs on a fallback model.",
-        },
-        {
-          label: "Quality",
-          value: "Measured on twelve topics: three agents did no better than one agent with the same model. In both, the cited page fully supports only a quarter to a third of the cited statements.",
-        },
+      glance={{
+        problem:
+          "An AI that writes a report can make up its sources, and an invented link looks as good as a real one. Teams of AIs are also in fashion, and I wanted to know whether a team is worth it.",
+        does: "You give it a topic and watch the work go from one AI to the next until there is a report. A link that the search never returned gets a flag.",
+        result:
+          "On 12 topics the team did no better than one AI on its own, and got through 3.1 times as much text to do it. It is a small test, and another AI gave the marks.",
+        catch: "A real link is not a proof. In the same test, only a quarter of what the team said with a link was fully backed by the page behind it.",
+      }}
+      steps={[
+        'Give the team a topic. This one is "How does coffee keep programmers awake?"',
+        "Three agents work, one after another, and you can follow each of them. It took 39 seconds, which the film plays 7 times faster.",
+        "The app looks up every link of the report in the search results, and finds 7 of 7.",
+        "You get the report, with its 10 sources beside it.",
       ]}
-      sections={[
-        {
-          id: "problem",
-          title: "Problem",
-          content: (
-            <>
-              <p>
-                Give it a technical topic and get back a cited report with code examples. The interesting constraint was running
-                real agents on free tiers, where rate limits and restarts are routine, without a demo that falls over.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "architecture",
-          title: "Architecture",
-          content: (
-            <>
-              <Figure caption="One container serves the app, the API and the event stream; the three stages run in order in a job thread.">
-                <Diagram
-                  spec={flow}
-                  title="Multi-Agent Research Team architecture"
-                  description="A React app submits a topic to a FastAPI service in one container on Render and streams progress over server-sent events. The service persists jobs, events and heartbeats in Postgres or SQLite. A job runner executes three stages in order: Research, which calls Serper or Tavily web search; Coding, with no tools; and Synthesis, with no tools. All stages call a language model through LiteLLM with per-stage fallback, and the finished report goes through link and code checks."
-                />
-              </Figure>
-              <p>
-                The stages are CrewAI agents, but they are not run as a crew that plans for itself. Each task is executed on its
-                own, in a fixed order, with delegation and code execution switched off and a 6,000-character cap on what one
-                stage passes to the next. The research agent is the only one with a tool: a web search with a budget of two,
-                four or six calls depending on the depth requested. Its autonomy is choosing what to search for within that
-                budget.
-              </p>
-              <p>
-                Events are written to the database and streamed to the browser, and a reconnecting browser resumes from the last
-                event it saw. Jobs are persisted before they start; a heartbeat every 15 seconds and a sweep every 30 mark a job
-                that has gone silent for 90 seconds as interrupted, queued jobs are picked up after a restart, and a deploy
-                gives running jobs about 80 seconds to finish.
-              </p>
-              <Figure caption="A completed run with each stage's timing, searches and model requests.">
-                <Screenshot image="research-team" alt="A completed research run on vector databases for retrieval-augmented generation: the research, coding and manager agents each marked completed, with their timings, web searches and model requests, beside the free-tier quota." />
-              </Figure>
-            </>
-          ),
-        },
-        {
-          id: "decisions",
-          title: "Decisions and trade-offs",
-          content: (
+      shows="A recording of the hosted demo, with the live model answering. A match means that the search found the page, not that somebody checked every claim, and the app says so itself. Twice the AI provider told the third agent to slow down, and that waiting is part of the 39 seconds."
+      scene={<Traced />}
+      how={{
+        plain: (
+          <>
+            <p>
+              Think of a relay race. Each agent takes the work of the one before, does its own part and hands it on. Nobody discusses the route, because the
+              order is fixed.
+            </p>
+            <p>
+              Only the first may search the web: two, four or six times, depending on how deep you want it to go. What to look for it decides for itself. The
+              other two work with what they are given, so there is a ceiling to what a report can cost.
+            </p>
+            <p>
+              It all runs on free plans, and on a free plan an AI provider regularly says: not now, too many questions. Then the agent waits and tries again. If
+              that does not help, another model takes over that part, and what was finished before is kept.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <Figure caption="One container serves the app, the API and the event stream; the three stages run in order in a job thread.">
+              <Diagram
+                spec={flow}
+                title="Multi-Agent Research Team architecture"
+                description="A React app submits a topic to a FastAPI service in one container on Render and streams progress over server-sent events. The service persists jobs, events and heartbeats in Postgres or SQLite. A job runner executes three stages in order: Research, which calls Serper or Tavily web search; Coding, with no tools; and Synthesis, with no tools. All stages call a language model through LiteLLM with per-stage fallback, and the finished report goes through link and code checks."
+              />
+            </Figure>
+            <p>
+              The stages are CrewAI agents, but they are not run as a crew that plans for itself. Each task is executed on its own, with delegation and code
+              execution switched off and a 6,000-character cap on what one stage passes to the next.
+            </p>
+            <p>
+              Events are written to the database and streamed to the browser, and a reconnecting browser resumes from the last event it saw. Jobs are persisted
+              before they start; a heartbeat every 15 seconds and a sweep every 30 mark a job that has gone silent for 90 seconds as interrupted, queued jobs
+              are picked up after a restart, and a deploy gives running jobs about 80 seconds to finish.
+            </p>
+            <h3>What is checked on every report</h3>
             <ul>
               <li>
-                <strong>A pipeline, not a self-organising crew.</strong> A crew that decides its own steps is harder to bound in
-                cost and harder to recover mid-run. Running each stage separately means a failed stage can be retried, or
-                re-run on another model, without starting over.
+                <strong>Citations.</strong> Every link in the report is compared with the URLs the search tool actually returned; links that were not retrieved
+                are flagged. A failed check does not stop the report. On the command line, <code>--check-claims</code> opens the cited pages and names the
+                statements they do not support.
               </li>
               <li>
-                <strong>A thread pool, not Celery or a queue service.</strong> One container on a free tier has no room for a
-                broker; the database is the queue.
-              </li>
-              <li>
-                <strong>Fallback per stage.</strong> Each model call retries with backoff, jitter and the provider&apos;s
-                Retry-After within a 60-second budget; when that runs out, the current stage re-runs on the next configured
-                model and later stages stay there. The code supports Groq, Gemini, OpenRouter, OpenAI-compatible endpoints and
-                Ollama; the live demo&apos;s fallback is a second, smaller Groq model.
-              </li>
-              <li>
-                <strong>Quotas that keep the demo free.</strong> Ten runs per visitor and twenty in total a day, one running at a
-                time and five queued.
+                <strong>Code.</strong> Python blocks are parsed to confirm they are syntactically valid.
               </li>
             </ul>
-          ),
-        },
-        {
-          id: "evaluation",
-          title: "Evaluation",
-          content: (
-            <>
-              <p className="callout">
-                The evaluation found no advantage of three agents over one. The single agent scored slightly higher with a third
-                of the tokens, but the difference is too small to say that it is better.
-              </p>
-              <p>
-                The evaluation has 12 topics with 70 points, each taken from a named source before the reports were written. A
-                judge model from another family scores how many points a report covers and whether the cited pages support it.
-                The baseline is a single agent with the same model and search budget, which tests whether three agents are worth
-                it.
-              </p>
-              <DataTable caption="Both systems on 12 topics, December 2026, with 95% bootstrap intervals over topics">
-                <thead>
-                  <tr>
-                    <th scope="col">Measure</th>
-                    <th scope="col" className="num">
-                      Three agents
-                    </th>
-                    <th scope="col" className="num">
-                      One agent
-                    </th>
-                    <th scope="col" className="num">
-                      Mean difference (95% CI)
-                    </th>
+            <h3>Decisions and trade-offs</h3>
+            <ul>
+              <li>
+                <strong>A pipeline instead of a self-organising crew.</strong> A crew that decides its own steps is harder to bound in cost and harder to
+                recover mid-run. Running each stage separately means a failed stage can be retried, or re-run on another model, without starting over.
+              </li>
+              <li>
+                <strong>A thread pool instead of Celery or a queue service.</strong> One container on a free tier has no room for a broker, so the database is
+                the queue.
+              </li>
+              <li>
+                <strong>Fallback per stage.</strong> Each model call retries with backoff, jitter and the provider&apos;s Retry-After within a 60-second budget;
+                when that runs out, the current stage re-runs on the next configured model and later stages stay there. The code supports Groq, Gemini,
+                OpenRouter, OpenAI-compatible endpoints and Ollama; the live demo&apos;s fallback is a second, smaller Groq model.
+              </li>
+            </ul>
+          </>
+        ),
+      }}
+      results={{
+        plain: (
+          <>
+            <p>
+              It does write reports. Whether that takes a team is another matter. I gave the same 12 topics to the three agents and to a single one with the
+              same model, and had written down beforehand what a good report must mention. The team covered 65% of those points and the single agent 69%. On so
+              few topics that is a draw.
+            </p>
+            <p>So I built a team, tested it, and could not show that it beats one agent working alone. Plenty of teams never get tested.</p>
+            <p>
+              The weak spot of both is the sources. Another AI opened the pages they cite, and about a fifth to a quarter of the statements were not there at
+              all. No person has rated the reports, so take the marks as a machine&apos;s opinion of a machine.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <p>
+              The evaluation has 70 points over the 12 topics, each taken from a named source. A judge model from another family scores how many points a report
+              covers and whether the cited pages support it. The single agent has the same search budget too.
+            </p>
+            <DataTable caption="Both systems on 12 topics, December 2026, with 95% bootstrap intervals over topics">
+              <thead>
+                <tr>
+                  <th scope="col">Measure</th>
+                  <th scope="col" className="num">
+                    Three agents
+                  </th>
+                  <th scope="col" className="num">
+                    One agent
+                  </th>
+                  <th scope="col" className="num">
+                    Mean difference (95% CI)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {RESULTS.map((row) => (
+                  <tr key={row.what}>
+                    <th scope="row">{row.what}</th>
+                    <td className="num">{row.three}</td>
+                    <td className="num">{row.one}</td>
+                    <td className="num">{row.difference}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {RESULTS.map((row) => (
-                    <tr key={row.what}>
-                      <th scope="row">{row.what}</th>
-                      <td className="num">{row.three}</td>
-                      <td className="num">{row.one}</td>
-                      <td className="num">{row.difference}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <p>
-                Both intervals include zero. The citations are the weak spot of both systems: about a fifth to a quarter of the
-                cited statements were not found on the cited page. Some errors are serious. The three agents described a
-                CRISPR therapy as one that uses a viral vector.
-              </p>
-              <p>
-                The test is small, with one report per system and topic, and no person has rated the reports. All 24 reports and
-                every verdict are in the repository.
-              </p>
-              <p>What the app checks on every run is narrower, and the report states it in its own methodology section:</p>
-              <ul>
-                <li>
-                  <strong>Citations.</strong> Every link in the report is compared with the URLs the search tool actually
-                  returned; links that were not retrieved are flagged. This catches invented URLs. It does not check that a
-                  retrieved page says what the report says it does, and a failed check does not stop the report. On the command
-                  line, <code>--check-claims</code> opens the cited pages and names the statements they do not support.
-                </li>
-                <li>
-                  <strong>Code.</strong> Python blocks are parsed to confirm they are syntactically valid. They are never run, so
-                  &quot;runnable&quot; would overstate it.
-                </li>
-              </ul>
-              <p>
-                The software around the agents is tested: 468 backend tests (two of them against Postgres), 60 frontend tests and
-                19 end-to-end browser tests in CI, with 92% backend coverage.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "limitations",
-          title: "Limitations and next steps",
-          content: (
-            <ul>
-              <li>Three agents cost three times the tokens of one and have not been shown to write a better report.</li>
-              <li>A citation shows where a statement came from, not that the page fully supports it.</li>
-              <li>A job interrupted mid-run is marked failed, not resumed from its last completed stage.</li>
-              <li>A single instance; the demo&apos;s fallback stays within one provider.</li>
-              <li>
-                Next: citations that their page supports more often, and resuming an interrupted job from its last finished
-                stage.
-              </li>
-            </ul>
-          ),
-        },
-      ]}
+                ))}
+              </tbody>
+            </DataTable>
+            <p>
+              Both intervals include zero. Some errors are serious: the three agents described a CRISPR therapy as one that uses a viral vector. There is one
+              report per system and topic, and all 24 reports and every verdict are in the repository.
+            </p>
+            <p>
+              The software around the agents is tested: 468 backend tests (two of them against Postgres), 60 frontend tests and 19 end-to-end browser tests in
+              CI, with 92% backend coverage.
+            </p>
+          </>
+        ),
+      }}
+      limits={
+        <ul>
+          <li>The code examples are checked for grammar and never run. One that looks fine can still fail.</li>
+          <li>A job that is interrupted halfway counts as failed. It does not go on from where it was.</li>
+          <li>There is one server, and the spare model comes from the same provider as the first. If the provider is down, the team has the day off.</li>
+          <li>To keep it free, the demo allows ten reports per visitor and twenty in all a day, one at a time, with five in the queue.</li>
+          <li>Next: sources that back what is said more often, and a job that goes on after the last part it finished.</li>
+        </ul>
+      }
     />
   );
 }

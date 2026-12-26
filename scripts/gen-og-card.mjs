@@ -20,7 +20,7 @@
 // Everything it reads already lives in the repository - the portrait, the
 // font, and the name, projects and card paths from the site's own modules,
 // which Node loads with type stripping - so the output is reproducible from a
-// clean checkout. Colours mirror the light theme in
+// clean checkout. Colours mirror the dark theme in
 // frontend/src/styles/tokens.css.
 import * as fontkit from "fontkit";
 import sharp from "sharp";
@@ -30,24 +30,25 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { projects } from "../frontend/src/content/projects.ts";
 import { PERSON, SITE } from "../frontend/src/content/site.ts";
-import { metaFor } from "../frontend/src/routes.ts";
+import { metaFor } from "../frontend/src/meta.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pub = (p) => path.join(root, "frontend/public", p);
 
-const PORTRAIT = pub("images/Profile.avif");
+const PHOTO = pub("images/Profile.webp");
+const CUTOUT = pub("images/portrait-840.webp");
 const FONT = pub("fonts/hanken-grotesk-latin-wght.woff2");
 
-const BG = "#f7f6f2"; // --color-bg (light)
-const INK = "#121417"; // --color-ink-strong
-const SOFT = "#3b3f47"; // --color-ink-soft
-const MUTED = "#484c54"; // --color-ink-muted
-const ACCENT = "#92290a"; // --color-accent
-const RULE = "#d6d2c7"; // --color-rule
+const BG = "#0e0a0c"; // --color-bg (dark)
+const INK = "#f8edf1"; // --color-ink-strong
+const SOFT = "#c9bfc3"; // --color-ink-soft
+const MUTED = "#afa5a9"; // --color-ink-muted
+const ACCENT = "#ff9f80"; // --color-accent
+const RULE = "#2e272a"; // --color-rule
 
 const NAME = PERSON.name;
 const ROLE = PERSON.title;
-const GREETING = `hi, ${PERSON.shortName} here.`;
+const GREETING = "hi, I'm";
 const BLURB = ["I build LLM applications and the backend", "systems that keep them reliable."];
 const DOMAIN = new URL(SITE.url).host;
 
@@ -130,12 +131,12 @@ function fits(label, left, t, right) {
   }
 }
 
-// A rounded square of the portrait, as the site shows it.
+// A rounded square of the photo.
 async function portrait(size, radius) {
   const mask = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="#fff"/></svg>`
   );
-  return sharp(PORTRAIT).resize(size, size).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+  return sharp(PHOTO).resize(size, size).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
 }
 
 const kb = (file) => `${(statSync(file).size / 1024).toFixed(1)} KB`;
@@ -149,30 +150,36 @@ async function write(card, svg, overlays) {
 
 // ===== The site's card =====
 async function siteCard() {
-  const TEXT_X = 470;
+  const TEXT_X = 72;
+  // The portrait stands on the bar at the foot, against the right edge.
+  const HEIGHT = 540;
+  const cutout = await sharp(CUTOUT).resize({ height: HEIGHT }).png().toBuffer({ resolveWithObject: true });
+  const left = W - cutout.info.width + 24;
 
   // The site's first screen in miniature: the greeting in the accent, the
-  // name, the role, and the claim, on paper.
-  const greeting = textPath(weight(500), GREETING, 30, TEXT_X, 196, ACCENT);
-  const name = textPath(weight(700), NAME, 64, TEXT_X, 272, INK, -0.02);
-  const role = textPath(weight(500), ROLE, 32, TEXT_X, 322, SOFT);
-  const l1 = textPath(weight(600), BLURB[0], 30, TEXT_X, 400, INK, -0.01);
-  const l2 = textPath(weight(600), BLURB[1], 30, TEXT_X, 440, INK, -0.01);
+  // name, the role, and the claim.
+  const greeting = textPath(weight(500), GREETING, 30, TEXT_X, 178, ACCENT);
+  const name = textPath(weight(700), NAME, 62, TEXT_X, 252, INK, -0.02);
+  const role = textPath(weight(500), ROLE, 32, TEXT_X, 304, SOFT);
+  const l1 = textPath(weight(600), BLURB[0], 28, TEXT_X, 388, INK, -0.01);
+  const l2 = textPath(weight(600), BLURB[1], 28, TEXT_X, 426, INK, -0.01);
   const url = textPath(weight(500), DOMAIN, 22, TEXT_X, 520, MUTED);
 
+  // The photo's own margin is empty, so the words may reach a little into it.
   for (const [label, t] of [["greeting", greeting], ["name", name], ["role", role], ["blurb 1", l1], ["blurb 2", l2]]) {
-    fits(label, TEXT_X, t, W - 48);
+    fits(label, TEXT_X, t, left + 90);
   }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
        <rect width="${W}" height="${H}" fill="${BG}"/>
-       <rect x="${TEXT_X}" y="470" width="${W - TEXT_X - 90}" height="1" fill="${RULE}"/>
+       <rect x="${TEXT_X}" y="470" width="540" height="1" fill="${RULE}"/>
        <rect x="0" y="${H - 8}" width="${W}" height="8" fill="${ACCENT}"/>
        ${greeting.svg}${name.svg}${role.svg}${l1.svg}${l2.svg}${url.svg}
      </svg>`;
 
-  const D = 320;
-  await write(metaFor({ kind: "home" }).image, svg, [{ input: await portrait(D, 14), left: 90, top: (H - D) / 2 - 4 }]);
+  // Cut at the card's edge, since an overlay may not reach past it.
+  const input = await sharp(cutout.data).extract({ left: 0, top: 0, width: W - left, height: HEIGHT }).png().toBuffer();
+  await write(metaFor({ kind: "home", locale: "en" }).image, svg, [{ input, left, top: H - 8 - HEIGHT }]);
 }
 
 // ===== A case study's card =====
@@ -224,7 +231,7 @@ async function caseStudyCard(project) {
        ${texts.map(([, t]) => t.svg).join("")}
      </svg>`;
 
-  await write(metaFor({ kind: "case-study", project }).image, svg, [{ input: await portrait(AVATAR, 6), left: X, top: avatarTop }]);
+  await write(metaFor({ kind: "case-study", locale: "en", project }).image, svg, [{ input: await portrait(AVATAR, 6), left: X, top: avatarTop }]);
 }
 
 await siteCard();

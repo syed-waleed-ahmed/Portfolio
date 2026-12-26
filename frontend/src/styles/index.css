@@ -4,7 +4,7 @@
    reset       browser defaults
    tokens      custom properties only
    base        element defaults: type, links, focus
-   layout      container, sections, header, footer
+   layout      container, sections, dock, footer
    components  pieces, each file beside the component that uses it
    utilities   single-purpose overrides
 
@@ -17,11 +17,26 @@
 @import "./base.css";
 @import "./layout.css";
 @import "./components.css";
+@import "../components/home/Opening.css";
 @import "../components/home/Hero.css";
+@import "../components/home/Line.css";
+@import "../components/ui/Caret.css";
+@import "../components/ui/CodeWall.css";
+@import "../components/home/Stage.css";
+@import "../components/home/Layers.css";
+@import "../components/home/Shown.css";
+@import "../components/home/Drawers.css";
+@import "../components/home/Guess.css";
+@import "../components/home/Interview.css";
+@import "../components/home/Captcha.css";
+@import "../components/home/Goodbye.css";
+@import "../components/home/Cup.css";
 @import "../components/home/Work.css";
 @import "../components/home/Experience.css";
 @import "../components/home/About.css";
 @import "../components/home/Contact.css";
 @import "../pages/NotFoundPage.css";
 @import "../components/case-study/CaseStudy.css";
+@import "../components/case-study/Scenes.css";
+@import "../components/home/Week.css";
 @import "./print.css";

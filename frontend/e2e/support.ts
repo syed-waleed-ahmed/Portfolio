@@ -1,12 +1,21 @@
 // What every browser test starts from: the pages, a context in which nothing
 // leaves this computer, and the checks more than one file makes.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
+import { en } from "../src/content/en.ts";
+import { it } from "../src/content/it.ts";
 import { projects } from "../src/content/projects.ts";
 
 export { expect };
 
-export const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
+export const ENGLISH = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
+export const PAGES = [...ENGLISH, ...ENGLISH.map((path) => `/it${path}`)];
+// Where each language's pages begin, and what they say.
+export const LANGUAGES = [
+  { root: "/", content: en },
+  { root: "/it/", content: it },
+] as const;
+export const pagesOf = (root: string) => PAGES.filter((path) => path.startsWith("/it/") === (root === "/it/"));
 
 // The analytics beacon (head.ts) is answered here with an empty module, so a
 // run loads it under the real CSP but never reports a page view.
@@ -32,22 +41,55 @@ export const fakeTurnstile = (render: string) => `
 export const script = (body: string) => ({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body });
 
 // A route a test adds later comes first, so it can give another answer.
-export const test = base.extend({
-  context: async ({ context }, use) => {
-    await context.route(BEACON, (route) => route.fulfill(script("")));
-    await context.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options.callback("e2e-token-0"));`))));
-    await use(context);
+// The opening film (public/opening.js) has its own tests; the others start on
+// the page itself, as a visitor does who has seen it.
+async function prepare(context: BrowserContext, firstVisit: boolean) {
+  if (!firstVisit) await context.addInitScript(() => sessionStorage.setItem("opened", ""));
+  await context.route(BEACON, (route) => route.fulfill(script("")));
+  await context.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options.callback("e2e-token-0"));`))));
+  return context;
+}
+
+// For a test that needs a browser set up in its own way.
+export const contextWith = async (browser: Browser, options: BrowserContextOptions, firstVisit = false) => prepare(await browser.newContext(options), firstVisit);
+
+export const test = base.extend<{ firstVisit: boolean }>({
+  firstVisit: [false, { option: true }],
+  context: async ({ context, firstVisit }, use) => {
+    await use(await prepare(context, firstVisit));
   },
 });
+
+// The pixels of a part of the window, row by row, each as a colour the browser would write.
+export async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const picture = await page.screenshot({ clip });
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const pen = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+    pen.drawImage(image, 0, 0);
+    const { data: bytes } = pen.getImageData(0, 0, width, height);
+    return Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x) => `rgb(${bytes.slice((y * width + x) * 4, (y * width + x) * 4 + 3).join(", ")})`)
+    );
+  }, picture.toString("base64"));
+}
 
 // Console errors (a hydration mismatch is reported there), uncaught
 // exceptions and CSP violations, collected from before the first script.
 export async function watch(page: Page) {
   const problems: string[] = [];
+  const report = (problem: string) => {
+    // Firefox reports the fade from page to page (base.css) as an error when
+    // it leaves it out, for a page nobody is looking at. The page itself opens.
+    if (!problem.includes("Skipped ViewTransition due to document being hidden")) problems.push(problem);
+  };
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
+    if (message.type() === "error") report(message.text());
   });
-  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("pageerror", (error) => report(error.message));
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (event) => {
       console.error(`CSP violation: ${event.violatedDirective} blocked ${event.blockedURI || "inline"}`);
@@ -59,6 +101,9 @@ export async function watch(page: Page) {
 // React has hydrated once the root carries a React fiber key.
 export const hydrated = (page: Page) =>
   expect.poll(() => page.evaluate(() => Object.keys(document.getElementById("root")?.firstElementChild ?? {}).some((key) => key.startsWith("__react")))).toBe(true);
+
+// What a case study folds away (components/case-study/CaseStudy.tsx), all of it open.
+export const unfold = (page: Page) => page.locator("details").evaluateAll((folds) => folds.forEach((fold) => ((fold as HTMLDetailsElement).open = true)));
 
 export const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
 export const violations = (results: Awaited<ReturnType<AxeBuilder["analyze"]>>) =>

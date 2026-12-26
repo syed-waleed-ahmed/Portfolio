@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 
-// Links within a page (the header's sections, a case study's contents, the
-// skip link) are ordinary fragment links, so they work before the script
+const GLIDE = 1.2; // windows
+
+// Links within a page (the dock's, the skip link) are ordinary fragment links, so they work before the script
 // loads. Once it has, this keeps the fragment out of the address bar: a click
 // scrolls to the target and moves focus there, as the browser would, and an
 // address that arrives with a fragment is cleaned after the browser has
@@ -17,13 +18,19 @@ export default function InPageLinks() {
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
       const url = new URL(link.href);
       if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || !url.hash) return;
-      const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      const top = url.hash === "#top";
+      // Only the home page has something of that name there.
+      const target = document.getElementById(decodeURIComponent(url.hash.slice(1))) ?? (top ? document.querySelector<HTMLElement>("main") : null);
       if (!target) return;
 
       event.preventDefault();
-      // Scrolling follows the stylesheet: smooth, unless reduced motion is on,
-      // and stopping below the sticky header.
-      if (target.id === "top") window.scrollTo({ top: 0 });
+      // To glide past twenty windows is a blur and a wait, so the page is brought
+      // near at once and glides the rest. That follows the stylesheet: smooth,
+      // unless reduced motion is on, and stopping clear of the dock.
+      const there = top ? 0 : target.getBoundingClientRect().top + window.scrollY;
+      const far = there - window.scrollY;
+      if (Math.abs(far) > window.innerHeight * GLIDE) window.scrollTo({ top: there - Math.sign(far) * window.innerHeight * GLIDE, behavior: "instant" });
+      if (top) window.scrollTo({ top: 0 });
       else target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
     };

@@ -1,6 +1,7 @@
 // The contact form in the browser. Its API is answered here, so no message is
 // ever sent.
 import type { Page } from "@playwright/test";
+import { en } from "../src/content/en.ts";
 import { SITE } from "../src/content/site.ts";
 import { TURNSTILE_SITE_KEY, TURNSTILE_TEST_SITE_KEY, type ContactResponse } from "../src/shared/contact.ts";
 import { expect, fakeTurnstile, hydrated, PAGES, script, test, TURNSTILE, watch } from "./support.ts";
@@ -79,14 +80,25 @@ test("the message counts its characters against the limit, grows with its text a
   expect(grows ? after > before : after === before).toBe(true);
 });
 
-test("an error under one field leaves the field beside it its own height", async ({ page }) => {
-  const name = page.getByLabel("Name");
-  const before = await name.evaluate((element) => element.getBoundingClientRect().height);
-  await name.fill("Jane");
-  await page.getByLabel("Email").fill("not-an-email");
-  await send(page);
-  await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
-  expect(await name.evaluate((element) => element.getBoundingClientRect().height)).toBe(before);
+test("the form is as tall with errors as without, on every screen and in both languages", async ({ page }) => {
+  const heightOf = () => page.locator(".contact-form").evaluate((form) => form.getBoundingClientRect().height);
+  for (const path of ["/", "/it/"]) {
+    await page.goto(path);
+    await hydrated(page);
+    const heights = async () => {
+      const seen: Record<number, number> = {};
+      for (const width of [320, 390, 640, 768, 1024, 1440, 2560]) {
+        await page.setViewportSize({ width, height: 800 });
+        seen[width] = Math.round(await heightOf());
+      }
+      return seen;
+    };
+    const before = await heights();
+    await page.locator("#email").fill("jane@example"); // the longest of its errors
+    await page.locator(".contact-form button[type=submit]").click();
+    await expect(page.locator(".field__error")).toHaveCount(4);
+    expect(await heights(), path).toEqual(before);
+  }
 });
 
 test("an empty submit marks every field, focuses the first, and sends nothing", async ({ page }) => {
@@ -99,15 +111,15 @@ test("an empty submit marks every field, focuses the first, and sends nothing", 
 
 test("a sent message is announced, the JSON the API receives is the form's with its token, and the next send gets a new one", async ({ page }) => {
   const received = await answerApi(page);
-  // The widget sits above the button, for this form, with the site's own key
+  // The widget's place is above the button, as wide as it is, for this form, with the site's own key
   // on the site itself and Cloudflare's test key anywhere else.
   await page.waitForFunction(() => "turnstileOptions" in window);
   const options = await page.evaluate(() => {
-    const { sitekey, action, theme } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
-    return [sitekey, action, theme];
+    const { sitekey, action, theme, appearance, size } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
+    return [sitekey, action, theme, appearance, size];
   });
   const live = new URL(page.url()).origin === SITE.url;
-  expect(options).toEqual([live ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY, "contact", "auto"]);
+  expect(options).toEqual([live ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY, "contact", "auto", "interaction-only", "flexible"]);
   await expect(page.locator(".contact-form__footer > .contact-form__check + button")).toHaveCount(1);
   await fill(page);
   await send(page);
@@ -251,6 +263,8 @@ test("a check that needs the visitor says so, and sends nothing", async ({ page 
   await fill(page);
   await send(page);
   await expect(page.locator(".form-feedback--error")).toContainText("Complete the check above the button");
+  // It has a place of its own only now.
+  await expect(page.locator(".contact-form__check")).toHaveAttribute("data-asks");
   expect(received).toEqual([]);
 });
 
@@ -277,5 +291,6 @@ test("a 400 from the API marks the field it names", async ({ page }) => {
   await fill(page);
   await send(page);
   await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#email-error")).toHaveText("The API's own words.");
+  await expect(page.locator("#email-error")).toHaveText(en.words.form.errors.refused);
+  await expect(page.locator(".contact-form__status")).toContainText("The API's own words.");
 });

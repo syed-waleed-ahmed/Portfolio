@@ -6,9 +6,9 @@
 export const SITE = {
   url: "https://www.syedwaleedahmed.me",
   repository: "https://github.com/syed-waleed-ahmed/Portfolio",
-  // The day the content was last reviewed. The sitemap, the ProfilePage
-  // structured data and the footer show it.
-  updated: "2026-12-25",
+  // The day the content was last reviewed. No page shows it: the sitemap and
+  // the ProfilePage structured data tell it to search engines.
+  updated: "2026-12-26",
 } as const;
 
 export interface Language {
@@ -18,8 +18,6 @@ export interface Language {
 
 export const PERSON = {
   name: "Syed Waleed Ahmed",
-  // The name the greeting uses.
-  shortName: "Waleed",
   // Shorter forms people search for, named in the structured data so a search
   // engine ties them to this person. Only words of `name`, never another name;
   // the content tests hold this.
@@ -40,18 +38,21 @@ export const PERSON = {
     github: "https://github.com/syed-waleed-ahmed",
     linkedin: "https://www.linkedin.com/in/syed-waleed-ahmed/",
     huggingface: "https://huggingface.co/syed-waleed-ahmed",
-    // The AI Engineer CV, kept current on Google Drive.
-    resume: "https://drive.google.com/file/d/1aYYWTcgosEV3QP3r3O2Hlf3WqqRkBe_x/view?usp=sharing",
+  },
+  // The AI Engineer CV in both languages, on Google Drive. A new version goes
+  // into the same file there, so that these links stay.
+  resumes: {
+    en: "https://drive.google.com/file/d/1vpBkN9QZ8j5KovhrcS45EFwFmFAXeA1w/view?usp=sharing",
+    it: "https://drive.google.com/file/d/1DS_xHFVAXvodxKPrnErfGY63_6f6TJe6/view?usp=sharing",
   },
 } as const;
 
-export const languageList = PERSON.languages.map(({ name, level }) => `${name} (${level})`).join(", ");
-
-// The sections of the home page, in order. The header and the page itself
-// read this list.
+// The sections of the home page, in order: what a recruiter reads first is the
+// present and the previous job, then the work itself. The dock and the page
+// both read this list.
 export const SECTIONS = [
-  { id: "work", label: "Work" },
   { id: "experience", label: "Experience" },
+  { id: "work", label: "Work" },
   { id: "about", label: "About" },
   { id: "contact", label: "Contact" },
 ] as const;

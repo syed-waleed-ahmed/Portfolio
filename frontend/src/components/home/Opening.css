@@ -1,0 +1,220 @@
+@layer components {
+  /* The opening film (Opening.tsx, brew.ts), over all the page, which stays
+     where it is until the film is over. public/opening.js says whether it
+     plays. The caret falls without waiting for the script. */
+  .opening {
+    display: none;
+
+    :root[data-opening] & {
+      --size: min(7rem, 8.2vw, 13svh);
+
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      overflow: clip;
+      touch-action: none;
+    }
+
+    /* The same said in Italian is longer. */
+    :root[data-opening]:lang(it) & {
+      --size: min(7rem, 7vw, 13svh);
+    }
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  :root[data-opening] {
+    overflow: hidden;
+    /* The scrollbar's place is kept, or the page would jump when it comes. */
+    scrollbar-gutter: stable;
+  }
+
+  /* The page's cover: it parts where the caret stood (--x). */
+  .opening__half {
+    position: absolute;
+    inset: 0 calc(100% - var(--x, 50%)) 0 0;
+    background-color: var(--color-bg);
+
+    & + & {
+      inset: 0 0 0 var(--x, 50%);
+    }
+
+    /* Each with a side of the caret. */
+    [data-opens] > & {
+      border-inline-end: 0.35rem solid var(--color-accent);
+    }
+
+    [data-opens] > & + & {
+      border-inline: 0.35rem solid var(--color-accent);
+      border-inline-end: 0;
+    }
+  }
+
+  .opening__glow {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-accent);
+    opacity: 0;
+  }
+
+  .opening__set {
+    position: relative;
+    display: grid;
+    gap: calc(var(--size) * 0.35);
+  }
+
+  .opening__cup {
+    position: relative;
+    width: max-content;
+    font-family: var(--font-mono);
+    font-size: max(0.875rem, var(--size) * 0.26);
+    font-weight: var(--weight-semibold);
+    line-height: 1.12;
+    color: var(--color-ink-strong);
+
+    & > span {
+      display: block;
+      visibility: hidden;
+
+      &[data-on] {
+        visibility: visible;
+      }
+    }
+
+    /* The steam has nothing but its shape, so it is that that moves. */
+    & > :nth-child(2),
+    & > :nth-child(3) {
+      color: var(--color-ink-soft);
+      animation: opening-steam 0.7s steps(2, jump-none) infinite alternate;
+    }
+
+    & > :nth-child(3) {
+      animation-direction: alternate-reverse;
+    }
+
+    & b {
+      position: relative;
+      background-color: var(--color-bg);
+      font-weight: var(--weight-bold);
+      color: var(--color-accent);
+      visibility: hidden;
+
+      [data-on] > &[data-on] {
+        visibility: visible;
+      }
+    }
+  }
+
+  /* From over the window into the middle of the cup, two letters thick. */
+  .opening__pour {
+    position: absolute;
+    inset: auto auto 3em 4.3em;
+    width: 2em;
+    height: 100svh;
+    overflow: clip;
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    color: var(--color-accent);
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: normal;
+    word-break: break-all;
+
+    .opening[data-pours] & {
+      visibility: visible;
+      animation: opening-pour 0.8s linear both;
+    }
+  }
+
+  .opening__words {
+    position: relative;
+    font-size: var(--size);
+    font-weight: var(--weight-bold);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    white-space: pre;
+    color: var(--color-ink-strong);
+
+    & > span:not(.opening__caret) {
+      display: block;
+    }
+
+    & i {
+      display: inline-block;
+      font-style: normal;
+      visibility: hidden;
+
+      &[data-on] {
+        visibility: visible;
+      }
+    }
+  }
+
+  .opening__caret {
+    position: absolute;
+    inset: 0.14em auto auto 0;
+    z-index: 1;
+    width: 0.46em;
+    height: 0.86em;
+    margin-inline-start: 0.06em;
+    background-color: var(--color-accent);
+    animation: opening-falls 0.42s both;
+
+    &[data-rests] {
+      animation:
+        opening-falls 0.42s both,
+        caret 0.9s step-end 0.5s infinite;
+    }
+  }
+
+  /* As it does on the page (ui/travel.ts). */
+  @keyframes opening-falls {
+    0% {
+      translate: 0 -100svh;
+      scale: 0.75 1.8;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    }
+
+    70% {
+      translate: 0 0;
+      scale: 0.8 1.6;
+    }
+
+    78% {
+      scale: 1.6 0.5;
+      transform-origin: 50% 100%;
+    }
+
+    90% {
+      scale: 0.88 1.14;
+      transform-origin: 50% 100%;
+    }
+  }
+
+  @keyframes opening-pour {
+    0% {
+      clip-path: inset(0 0 100%);
+      translate: 0 -8em;
+    }
+
+    30%,
+    75% {
+      clip-path: inset(0);
+    }
+
+    100% {
+      clip-path: inset(100% 0 0);
+      translate: 0 0;
+    }
+  }
+
+  @keyframes opening-steam {
+    to {
+      translate: 1ch;
+    }
+  }
+}
