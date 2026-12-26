@@ -17,7 +17,7 @@ test("a stylesheet that arrives late does not fade colours in", async ({ page })
     const seen = new Set<string>();
     Object.assign(window, { seen });
     const frame = () => {
-      const link = document.querySelector(".project .link-row a");
+      const link = document.querySelector(".project .link-row a:not(.button)");
       const button = document.querySelector('button[type="submit"]');
       // Only once the stylesheet is in: an earlier reading would itself be
       // a style to animate from.

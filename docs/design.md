@@ -23,10 +23,11 @@ job starts with one plain sentence, and the terms come after it.
 ## Colour
 
 Two themes, defined in `src/styles/tokens.css`, each colour once for both
-with `light-dark()`. The colours come from a programmer's desk. Dark is
-near-black and wine with the raspberry that GitHub shows C++ in; light is a
-printout, green ink on the pale greens of listing paper. Each has one accent
-and two grounds.
+with `light-dark()`. The site has two colours, near those in which GitHub shows
+Swift and C++, and its themes are each other turned round: dark is coral on wine
+and near-black, light is raspberry on coral and near-white. Each has one accent
+and two grounds, and the accent is never the hue of the ground it stands on, so
+what can be pressed stands out.
 
 A page opens in the theme of the visitor's system, or in the one they chose with
 the small world in the dock: the other theme spreads from there over the window.
@@ -45,13 +46,13 @@ Components use roles, never values:
 
 | Role | Light | Dark | Used for |
 |---|---|---|---|
-| `--color-bg` | `#f0f4ea` | `#0e0a0c` | The page's first ground |
-| `--color-bg-turned` | `#c9e7c9` | `#36081e` | Its second |
-| `--color-surface` | `#fbfdf8` | `#181215` | Panels: the feature card, the form, tables |
-| `--color-sunk` | `#e4ebdb` | `#080607` | Wells: tags |
-| `--color-ink-strong` to `--color-ink-muted` | four steps from `#10170f` | four steps from `#f8edf1` | Headings, body, secondary text, metadata |
-| `--color-accent` | `#0a4c25` | `#ff7aa5` | Links, the primary button, focus, what is lit in the portrait |
-| `--color-flow` | `#86ae86` | `#93465f` | The code behind the page |
+| `--color-bg` | `#f7f3f3` | `#0e0a0c` | The page's first ground |
+| `--color-bg-turned` | `#ffc6b0` | `#36081e` | Its second |
+| `--color-surface` | `#fffdfc` | `#181215` | Panels: the feature card, the form, tables |
+| `--color-sunk` | `#efe7e6` | `#080607` | Wells: tags |
+| `--color-ink-strong` to `--color-ink-muted` | four steps from `#1b0b10` | four steps from `#f8edf1` | Headings, body, secondary text, metadata |
+| `--color-accent` | `#7d0a38` | `#ff9f80` | Links, the primary button, focus, what is lit in the portrait |
+| `--color-flow` | `#dd8f86` | `#96484c` | The code behind the page |
 | `--film` | a filter | a filter | Gives the films, which are light on black, the theme's colour |
 | `--glass`, `-lens`, `-shine`, `-edge` | | | The dock's panes |
 | `--color-rule`, `-strong`, `--color-field` | | | Hairlines, control outlines, form fields |
@@ -82,7 +83,8 @@ proportions.
   present and the previous job, so those come before the projects. `SECTIONS`
   in `src/content/site.ts` holds the order for the page and the dock.
 - The hero says who and what, and nothing else: the greeting, the claim and the
-  portrait, which stands on the foot of the window. Availability, place, work
+  portrait, which stands on the foot of the window. Beside it the copy is in
+  the middle of the window's height. Availability, place, work
   authorisation and languages stand with the resume after the projects
   (`Brief.tsx`), all of it in short for a reader who has no time for all of it.
   Each of them is on the page once.

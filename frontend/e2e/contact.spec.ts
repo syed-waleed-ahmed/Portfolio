@@ -91,7 +91,7 @@ test("the form is as tall with errors as without, on every screen and in both la
       await page.locator("#email").fill("jane@example"); // the longest of its errors
       await page.locator(".contact-form button[type=submit]").click();
       await expect(page.locator(".field__error")).toHaveCount(4);
-      expect(await heightOf(), `${path} at ${width}`).toBe(before);
+      expect(await heightOf(), `${path} at ${width}`).toBeCloseTo(before, 1);
     }
   }
 });

@@ -13,7 +13,7 @@ function ProjectLinks({ project }: { project: Project }) {
   return (
     <ul className="link-row">
       <li>
-        <a href={caseStudyPath(project.slug, locale)}>
+        <a className="button" href={caseStudyPath(project.slug, locale)}>
           {caseStudy}
           <span className="visually-hidden">: {project.title}</span>
           <LuArrowRight className="icon" aria-hidden="true" />

@@ -1,20 +1,21 @@
 /* Design tokens. Every colour, size and duration on the site is one of these.
 
-   Two themes: near-black and wine with the raspberry that GitHub shows C++ in,
-   and the pale greens of listing paper with green ink. Each has one accent and
-   two grounds, which the sections of a page take in turns
-   (components/layout/turn.ts). A page is in the visitor's own theme, or in the
-   one they chose. Every text colour, the accent and the status colours hold 7:1
-   (WCAG AAA) against every surface in both themes, and borders that mark a
-   control hold 3:1. test/invariants.test.ts computes both from this file, so a
-   value that breaks either fails the build. */
+   Two colours, and two themes that are each other turned round: coral on wine
+   and near-black, and raspberry on coral and near-white. GitHub shows Swift in
+   the one and C++ in the other. The accent of a theme is never the hue of its
+   ground, so what can be pressed stands out. Each theme has two grounds, which
+   the sections of a page take in turns (components/layout/turn.ts). A page is in
+   the visitor's own theme, or in the one they chose. Every text colour, the
+   accent and the status colours hold 7:1 (WCAG AAA) against every surface in
+   both themes, and borders that mark a control hold 3:1. test/invariants.test.ts
+   computes both from this file, so a value that breaks either fails the build. */
 @layer tokens {
   :root {
     color-scheme: light dark;
 
     /* The films are light on black: here they become light in the theme's
        colour, and by day ink. They play only where public/before.js ran. */
-    --film: sepia(1) saturate(2.4) hue-rotate(-55deg);
+    --film: sepia(1) saturate(2.4) hue-rotate(-25deg);
     --film-blend: screen;
   }
 
@@ -24,7 +25,7 @@
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --film: sepia(1) saturate(2) invert(1) hue-rotate(260deg);
+    --film: sepia(1) saturate(2) invert(1) hue-rotate(125deg);
     --film-blend: multiply;
   }
 
@@ -32,44 +33,44 @@
   :root {
     /* Surfaces: the page's two grounds, which its sections take in turns, a
        panel on them, and a well cut into a panel. */
-    --color-bg: light-dark(#f0f4ea, #0e0a0c);
-    --color-bg-turned: light-dark(#c9e7c9, #36081e);
-    --color-surface: light-dark(#fbfdf8, #181215);
-    --color-sunk: light-dark(#e4ebdb, #080607);
+    --color-bg: light-dark(#f7f3f3, #0e0a0c);
+    --color-bg-turned: light-dark(#ffc6b0, #36081e);
+    --color-surface: light-dark(#fffdfc, #181215);
+    --color-sunk: light-dark(#efe7e6, #080607);
 
     /* Text, four steps: headings, body, secondary, metadata. */
-    --color-ink-strong: light-dark(#10170f, #f8edf1);
-    --color-ink: light-dark(#232c22, #e4dade);
-    --color-ink-soft: light-dark(#36412f, #c9bfc3);
-    --color-ink-muted: light-dark(#37432f, #afa5a9);
+    --color-ink-strong: light-dark(#1b0b10, #f8edf1);
+    --color-ink: light-dark(#342228, #e4dade);
+    --color-ink-soft: light-dark(#473037, #c9bfc3);
+    --color-ink-muted: light-dark(#4b333a, #afa5a9);
 
     /* One accent for what can be acted on and where you are. */
-    --color-accent: light-dark(#0a4c25, #ff7aa5);
-    --color-accent-hover: light-dark(#073519, #ffafc9);
+    --color-accent: light-dark(#7d0a38, #ff9f80);
+    --color-accent-hover: light-dark(#590526, #ffc9b6);
     --color-accent-ink: light-dark(#ffffff, #0e0a0c);
 
     /* Lines: a hairline separates; a strong line outlines a control; a field
        border marks where to type (3:1 against panel and page). */
-    --color-rule: light-dark(#ccd6c1, #2e272a);
-    --color-rule-strong: light-dark(#6d7a63, #786f73);
-    --color-field: light-dark(#67745d, #83797d);
+    --color-rule: light-dark(#e3d1d0, #2e272a);
+    --color-rule-strong: light-dark(#8a6c70, #786f73);
+    --color-field: light-dark(#84666a, #83797d);
 
     /* The code behind the page, where nothing is written over it. */
-    --color-flow: light-dark(#86ae86, #93465f);
+    --color-flow: light-dark(#dd8f86, #96484c);
 
     /* Status, shown only while there is something to report. */
-    --color-success: light-dark(#154b29, #86d9a6);
-    --color-warning: light-dark(#593a00, #f0c674);
-    --color-danger: light-dark(#821717, #ffa07a);
+    --color-success: light-dark(#0c4727, #86d9a6);
+    --color-warning: light-dark(#523400, #f0c674);
+    --color-danger: light-dark(#6b2a00, #ff9ab8);
 
-    --shadow-pop: 0 12px 32px light-dark(rgb(16 23 15 / 0.14), rgb(0 0 0 / 0.5));
+    --shadow-pop: 0 12px 32px light-dark(rgb(27 11 16 / 0.14), rgb(0 0 0 / 0.5));
 
     /* A pane of glass over the page: its tint, a lens in it, the light on its
        rim and the shade at its edge. Words on it are in the strongest ink. */
-    --glass: light-dark(rgb(251 253 248 / 0.72), rgb(24 18 21 / 0.8));
-    --glass-lens: light-dark(rgb(16 23 15 / 0.08), rgb(255 236 243 / 0.07));
+    --glass: light-dark(rgb(255 253 252 / 0.72), rgb(24 18 21 / 0.8));
+    --glass-lens: light-dark(rgb(27 11 16 / 0.08), rgb(255 236 243 / 0.07));
     --glass-shine: light-dark(rgb(255 255 255 / 0.95), rgb(255 236 243 / 0.45));
-    --glass-edge: light-dark(rgb(16 23 15 / 0.12), rgb(255 236 243 / 0.1));
+    --glass-edge: light-dark(rgb(27 11 16 / 0.12), rgb(255 236 243 / 0.1));
   }
 
   :root {

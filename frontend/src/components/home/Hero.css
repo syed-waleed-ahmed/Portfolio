@@ -71,7 +71,7 @@
     padding-block-start: var(--space-8);
 
     @media (min-width: 64rem), (min-width: 36rem) and (max-height: 32rem) {
-      --portrait: min(48vw - 3rem, 92svh, 48rem);
+      --portrait: min(42vw, 76svh, 44rem);
 
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: none;
@@ -85,7 +85,8 @@
     align-self: center;
 
     @media (min-width: 64rem), (min-width: 36rem) and (max-height: 32rem) {
-      padding-block-end: var(--dock);
+      /* As much as the grid has above it: the middle of the window. */
+      padding-block-end: var(--space-8);
       /* The claim's longest line may run over the empty corner of the
          portrait, beside the head. */
       margin-inline-end: -4rem;

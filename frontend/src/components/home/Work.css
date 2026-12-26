@@ -32,6 +32,11 @@
     position: relative;
     display: grid;
     gap: var(--space-2);
+
+    /* It starts with a button, which needs more air than a line of text. */
+    & .link-row {
+      margin-block-start: var(--space-2);
+    }
   }
 
   .project__title {

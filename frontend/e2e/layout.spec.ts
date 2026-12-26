@@ -261,3 +261,20 @@ test("on a phone without JavaScript every section is one tap away and every proj
   await expect(page.locator(".project")).toHaveCount(projects.length);
   await context.close();
 });
+
+test("beside the portrait, the greeting and the claim stand in the middle of the window", async ({ page }) => {
+  for (const [width, height] of [
+    [844, 390],
+    [1024, 768],
+    [1440, 900],
+    [1877, 866],
+    [2560, 1300],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const copy = (await page.locator("h1").boundingBox())!;
+    expect(Math.abs(copy.y + copy.height / 2 - height / 2), `${width}x${height}`).toBeLessThan(2);
+    // The dock is over neither.
+    expect(copy.y + copy.height, `${width}x${height}`).toBeLessThan((await page.getByRole("navigation").first().boundingBox())!.y);
+  }
+});

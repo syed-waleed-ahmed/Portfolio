@@ -43,7 +43,7 @@ const BG = "#0e0a0c"; // --color-bg (dark)
 const INK = "#f8edf1"; // --color-ink-strong
 const SOFT = "#c9bfc3"; // --color-ink-soft
 const MUTED = "#afa5a9"; // --color-ink-muted
-const ACCENT = "#ff7aa5"; // --color-accent
+const ACCENT = "#ff9f80"; // --color-accent
 const RULE = "#2e272a"; // --color-rule
 
 const NAME = PERSON.name;
