@@ -36,6 +36,8 @@ test("the opening film gives way to the page by itself", async ({ page }) => {
 test("nothing scrolls the page or ends the film before its time, except Escape", async ({ page }) => {
   await page.goto("/it/");
   await expect(page.locator("html")).toHaveAttribute("data-opening", "playing");
+  // There the film leaves at once, as it should.
+  test.skip(await page.evaluate(() => !document.createElement("canvas").getContext("webgl2")), "this browser has no WebGL here");
   await page.mouse.move(200, 300);
   await page.mouse.wheel(0, 1200);
   await page.mouse.click(200, 300);

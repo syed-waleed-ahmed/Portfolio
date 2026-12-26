@@ -56,10 +56,15 @@ export const test = base.extend<{ firstVisit: boolean }>({
 // exceptions and CSP violations, collected from before the first script.
 export async function watch(page: Page) {
   const problems: string[] = [];
+  const report = (problem: string) => {
+    // Firefox reports the fade from page to page (base.css) as an error when
+    // it leaves it out, for a page nobody is looking at. The page itself opens.
+    if (!problem.includes("Skipped ViewTransition due to document being hidden")) problems.push(problem);
+  };
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
+    if (message.type() === "error") report(message.text());
   });
-  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("pageerror", (error) => report(error.message));
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (event) => {
       console.error(`CSP violation: ${event.violatedDirective} blocked ${event.blockedURI || "inline"}`);
