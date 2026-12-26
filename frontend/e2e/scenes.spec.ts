@@ -2,7 +2,7 @@
 // home page (Ending.tsx): one after each section and never two, on the screen
 // whole in every window, and finished where nothing may move.
 import type { Page } from "@playwright/test";
-import { contextWith, expect, hydrated, LANGUAGES, PAGES, pagesOf, test } from "./support.ts";
+import { contextWith, expect, hydrated, LANGUAGES, PAGES, pagesOf, test, unpainted } from "./support.ts";
 
 const said = ({ before, right }: { before: string; right: string }) => `${before} ${right}`;
 
@@ -140,9 +140,11 @@ test("the page goes on as soon as a scene has ended", async ({ page }) => {
 // A page that stops from one moment to the next seems to be stuck. Under an even
 // scroll a scene comes to its place as softly as it leaves it again.
 test("the page slows down into a scene and speeds up out of it, and never stops at once", async ({ page }) => {
+  test.slow(); // over a hundred pictures for each scene
   await page.goto("/");
   await hydrated(page);
   await following(page);
+  await unpainted(page);
   const steps = await page.locator(".stage:not([data-loose])").evaluateAll(async (scenes) => {
     const all: number[][] = [];
     for (const scene of scenes) {

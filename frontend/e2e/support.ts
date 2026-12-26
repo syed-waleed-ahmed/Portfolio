@@ -98,6 +98,11 @@ export async function watch(page: Page) {
   return problems;
 }
 
+// For a test that asks where things are, and not what they look like: the page is
+// laid out as ever and not painted. A machine without a graphics card needs a tenth of a
+// second and more to paint one picture, and some tests take a thousand.
+export const unpainted = (page: Page) => page.evaluate(() => void (document.body.style.visibility = "hidden"));
+
 // React has hydrated once the root carries a React fiber key.
 export const hydrated = (page: Page) =>
   expect.poll(() => page.evaluate(() => Object.keys(document.getElementById("root")?.firstElementChild ?? {}).some((key) => key.startsWith("__react")))).toBe(true);

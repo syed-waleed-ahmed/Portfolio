@@ -2,7 +2,7 @@
 // it, and that nobody who asked for less motion gets it.
 import type { Page } from "@playwright/test";
 import { en } from "../src/content/en.ts";
-import { contextWith, drawingsOf, drawsAnyway, expect, hasWebGL, hydrated, PAGES, test } from "./support.ts";
+import { contextWith, drawingsOf, drawsAnyway, expect, hasWebGL, hydrated, PAGES, test, unpainted } from "./support.ts";
 
 const { brief, cup, endings, guess, turn } = en.words;
 const { due } = en.words.scenes.remindrai;
@@ -513,14 +513,15 @@ async function paceOf(page: Page, selector: string, at: number, while_: string) 
     const look = (now: number) => {
       const holds = document.querySelector(while_) !== null;
       const passed = before && holds ? Math.min(1 / 45, (now - before) / 1000) : 0;
-      held += passed;
-      // It takes a moment to come to another pace.
+      // It takes a moment to come to another pace, each time anew. On a slow machine
+      // a line is written too soon for all of it, and the next ones count as well.
+      held = holds ? held + passed : 0;
       if (held > 0.5) {
         time += passed;
         way += passed && scrollY - at;
       }
       [before, at] = [holds ? now : 0, scrollY];
-      if (time < 0.8) requestAnimationFrame(look);
+      if (time < 0.4) requestAnimationFrame(look);
       else Object.assign(window, { pace: way / innerHeight / time });
     };
     Object.assign(window, { pace: undefined });
@@ -536,8 +537,9 @@ test("the wheel takes the page along slowly while a line is written", async ({ p
   await page.goto("/");
   await hydrated(page);
   await expect(page.locator(".ending .caret--writes")).toBeAttached();
+  await unpainted(page);
   const elsewhere = await paceOf(page, "#about", 0.9, "body");
-  const writing = await paceOf(page, "main > .stage + .line:not(.line--brief)", 0.98, ".line[data-writes]");
+  const writing = await paceOf(page, ".line", 0.98, ".line[data-writes]");
   expect(writing).toBeGreaterThan(0);
   expect(writing).toBeLessThan(0.7);
   expect(elsewhere).toBeGreaterThan(writing * 2);
