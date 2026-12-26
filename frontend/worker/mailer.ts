@@ -82,13 +82,25 @@ ${row("Received", escapeHtml(when))}
   return { subject: `Portfolio: ${oneLine(subject).slice(0, 200)}`, html, text, replyTo: oneLine(email) };
 }
 
+// Names this very message, so that Resend delivers it once however often it is
+// sent within a day: a visitor whose answer came too late sends it again.
+async function keyOf(fields: ContactValues) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fields)));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// Resend keeps the key of a message it took, and of no other. The same key
+// with another body is that message again, received a minute later.
+const alreadySent = async (response: Response) =>
+  response.status === 409 && ((await response.json().catch(() => null)) as { name?: string } | null)?.name === "invalid_idempotent_request";
+
 export async function sendContactEmail(fields: ContactValues, env: Env, fetcher: typeof fetch = fetch): Promise<void> {
   const message = composeMessage(fields);
   let response: Response;
   try {
     response = await fetcher(RESEND_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": await keyOf(fields) },
       body: JSON.stringify({ from: env.EMAIL_FROM, to: [env.EMAIL_TO], reply_to: message.replyTo, subject: message.subject, html: message.html, text: message.text }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
@@ -96,5 +108,5 @@ export async function sendContactEmail(fields: ContactValues, env: Env, fetcher:
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
     throw new EmailDeliveryError(timedOut ? `no answer within ${SEND_TIMEOUT_MS} ms` : "Resend could not be reached");
   }
-  if (!response.ok) throw new EmailDeliveryError(`Resend answered ${response.status}`, response.status);
+  if (!response.ok && !(await alreadySent(response))) throw new EmailDeliveryError(`Resend answered ${response.status}`, response.status);
 }

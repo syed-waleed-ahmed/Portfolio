@@ -19,6 +19,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: REMOTE || `http://127.0.0.1:${PORT}`,
+    // The site opens in the browser's language, and a browser takes the
+    // computer's unless it is told.
+    locale: "en-GB",
     trace: "retain-on-failure",
   },
   projects: [

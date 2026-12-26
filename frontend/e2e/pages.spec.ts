@@ -27,7 +27,7 @@ for (const path of PAGES) {
     await page.waitForLoadState("networkidle");
     expect(problems).toEqual([]);
     // Turnstile only on the page with the form, once it is near.
-    expect(foreign).toEqual(path === "/" ? [BEACON, TURNSTILE] : [BEACON]);
+    expect(foreign).toEqual(path.includes("/work/") ? [BEACON] : [BEACON, TURNSTILE]);
     expect(await context.cookies()).toEqual([]);
     await expect(page.locator("h1")).toHaveCount(1);
   });
@@ -37,6 +37,10 @@ for (const path of PAGES) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(path);
       await hydrated(page);
+      // Over a canvas axe cannot tell a text's contrast and says nothing. The
+      // code behind the page keeps clear of text, so the page's own colour is
+      // what the text stands on.
+      await page.evaluate(() => document.querySelector(".flow")!.remove());
       expect(violations(await axe(page).analyze())).toEqual([]);
       expect(violations(await new AxeBuilder({ page }).withRules(["color-contrast-enhanced"]).analyze())).toEqual([]);
     });
@@ -59,27 +63,29 @@ test("each page downloads its own chunk and no other page's", async ({ page }) =
   }
 });
 
-// The greeting stays the heading's first line; the full name follows it as
-// drawn text, not text kept for search engines alone.
-test("the home page's heading opens with the greeting and then gives the full name", async ({ page }) => {
+// One line says hello and gives the full name and the role, as drawn text and
+// not text kept for search engines alone.
+test("the home page's heading greets with the full name and the role, then says what the work is", async ({ page }) => {
   await page.goto("/");
   const heading = page.getByRole("heading", { level: 1 });
-  await expect(heading).toHaveText(new RegExp(`^hi, ${PERSON.shortName} here\\. ${PERSON.name}, ${PERSON.title}\\. I build `));
-  const name = heading.getByText(`${PERSON.name}, ${PERSON.title}.`, { exact: true });
-  expect((await name.boundingBox())?.height).toBeGreaterThanOrEqual(14);
+  await expect(heading).toHaveText(new RegExp(`^hi, I'm ${PERSON.name}, ${PERSON.title}\\. I build `));
+  expect((await heading.locator(".hero__greeting").boundingBox())?.height).toBeGreaterThanOrEqual(14);
 });
 
 test("the sitemap gives each page the day its own content last changed", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   const lastmod = Object.fromEntries([...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map(([, loc, day]) => [new URL(loc!).pathname, day]));
-  expect(lastmod).toEqual({ "/": SITE.updated, ...Object.fromEntries(projects.map((project) => [`/work/${project.slug}/`, project.updated])) });
+  expect(lastmod).toEqual(
+    Object.fromEntries(["", "/it"].flatMap((prefix) => [[`${prefix}/`, SITE.updated], ...projects.map((project) => [`${prefix}/work/${project.slug}/`, project.updated])]))
+  );
 });
 
 test("each page's social card is served as a PNG, and a case study's is its own", async ({ request }) => {
   for (const path of PAGES) {
     const html = await (await request.get(path)).text();
     const card = new URL(html.match(/<meta property="og:image" content="([^"]+)"/)![1]!).pathname;
-    expect(card).toBe(path === "/" ? "/images/og-card.png" : `/images/og/${path.split("/")[2]}.png`);
+    const slug = path.match(/work\/([^/]+)/)?.[1];
+    expect(card).toBe(slug ? `/images/og/${slug}.png` : "/images/og-card.png");
     const response = await request.get(card);
     expect(response.status(), card).toBe(200);
     expect(response.headers()["content-type"], card).toBe("image/png");

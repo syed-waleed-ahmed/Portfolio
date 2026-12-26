@@ -1,6 +1,6 @@
 // The case studies: contents, diagrams, tables and demo videos.
 import { projects } from "../src/content/projects.ts";
-import { axe, expect, hydrated, test, violations } from "./support.ts";
+import { axe, contextWith, expect, hydrated, test, violations } from "./support.ts";
 
 for (const project of projects) {
   test(`${project.title}: contents, diagram and links all resolve`, async ({ page }) => {
@@ -52,7 +52,7 @@ for (const slug of ["self-correcting-rag", "llm-as-judge", "ai-workflow-assistan
 }
 
 test("without JavaScript a demo's poster links to its recording", async ({ browser, request }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await contextWith(browser, { javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/work/llm-as-judge/");
   const href = await page.getByRole("link", { name: /Play the recording$/ }).getAttribute("href");

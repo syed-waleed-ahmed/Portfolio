@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LuCircleAlert, LuCircleCheck, LuShieldCheck, LuTriangleAlert } from "react-icons/lu";
 import PrivacyNote, { PRIVACY_NOTE } from "@/components/home/PrivacyNote";
 import { useTurnstile } from "@/components/home/useTurnstile";
+import type { Content } from "@/content/en.ts";
 import { PERSON } from "@/content/site.ts";
 import {
   CONTACT_ENDPOINT,
@@ -13,6 +14,7 @@ import {
   type FieldErrors,
   type FieldName,
 } from "@/shared/contact.ts";
+import { useContent } from "@/useContent.ts";
 
 // The fields hold their own text and are read where it is needed. They can be
 // filled before the script loads, and a browser puts text back after a reload
@@ -38,14 +40,13 @@ type State = { status: "idle" | "sending" } | Outcome;
 
 const IDLE: State = { status: "idle" };
 
-// Why a send went no further than the check that a person is sending it.
-const CHECK_PROBLEMS = {
-  interaction: { status: "error", feedback: "Complete the check above the button, then send again." },
-  pending: { status: "warning", feedback: "The check that a person, not a bot, is sending this has not finished. Send again in a moment." },
-  unavailable: { status: "warning", feedback: "The check that a person, not a bot, is sending this could not load." },
-} satisfies Record<string, Outcome>;
+type Words = Content["words"]["form"];
 
-async function send(values: Record<string, string>, token: string): Promise<Outcome> {
+// Why a send went no further than the check that a person is sending it. The
+// visitor can finish the first; the others are not theirs to correct.
+const CHECK_STATUS = { interaction: "error", pending: "warning", unavailable: "warning" } as const;
+
+async function send(values: Record<string, string>, token: string, words: Words): Promise<Outcome> {
   try {
     const response = await fetch(CONTACT_ENDPOINT, {
       method: "POST",
@@ -56,30 +57,25 @@ async function send(values: Record<string, string>, token: string): Promise<Outc
     // A platform error page is HTML, not JSON: treat it as a plain failure.
     const data = (await response.json().catch(() => null)) as ContactResponse | null;
     if (data?.ok) {
-      if (response.ok) return { status: "sent", feedback: "Thanks, your message is on its way. I will reply by email." };
+      if (response.ok) return { status: "sent", feedback: words.sent };
     } else if (data) {
-      if (response.status === 400) return { status: "error", feedback: data.error, field: data.field };
-      if (response.status === 403) return { status: "warning", feedback: data.error };
+      if (response.status === 400) return { status: "error", feedback: words.refusedField ?? data.error, field: data.field };
+      if (response.status === 403) return { status: "warning", feedback: words.refusedCheck ?? data.error };
     }
     return {
       status: "warning",
-      feedback:
-        response.status === 429
-          ? "Too many messages from this network. Please try again in 15 minutes."
-          : "The message could not be sent right now.",
+      feedback: response.status === 429 ? words.limited : words.failed,
     };
   } catch (error) {
     return {
       status: "warning",
-      feedback:
-        error instanceof DOMException && error.name === "TimeoutError"
-          ? "The server took too long to answer."
-          : "The server could not be reached. Check your connection and try again.",
+      feedback: error instanceof DOMException && error.name === "TimeoutError" ? words.timeout : words.unreachable,
     };
   }
 }
 
 export default function ContactForm() {
+  const words = useContent().words.form;
   const [count, setCount] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [state, setState] = useState(IDLE);
@@ -131,7 +127,7 @@ export default function ContactForm() {
 
     // The same rules the API applies, from the same module. Every error shows
     // at once, and focus goes to the first, whose error is its description.
-    const { errors: nextErrors } = contactErrors(values);
+    const { errors: nextErrors } = contactErrors(values, words.errors ?? undefined, words.labels);
     setErrors(nextErrors);
     const first = FIELDS.find(({ name }) => nextErrors[name]);
     if (first) {
@@ -142,10 +138,10 @@ export default function ContactForm() {
     setState({ status: "sending" });
     const check = await turnstile.check();
     if (!("token" in check)) {
-      setState(CHECK_PROBLEMS[check.problem]);
+      setState({ status: CHECK_STATUS[check.problem], feedback: words[check.problem] });
       return;
     }
-    const outcome = await send(values, check.token);
+    const outcome = await send(values, check.token, words);
     if (outcome.status === "sent") {
       form.reset();
       setCount(0);
@@ -162,9 +158,9 @@ export default function ContactForm() {
     // says the form needs JavaScript and gives the address.
     <form ref={formRef} className="contact-form" method="post" action={CONTACT_ENDPOINT} onInput={onInput} onSubmit={onSubmit}>
       <p className="meta">
-        All fields are required. <LuShieldCheck className="icon" aria-hidden="true" />{" "}
+        {words.required} <LuShieldCheck className="icon" aria-hidden="true" />{" "}
         <button type="button" className="link-button" popoverTarget={PRIVACY_NOTE}>
-          Privacy
+          {words.privacy}
         </button>
       </p>
 
@@ -177,7 +173,7 @@ export default function ContactForm() {
         <input id={HONEYPOT} name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
-      {FIELDS.map(({ name, label, max }) => {
+      {FIELDS.map(({ name, max }) => {
         const error = errors[name];
         // Only the message is long enough to need a visible limit. The
         // count is the code units maxLength and the API both measure.
@@ -197,7 +193,7 @@ export default function ContactForm() {
         return (
           <div key={name} className={`field field--${name}`}>
             <label className="field__label" htmlFor={name}>
-              {label}
+              {words.labels[name]}
             </label>
             {name === "message" ? (
               <textarea {...shared} rows={6} />
@@ -206,7 +202,7 @@ export default function ContactForm() {
             )}
             {counted && (
               <p id={`${name}-count`} className="meta field__count">
-                {count.toLocaleString("en-US")} / {max.toLocaleString("en-US")} characters
+                {words.count(count, max)}
               </p>
             )}
             {error && (
@@ -225,11 +221,11 @@ export default function ContactForm() {
             answers a plain form post with a page that says so. */}
         <div ref={checkRef} className="contact-form__check" />
         <button type="submit" className="button" aria-disabled={sending || undefined}>
-          {sending ? "Sending..." : "Send message"}
+          {sending ? words.sending : words.submit}
         </button>
         {/* Always present, so screen readers are listening before it changes. */}
         <div className="contact-form__status" aria-live="polite">
-          {sending && slow && <p className="form-feedback">Still sending...</p>}
+          {sending && slow && <p className="form-feedback">{words.slow}</p>}
           {state.status === "sent" && (
             <p className="form-feedback form-feedback--success">
               <LuCircleCheck className="icon" aria-hidden="true" />
@@ -240,7 +236,7 @@ export default function ContactForm() {
             <p className={`form-feedback form-feedback--${state.status}`}>
               <ProblemIcon className="icon" aria-hidden="true" />
               <span>
-                {state.feedback} You can also email me at <a href={`mailto:${PERSON.email}`}>{PERSON.email}</a>.
+                {state.feedback} {words.orEmail} <a href={`mailto:${PERSON.email}`}>{PERSON.email}</a>.
               </span>
             </p>
           )}

@@ -11,6 +11,6 @@
 - [ ] `npm run lint`, `npm run typecheck` and `npm test` pass
 - [ ] `npm run build` and `npm run test:e2e` pass if the site or the Worker changed
 - [ ] New behaviour has a test
-- [ ] Nothing breaks without JavaScript, with the keyboard, at 320px width, or in the dark theme
+- [ ] Nothing breaks without JavaScript, with the keyboard, at 320px width, in either theme or language, or with reduced motion
 - [ ] `docs/` and `CHANGELOG.md` are updated where behaviour changed
 - [ ] No secrets, and no change to the personal content

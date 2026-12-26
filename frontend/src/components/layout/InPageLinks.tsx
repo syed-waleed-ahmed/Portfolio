@@ -22,7 +22,7 @@ export default function InPageLinks() {
 
       event.preventDefault();
       // Scrolling follows the stylesheet: smooth, unless reduced motion is on,
-      // and stopping below the sticky header.
+      // and stopping clear of the dock.
       if (target.id === "top") window.scrollTo({ top: 0 });
       else target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });

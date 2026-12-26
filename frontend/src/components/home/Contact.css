@@ -4,55 +4,102 @@
     gap: var(--space-10);
 
     @container (min-width: 48rem) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-      gap: var(--space-16);
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-5);
     }
   }
 
-  .contact__channels {
+  /* The other ways to me, each as large as a poster and with a word to say. */
+  .ways {
     display: grid;
-    gap: var(--space-4);
-    align-content: start;
+    grid-auto-rows: 1fr;
+    gap: var(--space-5);
+    list-style: none;
+
+    @container (36rem <= width < 48rem) {
+      grid-auto-columns: 1fr;
+      grid-auto-flow: column;
+    }
   }
 
-  .contact__lead {
-    font-size: var(--text-md);
+  .way {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    align-content: space-between;
+    align-items: center;
+    height: 100%;
+    min-height: 8.5rem;
+    padding: var(--space-5);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    /* The accent comes up from the foot, and everything on it turns. */
+    background: linear-gradient(var(--color-accent), var(--color-accent)) 0 100% / 100% 0 no-repeat var(--color-surface);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--color-accent-ink);
+      background-size: 100% 100%;
+      transition: background-size 280ms var(--ease);
+
+      & * {
+        color: inherit;
+      }
+
+      & .way__icon {
+        rotate: -8deg;
+        scale: 1.2;
+        transition:
+          rotate 280ms var(--ease),
+          scale 280ms var(--ease);
+      }
+    }
+  }
+
+  .way__name {
+    font-size: clamp(1.875rem, 14cqi, 3rem);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.035em;
     color: var(--color-ink-strong);
   }
 
-  .channels {
-    display: grid;
-    gap: var(--space-1);
-    list-style: none;
+  .way__icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--color-accent);
+  }
 
-    & a {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-3);
-      min-height: var(--tap-target);
-      overflow-wrap: anywhere;
-    }
+  .way__says {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .way__address {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
   }
 
   .contact-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-5);
-    padding: clamp(var(--space-5), 3vw, var(--space-8));
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-rule);
+    align-content: start;
+    padding: clamp(var(--space-5), 4cqi, var(--space-8));
+    border: 1px solid var(--color-rule-strong);
     border-radius: var(--radius-md);
+    background-color: var(--color-surface);
 
     & > .meta,
     & .contact-form__footer {
       grid-column: 1 / -1;
     }
-  }
-
-  /* A sentence, not a label or a date, so it reads in the text face. */
-  .contact-form > .meta {
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
   }
 
   /* align-content keeps a field its own height when the field beside it
@@ -131,10 +178,18 @@
     justify-self: end;
   }
 
-  .contact-form__footer {
-    display: grid;
-    gap: var(--space-4);
-    justify-items: start;
+  /* The button is as wide as the fields. The check for bots shows itself only
+     to a visitor it asks something of, and then as one more field. */
+  .contact-form__check[data-asks] {
+    margin-block-end: var(--space-4);
+  }
+
+  .contact-form__footer > .button {
+    width: 100%;
+  }
+
+  .contact-form__status > * {
+    margin-block-start: var(--space-4);
   }
 
   .form-feedback--success {

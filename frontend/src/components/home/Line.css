@@ -1,0 +1,167 @@
+@layer components {
+  /* In the room between two sections, as large as the sentences after the hero
+     (Act.css), with a caret of its own that goes with the page. */
+  .line {
+    position: relative;
+    font-size: var(--text-act);
+  }
+
+  .act__caret--line {
+    position: absolute;
+
+    /* It has written, and waits. */
+    &[data-rests] {
+      animation: hero-caret 1.1s step-end infinite;
+    }
+  }
+
+  /* ===== All of it on one page (Brief.tsx) ===== */
+  .line--brief {
+    display: grid;
+    gap: var(--space-10);
+
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-12) clamp(var(--space-12), 8vw, 8rem);
+
+      & > .act__line {
+        align-self: end;
+      }
+
+      & > .sheets {
+        grid-area: 1 / 2 / span 2;
+        align-self: center;
+      }
+    }
+  }
+
+  /* What a recruiter screens on. Two and two, never three and one. */
+  .facts {
+    display: grid;
+    gap: var(--space-5) var(--space-8);
+    align-content: start;
+    font-size: var(--text-base);
+
+    @media (min-width: 23rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & dt {
+      font-size: var(--text-sm);
+      color: var(--color-ink-muted);
+    }
+
+    & dd {
+      margin-block-start: var(--space-1);
+      font-weight: var(--weight-medium);
+      color: var(--color-ink-strong);
+    }
+  }
+
+  /* The resume in two languages, held like two cards: they come up with the
+     scroll, and the one that is pointed at comes to the front. */
+  .sheets {
+    --sheet: 15rem;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, var(--sheet)));
+    justify-content: center;
+    column-gap: var(--space-4);
+
+    /* A corner that swings past the edge of a phone does not widen the page. */
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: clip;
+
+    @media (min-width: 64rem) {
+      --sheet: clamp(12rem, 18vw, 17rem);
+    }
+  }
+
+  .sheet {
+    &:first-child {
+      z-index: 1;
+    }
+
+    &:hover,
+    &:focus-within {
+      z-index: 2;
+    }
+  }
+
+  .sheet__page {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--space-5);
+    aspect-ratio: 210 / 297;
+    padding: clamp(var(--space-3), 8%, var(--space-6));
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-ink-strong);
+    box-shadow: var(--shadow-pop);
+    text-decoration: none;
+    rotate: -4deg;
+
+    .sheet + .sheet > & {
+      translate: 0 var(--space-5);
+      rotate: 5deg;
+    }
+
+    .sheet > &:hover {
+      color: var(--color-accent);
+      rotate: 0deg;
+      translate: 0 -0.5rem;
+      transition:
+        rotate 260ms var(--ease),
+        translate 260ms var(--ease);
+    }
+  }
+
+  .sheet__print {
+    display: grid;
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+
+    /* A job: a mark like those down the page (Experience.css), and what is
+       written about it. */
+    & i {
+      position: relative;
+      margin-inline-start: var(--space-4);
+      background: repeating-linear-gradient(var(--color-rule-strong) 0 2px, transparent 2px 0.6rem);
+    }
+
+    & i::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto calc(-1 * var(--space-4));
+      width: 0.4rem;
+      height: 0.8rem;
+      background-color: var(--color-accent);
+    }
+  }
+
+  .sheet__name {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+
+    & small {
+      grid-row: 2;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      letter-spacing: 0;
+    }
+
+    & .icon {
+      grid-area: 1 / 2 / span 2;
+    }
+  }
+}

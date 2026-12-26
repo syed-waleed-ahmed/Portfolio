@@ -1,0 +1,107 @@
+@layer components {
+  /* Three sentences as large as the window takes, pinned while the scroll
+     writes them (caret.ts). */
+  .act {
+    padding-block: var(--section-space);
+
+    @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+      height: 340svh;
+      padding: 0;
+
+      /* The next section comes up into the room the last scene leaves at its
+         foot, which would be a hole otherwise. */
+      margin-block-end: calc(-1 * (var(--dock) + 8svh));
+    }
+  }
+
+  .act__stage {
+    display: grid;
+    gap: clamp(var(--space-3), 2.4svh, var(--space-6));
+    align-content: center;
+    font-size: var(--text-act);
+
+    @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+      position: sticky;
+      top: 0;
+      min-height: 100svh;
+      padding-block-end: var(--dock);
+    }
+  }
+
+  .act__line {
+    font-weight: var(--weight-semibold);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: var(--color-ink-strong);
+  }
+
+  .act__cases {
+    max-width: var(--measure);
+    margin-block-start: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: var(--color-ink-soft);
+  }
+
+  .act__word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .act__letter {
+    display: inline-block;
+    visibility: hidden;
+
+    &[data-on] {
+      visibility: visible;
+    }
+  }
+
+  /* The word it guessed and the word it meant, in one place. */
+  .act__slip {
+    display: inline-grid;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    & > :first-child {
+      color: var(--color-accent);
+    }
+  }
+
+  /* A block for each case, in the caret's own shape; the one that failed is
+     hollow. */
+  .act__blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 40rem;
+    font-size: 1rem;
+
+    & > * {
+      width: 0.5rem;
+      height: 1rem;
+      background-color: var(--color-ink-muted);
+    }
+
+    & > [data-caught] {
+      background: none;
+      border: 2px solid var(--color-danger);
+    }
+  }
+
+  .act__caret {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 5;
+    background-color: var(--color-accent);
+    visibility: hidden;
+    pointer-events: none;
+
+    &[data-on] {
+      visibility: visible;
+    }
+  }
+}

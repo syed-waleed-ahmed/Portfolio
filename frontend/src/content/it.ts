@@ -1,0 +1,391 @@
+// The site in Italian. Only the words are here: slugs, links, dates in ISO
+// form, stacks and pictures come from the English files, so a fact that is not
+// a sentence is still written once. test/content.test.ts holds the figures of
+// the two languages together.
+import { en, type Content } from "./en.ts";
+import type { Role, Study } from "./experience.ts";
+import type { Project } from "./projects.ts";
+import { PERSON } from "./site.ts";
+
+type ProjectText = Pick<Project, "subtitle" | "plain" | "context" | "period" | "summary" | "pipeline" | "decision" | "evidence">;
+
+const INDEPENDENT = "Progetto indipendente";
+
+const projectText: Record<string, ProjectText> = {
+  remindrai: {
+    subtitle: "promemoria e messaggi multi-tenant da integrare in altre applicazioni",
+    plain: "Chiedi a un chatbot di ricordarti una cosa, e il promemoria ti arriva il giorno giusto, per email, WhatsApp, Telegram o Discord.",
+    context: "Tesi magistrale, MemorAIz S.r.l.",
+    period: "feb - set 2026",
+    summary:
+      "Le app di chat integrano RemindrAI invece di costruirsi uno scheduler. Un agente trasforma un messaggio in un promemoria, e un ciclo di consegna lo invia per Email, WhatsApp, Telegram o Discord. Riprova gli invii falliti e salta i canali già registrati come inviati.",
+    pipeline: [
+      "Messaggio in chat",
+      "Tool call dell'agente",
+      "API del tenant",
+      "Riga del promemoria",
+      "Presa atomica alla scadenza",
+      "Adattatore del canale",
+      "Email, WhatsApp, Telegram, Discord",
+    ],
+    decision:
+      "Il modello non decide mai chi è l'utente. Il tenant viene dalla chiave API e l'utente dalla sessione dell'app host, quindi una prompt injection non può raggiungere i promemoria di qualcun altro.",
+    evidence:
+      "Ho scritto 92 casi per valutare l'agente, e hanno trovato regressioni reali. Una modifica al prompt, per esempio, ha portato un modello da 17 a 12 esecuzioni riuscite su 18 tra conversazione e correzione. In un benchmark locale, prendere 100 promemoria scaduti ha richiesto in mediana 7,5 ms con 1K in attesa e 11,1 ms con 100K.",
+  },
+  "self-correcting-rag": {
+    subtitle: "ricerca ibrida con filtro di pertinenza e verifica sulle fonti",
+    plain: "Fai una domanda sui tuoi documenti. Risponde con quello che c'è scritto, e controlla la risposta sui documenti prima di mostrarla.",
+    context: INDEPENDENT,
+    period: "nov 2025 - lug 2026; ricostruito nov 2026",
+    summary:
+      "Un servizio di domande e risposte che combina BM25 e ricerca vettoriale, scarta i passaggi fuori tema con un filtro LLM e valuta ogni risposta sulle sue fonti prima di restituirla, con una sola correzione quando il voto è basso.",
+    pipeline: ["Domanda", "BM25 + ricerca vettoriale", "Fusione dei ranking", "Filtro di pertinenza", "Risposta", "Verifica sulle fonti", "Una correzione"],
+    decision:
+      "Gli embedding girano su ONNX invece che su torch: metà della memoria di picco (211 contro 428 MB) e un quarto del tempo per query (3,0 contro 12,3 ms), con vettori identici. Il servizio arriva a 210 MB in un container gratuito da 512 MB.",
+    evidence:
+      "I test di carico in locale sono arrivati a 300 utenti simulati senza errori, con uno stub al posto del modello. Sulle 60 domande scritte da me la ricerca ibrida non è mai stata peggiore di quella densa nel recall, ma ha guadagnato solo due domande, con un intervallo che include lo zero. Su otto domande con risposta l'autocorrezione non ha cambiato nessun esito e ha usato 2,6 volte i token.",
+  },
+  "llm-as-judge": {
+    subtitle: "una libreria per valutare le risposte degli LLM",
+    plain: "Le dai due risposte di un'AI e ti dice quale è migliore. Lo chiede due volte, a ordine invertito, per scoprire un giudizio di parte.",
+    context: INDEPENDENT,
+    period: "nov 2025 - lug 2026; ricostruito nov 2026",
+    summary:
+      "Una libreria Python con CLI, API REST e dashboard che usa un LLM per valutare le risposte di altri LLM. Confronta due risposte, dà un voto a una o ne ordina diverse. Può anche valutare una risposta rispetto a un riferimento, una risposta RAG rispetto alle sue fonti, o i passi di un agente.",
+    pipeline: ["Risposte da confrontare", "Prompt del giudice, due ordini", "Punteggi estratti", "Euristiche sui bias", "Report, API o dashboard"],
+    decision:
+      "Una coppia può essere giudicata nei due ordini, in parallelo, e un vincitore che cambia con l'ordine viene segnalato, perché i giudici LLM preferiscono la risposta che leggono per prima. I numeri di un verdetto prevalgono sempre sul testo del giudice.",
+    evidence:
+      "È su PyPI, e i suoi test coprono il 98% delle righe della libreria. Il giudice predefinito ha concordato con il 72% dei voti umani, ma su sole 30 coppie pubbliche (intervallo al 95% da 54% a 85%). A parte il controllo dell'ordine, le segnalazioni di bias sono euristiche.",
+  },
+  "fastapi-niche-assistant": {
+    subtitle: "un piccolo modello con fine-tuning servito su CPU",
+    plain:
+      "Un piccolo modello di AI che ho addestrato a rispondere su un solo strumento per programmatori, FastAPI, e reso così leggero da girare senza scheda grafica.",
+    context: INDEPENDENT,
+    period: "nov 2025 - lug 2026; ricostruito nov 2026",
+    summary:
+      "Qwen2.5-Coder-1.5B con fine-tuning LoRA per rispondere a domande su FastAPI, quantizzato in un GGUF da 1 GB e servito da llama.cpp su CPU dietro un'API in streaming compatibile con OpenAI, con un Cloudflare Worker davanti.",
+    pipeline: ["Coppie domanda-risposta", "Fine-tuning LoRA", "Merge", "Quantizzazione GGUF", "llama.cpp su Cloud Run", "Worker sull'edge"],
+    decision:
+      "Due gate di valutazione decidono un rilascio: un fine-tuning deve battere il proprio modello base, e un nuovo rilascio può scendere al massimo di 0,02 sotto quello in produzione, rivalutato sulla stessa macchina.",
+    evidence:
+      "Su 108 esempi held-out il fine-tuning ha superato il modello base di 0,096 (IC 95% da 0,051 a 0,141, bootstrap appaiato; 0,114 con lo scorer usato in addestramento). Il punteggio unisce parole chiave richiamate, codice che supera il parsing e ROUGE-L. Un modello ha aiutato a scrivere sia i dati di addestramento sia quelli di valutazione, e nessuna persona ha valutato le risposte.",
+  },
+  "ai-workflow-assistant": {
+    subtitle: "un analista di dati per fogli di calcolo",
+    plain: "Carichi un foglio di calcolo e fai una domanda con parole tue. Ricevi grafici e conclusioni, con i numeri controllati sui tuoi dati.",
+    context: INDEPENDENT,
+    period: "nov 2025; ricostruito nov 2026",
+    summary:
+      "Carichi un file CSV o Excel, fai una domanda in linguaggio naturale e ricevi un report con metriche, grafici e conclusioni. Un agente LangGraph pianifica l'analisi e chiama tool pandas deterministici. Niente di ciò che scrive il modello viene eseguito come codice.",
+    pipeline: ["Foglio di calcolo", "Profilo", "Piano dell'agente", "Tool pandas", "Bozza del report", "Controllo dei numeri", "Report"],
+    decision:
+      "Il modello non scrive mai codice che viene eseguito. Sceglie da un insieme fisso di tool pandas testati, e ogni numero nelle conclusioni del report viene confrontato con i valori calcolati da quei tool.",
+    evidence:
+      "Chi chiede i dati di un altro utente riceve un 404 su tutte le 14 route testate, e le colonne calcolate accettano solo aritmetica, provata contro circa 30 payload di injection. Ogni numero nelle conclusioni di un report è ricondotto a un valore calcolato oppure segnalato. Non ho misurato quanto spesso i report siano corretti.",
+  },
+  "multi-agent-research-team": {
+    subtitle: "una pipeline di ricerca in tre fasi con avanzamento dal vivo",
+    plain: "Tre agenti di AI si dividono un lavoro: uno cerca sul web, uno scrive esempi di codice, uno mette insieme il report con le sue fonti.",
+    context: INDEPENDENT,
+    period: "nov 2025 - lug 2026; ricostruito nov 2026",
+    summary:
+      "Tre agenti CrewAI fanno ricerca su un tema sul web, scrivono esempi di codice e compongono un report Markdown con le citazioni, mentre il browser mostra ogni ricerca, ogni nuovo tentativo e ogni passaggio a un altro provider mentre accade.",
+    pipeline: ["Tema", "Agente di ricerca", "Agente di codice", "Agente coordinatore", "Controllo dei link", "Report con citazioni"],
+    decision:
+      "Le tre fasi hanno un ordine fisso e nessun agente delega a un altro. La ricerca web è l'unico tool, quindi costi e comportamento restano limitati, e una fase può ripartire su un modello di riserva quando un provider applica un rate limit.",
+    evidence:
+      "Quando un provider applica un rate limit, la fase aspetta e poi riparte su un modello di riserva. Ogni link del report viene confrontato con gli URL restituiti dalla ricerca, e quelli senza riscontro vengono segnalati. Su dodici temi i report non sono stati migliori di quelli di un singolo agente, e gli esempi di codice passano dal parser ma non vengono eseguiti.",
+  },
+};
+
+const projects: Project[] = en.projects.map((project) => ({
+  ...project,
+  ...projectText[project.slug]!,
+  source: project.source.kind === "private" ? { ...project.source, note: "Repository privato, di proprietà di MemorAIz S.r.l." } : project.source,
+}));
+
+type RoleText = Pick<Role, "title" | "period" | "location" | "plain" | "bullets">;
+
+const roleText: RoleText[] = [
+  {
+    title: "AI Software Engineer, tirocinio per la tesi magistrale",
+    period: "feb 2026 - set 2026",
+    location: "Bologna, Italia",
+    plain: "Ho progettato e costruito RemindrAI, un servizio che i chatbot integrano per ricordare le cose ai propri utenti.",
+    bullets: [
+      "Un agente legge la chat e crea il promemoria con chiamate a tool, poi il servizio lo consegna per Email, WhatsApp, Telegram o Discord. Lo Student Assistant di H-FARM è stato il primo pilota.",
+      "La consegna si può ripetere senza rischi: prese atomiche sul database, recupero di quelle scadute, deduplicazione per canale, backoff salvato nel database, dead-letter queue e webhook con firma verificata. La provano 25 test di fault injection su SQL reale.",
+      "Il modello non controlla mai chi è l'utente o il tenant, quindi un prompt iniettato non può agire sui promemoria di qualcun altro. Il mio set di valutazione da 92 casi ha trovato regressioni reali nei prompt.",
+      "Ogni organizzazione è isolata, con le proprie chiavi API salvate come hash, le proprie quote e l'esportazione e la cancellazione dei dati con audit. Per gli operatori c'è una console in Next.js.",
+      "Ho costruito anche il MemorAIz Onboarding Assistant, un agente in produzione che intervista i nuovi clienti e compila dal vivo il profilo dell'azienda, con retrieval su pgvector.",
+    ],
+  },
+  {
+    title: "Machine Learning Intern, part-time (circa 240 ore)",
+    period: "gen 2026 - apr 2026",
+    location: "Lettonia (da remoto)",
+    plain: "Ho costruito un modello che riconosce lo stesso prodotto alimentare in sette catene di supermercati in Italia.",
+    bullets: [
+      "Il modello è un classificatore XGBoost di coppie di prodotti, costruito su 81K record. Ha raggiunto il 97,5% di accuratezza e 0,995 di ROC-AUC su un set bilanciato di coppie mai viste.",
+      "In cross-validation a 5 fold ha ottenuto il 97,6%, contro il 95,8% di una regressione logistica di riferimento, e l'ho confermato con ablation delle feature.",
+      "Il job batch che ho costruito preseleziona i candidati con TF-IDF e applica controlli su marca e similarità. Ha valutato 24K prodotti senza etichetta e proposto abbinamenti da rivedere per 9,2K di essi.",
+    ],
+  },
+  {
+    title: "Technology Trainee, software e dati",
+    period: "gen 2024 - ott 2024",
+    location: "Karachi, Pakistan",
+    plain: "Ho lavorato a rotazione tra sviluppo, database e sicurezza operativa in una compagnia assicurativa.",
+    bullets: [
+      "Ho costruito strumenti interni con React, ASP.NET Core, PHP e MySQL, e pipeline ETL su oltre 100K record.",
+      "Ho ridotto i tempi di risposta del database di circa il 40% ottimizzando query SQL e stored procedure, e ho consegnato più di 15 report SSRS e Power BI.",
+    ],
+  },
+];
+
+const studyText: Study[] = [
+  {
+    degree: "Laurea magistrale in Automation Engineering",
+    institution: "Alma Mater Studiorum, Università di Bologna, Italia",
+    period: "ott 2024 - ott 2026",
+    note: "Tesi: RemindrAI, sviluppato in MemorAIz S.r.l.",
+  },
+  {
+    degree: "Scambio Erasmus+",
+    institution: "University of Twente, Paesi Bassi",
+    period: "set 2025 - gen 2026",
+    note: "Machine Learning I e II, Deep Learning",
+  },
+  {
+    degree: "Laurea in Electrical Engineering (BE)",
+    institution: "NED University of Engineering and Technology, Karachi, Pakistan",
+    period: "ott 2019 - ago 2023",
+  },
+  { degree: "Corsi AWS su AI, Bedrock e cloud", institution: "Corsi online", period: "2026" },
+];
+
+const group = (value: number) => String(value).replace(/\B(?=(\d{3})+$)/g, ".");
+
+const words: Content["words"] = {
+  skip: "Vai al contenuto",
+  newTab: "si apre in una nuova scheda",
+  switchTo: "English",
+  theme: "Passa dal chiaro allo scuro, o al contrario",
+  nav: "Principale",
+  resume: "CV",
+  resumeIn: { en: "in inglese", it: "in italiano" },
+  opening: { before: "Ciao,", first: "mondo.", then: "produzione.", comment: "// di venerdì. che sarà mai?" },
+  asides: {
+    experience: "dove ho imparato che la produzione morde",
+    work: "nessuna app di to-do. va bene, una ricorda le cose",
+    about: "l'umano dietro i retry",
+    contact: "niente bot, grazie. so come sono fatti",
+    others: "ancora uno e poi basta",
+    missing: "ho guardato due volte",
+    end: "EOF. hai letto davvero tutto. rispetto",
+  },
+  act: {
+    label: "Come lavoro",
+    guess: { before: "Un LLM indovina la prossima", wrong: "banana", right: "parola." },
+    retry: { before: "Se", fails: "fallisce,", then: "riprova", again: ["ancora,", "ancora,", "ancora."] },
+    test: { before: "Poi provo a", breaks: "romperlo." },
+    cases: "Ho scritto 92 casi per cogliere in fallo l'agente di RemindrAI. Hanno scoperto regressioni vere.",
+  },
+  hero: {
+    greeting: `ciao, sono ${PERSON.name}, ${PERSON.title}.`,
+    claim: [
+      ["Costruisco ", 0],
+      ["applicazioni LLM", 1],
+      [" e i ", 0],
+      ["sistemi backend", 2],
+      [" che le rendono ", 0],
+      ["affidabili", 3],
+      [".", 0],
+    ],
+    portrait: `Ritratto di ${PERSON.name}`,
+    caption: "Composto con le parole dei miei progetti.",
+  },
+  works: { before: "Funziona", wrong: "solo da me.", right: "anche da te." },
+  turn: { before: "Basta parlare di me.", wrong: "Tocca a me.", right: "Tocca a te." },
+  brief: {
+    line: { before: "Troppo lungo?", wrong: "Non l'ho letto.", right: "Eccolo in una pagina." },
+    status: "Disponibilità",
+    location: "Dove vivo",
+    authorization: "Autorizzazione al lavoro",
+    languages: "Lingue",
+  },
+  work: {
+    title: "Progetti scelti",
+    intro: "Ogni progetto ha un caso di studio con il problema, l'architettura, come l'ho provato e che cosa ancora non sa fare.",
+    caseStudy: "Caso di studio",
+    source: "Codice",
+    demo: "Demo",
+    of: "di",
+  },
+  scenes: {
+    remindrai: {
+      ask: "tu: ricordami l'affitto venerdì",
+      days: ["lun", "mar", "mer", "gio", "ven"],
+      channels: ["Email", "WhatsApp", "Telegram", "Discord"],
+      due: "oggi scade l'affitto",
+    },
+    retrieval: {
+      ask: "tu: quanto dura la garanzia?",
+      page: "pag.",
+      pages: ["orari di apertura", "due anni dall'acquisto", "costi di consegna", "conserva lo scontrino", "storia dell'azienda"],
+      yes: "sì",
+      answer: "risposta: due anni, con scontrino",
+      checked: "verificata sulle pagine 2 e 4",
+    },
+    judge: {
+      ask: "come si fa un uovo sodo?",
+      name: "risposta",
+      one: ["acqua bollente,", "8 minuti, poi", "acqua fredda"],
+      two: ["le uova sono", "un'ottima fonte", "di proteine"],
+      first: "prima prova   meglio la 1",
+      again: "invertite     ancora la 1",
+    },
+    small: { big: "un grande modello di AI", small: "lo stesso modello, rimpicciolito", runs: "gira su un normale computer" },
+    sheet: {
+      ask: "quale mese ha venduto di più?",
+      months: ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set"],
+      answer: "risposta: agosto",
+    },
+    team: {
+      ask: "come fanno i chatbot a ricordare?",
+      jobs: ["cerca sul web", "scrive gli esempi", "scrive il report"],
+      result: "un report con fonti da controllare",
+    },
+  },
+  about: {
+    education: "Formazione",
+    skills: "Competenze",
+    skillsIntro:
+      "Tutto quello che c'è qui è usato in un progetto o in un lavoro di questo sito, tranne l'ultimo gruppo. Quelle le conosco dai corsi universitari o dal traineeship, e qui non c'è niente che le mostri.",
+    familiar: "Conosciute, non mostrate qui",
+  },
+  contact: {
+    intro: "Scrivimi per una posizione, un progetto o una collaborazione. Rispondo a tutti i messaggi.",
+    email: "La legge un essere umano. Io.",
+    linkedin: "La versione di me in giacca.",
+    github: "La versione di me che scrive i test.",
+  },
+  form: {
+    labels: { name: "Nome", email: "Email", subject: "Oggetto", message: "Messaggio" },
+    required: "Tutti i campi sono obbligatori.",
+    privacy: "Privacy",
+    count: (typed, max) => `${group(typed)} / ${group(max)} caratteri`,
+    submit: "Invia il messaggio",
+    sending: "Invio in corso...",
+    slow: "L'invio è ancora in corso...",
+    sent: "Grazie, il messaggio è partito. Risponderò per email.",
+    interaction: "Completa il controllo sopra il pulsante, poi invia di nuovo.",
+    pending: "Il controllo contro i bot non è ancora finito. Riprova tra un momento.",
+    unavailable: "Non è stato possibile caricare il controllo contro i bot.",
+    limited: "Troppi messaggi da questa rete. Riprova tra 15 minuti.",
+    failed: "In questo momento non è stato possibile inviare il messaggio.",
+    timeout: "Il server ha impiegato troppo tempo a rispondere.",
+    unreachable: "Non è stato possibile raggiungere il server. Controlla la connessione e riprova.",
+    orEmail: "Puoi anche scrivermi a",
+    refusedField: "Questo campo non è stato accettato. Controllalo e invia di nuovo.",
+    refusedCheck: "Il controllo contro i bot non è riuscito. Invia di nuovo.",
+    errors: {
+      required: (label) => `Il campo ${label} è obbligatorio.`,
+      long: (label, max) => `Il campo ${label} può avere al massimo ${group(max)} caratteri.`,
+      email: "Inserisci un indirizzo email valido, come nome@example.com.",
+    },
+  },
+  privacy: {
+    title: "Il tuo messaggio resta privato",
+    inbox: "Arriva nella mia casella tramite Resend, un servizio di invio email. Questo sito non ne conserva una copia.",
+    limit: "Per evitare abusi, il sito annota quando la tua rete invia un messaggio e lo dimentica dopo 15 minuti.",
+    check:
+      "Cloudflare Turnstile controlla che a inviare il modulo sia una persona, usando segnali come l'indirizzo IP e il browser. Non legge quello che scrivi.",
+    cookies: "Questo sito non usa cookie e non traccia nessuno tra siti diversi. Cloudflare Web Analytics conta le visite alle pagine senza identificarti.",
+    language: "Se scegli una lingua o un tema di colori, il browser se lo ricorda. La scelta non viene inviata a nessuno.",
+    delete: "Per far cancellare un messaggio, scrivi a",
+    close: "Ho capito",
+  },
+  footer: { reviewed: "Contenuti rivisti il", source: "Codice", ofSite: "di questo sito", dates: "it-IT" },
+  study: {
+    back: "Tutti i progetti",
+    pipeline: (title) => `Come funziona ${title}, in ordine`,
+    role: "Il mio ruolo",
+    stack: "Stack",
+    links: "Link",
+    contents: "In questa pagina",
+    glance: "In breve",
+    others: "Altri casi di studio",
+    previous: "Caso di studio precedente",
+    next: "Caso di studio successivo",
+    play: "Guarda la registrazione",
+  },
+  missing: {
+    title: "Questa pagina non esiste.",
+    before: "L'indirizzo potrebbe essere sbagliato, o la pagina potrebbe essere stata spostata. Prova la",
+    home: "pagina iniziale",
+    after: ", o uno dei casi di studio:",
+  },
+  broken: { text: "Non è stato possibile mostrare questa parte della pagina.", reload: "Ricarica la pagina" },
+};
+
+const shownSkills = {
+  names: ["Linguaggi", "Sistemi LLM", "Framework", "Dati", "Consegna"],
+  // Only the skills that are phrases; a product's name is the same.
+  skills: {
+    "Tool calling and agents": "Tool calling e agenti",
+    "Retrieval (hybrid BM25 and vector)": "Retrieval (ibrido BM25 e vettoriale)",
+    "LLM evaluation and LLM-as-judge": "Valutazione di LLM e LLM-as-judge",
+    "Structured outputs": "Output strutturati",
+    "Prompt-injection-aware design": "Progettazione contro la prompt injection",
+    "LoRA fine-tuning and GGUF quantization": "Fine-tuning LoRA e quantizzazione GGUF",
+    "PyTorch, Transformers and PEFT": "PyTorch, Transformers e PEFT",
+  } as Record<string, string>,
+  shownIn: [
+    "Tutti i progetti. RemindrAI è in TypeScript e SQL, gli altri cinque soprattutto in Python",
+    "RemindrAI, Self-Correcting RAG, LLM-as-Judge, FastAPI Niche Assistant",
+    "Ogni caso di studio elenca il suo stack. PyTorch viene dall'addestramento del fine-tuning",
+    "RemindrAI, Self-Correcting RAG, AI Workflow Assistant, Fruugle",
+    "Ogni progetto è in produzione e testato in CI. Questo sito gira su Cloudflare Workers",
+  ],
+};
+
+export const it: Content = {
+  locale: "it",
+  person: {
+    title: PERSON.title,
+    status: "Disponibile per ruoli di AI, backend e ML engineering",
+    location: "Bologna, Italia",
+    workAuthorization: "Nessuna sponsorizzazione del visto necessaria in Italia",
+    languages: [
+      { name: "Inglese", level: "fluente" },
+      { name: "Urdu", level: "madrelingua" },
+      { name: "Italiano", level: "A2, verso B1" },
+    ],
+  },
+  sections: [
+    { id: "experience", label: "Esperienza" },
+    { id: "work", label: "Progetti" },
+    { id: "about", label: "Chi sono" },
+    { id: "contact", label: "Contatti" },
+  ],
+  projects,
+  experience: en.experience.map((role, index) => ({ ...role, ...roleText[index]! })),
+  education: studyText,
+  shownSkills: en.shownSkills.map((skillGroup, index) => ({
+    name: shownSkills.names[index]!,
+    skills: skillGroup.skills.map((skill) => shownSkills.skills[skill] ?? skill),
+    shownIn: shownSkills.shownIn[index]!,
+  })),
+  familiarSkills: [
+    "C# e ASP.NET Core (da trainee)",
+    "PHP e MySQL (da trainee)",
+    "SQL Server, SSRS e Power BI (da trainee)",
+    "NumPy e OpenCV (corsi universitari)",
+    "ROS 2, Gazebo e Nav2 (corsi universitari)",
+  ],
+  words,
+};

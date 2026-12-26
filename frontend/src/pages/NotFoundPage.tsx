@@ -1,21 +1,24 @@
-import { projects } from "@/content/projects.ts";
-import { caseStudyPath } from "@/routes.ts";
+import { caseStudyPath, homePath } from "@/routes.ts";
+import { useContent } from "@/useContent.ts";
 
 export default function NotFoundPage() {
+  const { locale, projects, words } = useContent();
+  const { title, before, home, after } = words.missing;
   return (
     <section className="container standalone" aria-labelledby="not-found-title">
       <p className="meta">404</p>
       <h1 id="not-found-title" className="standalone__title">
-        This page does not exist.
+        {title}
       </h1>
+      <p className="aside">{words.asides.missing}</p>
       <p>
-        The address may be mistyped, or the page may have moved. Try the <a href="/">home page</a>, or one of the case
-        studies:
+        {before} <a href={homePath(locale)}>{home}</a>
+        {after}
       </p>
       <ul className="standalone__list">
         {projects.map((project) => (
           <li key={project.slug}>
-            <a href={caseStudyPath(project.slug)}>{project.title}</a>
+            <a href={caseStudyPath(project.slug, locale)}>{project.title}</a>
           </li>
         ))}
       </ul>

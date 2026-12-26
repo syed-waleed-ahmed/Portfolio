@@ -14,11 +14,18 @@ const SERVER = new URL("../dist-server/", import.meta.url);
 const HEAD = "<!--app-head-->";
 const ROOT = "<!--app-html-->";
 
+const LANG = '<html lang="en">';
+
 const { pages, PERSON, SITE, RETIRED } = await import(new URL("entry-server.js", SERVER).href);
-const template = await readFile(new URL("index.html", DIST), "utf8");
-for (const marker of [HEAD, ROOT]) {
-  if (!template.includes(marker)) throw new Error(`prerender: ${marker} is missing from dist/index.html`);
+const built = await readFile(new URL("index.html", DIST), "utf8");
+const [STYLES] = built.match(/<link rel="stylesheet"[^>]*>/) ?? ["The stylesheet"];
+for (const marker of [LANG, HEAD, ROOT, STYLES]) {
+  if (!built.includes(marker)) throw new Error(`prerender: ${marker} is missing from dist/index.html`);
 }
+// Vite puts the stylesheet last in the head. There Chromium has decided whether
+// the page takes part in a transition from the one before it (base.css) without
+// having read that it does, so it goes ahead of the page's head and its scripts.
+const template = built.replace(STYLES, "").replace(HEAD, `${STYLES}\n    ${HEAD}`);
 
 // Each page's own chunk and what it imports, as modulepreload links, minus
 // what the entry already loads. Without them the browser would find the
@@ -33,9 +40,9 @@ const chunksOf = (key, seen = new Set()) => {
   return seen;
 };
 const loadedByEntry = new Set([...chunksOf(entryKey)].map((key) => manifest[key].file));
-const preloadsFor = (module) => {
-  if (!manifest[module]) throw new Error(`prerender: ${module} is not in the client manifest`);
-  return [...chunksOf(module)]
+const preloadsFor = (modules) => {
+  for (const module of modules) if (!manifest[module]) throw new Error(`prerender: ${module} is not in the client manifest`);
+  return [...new Set(modules.flatMap((module) => [...chunksOf(module)]))]
     .map((key) => manifest[key].file)
     .filter((file) => !loadedByEntry.has(file))
     .map((file) => `\n    <link rel="modulepreload" crossorigin href="/${file}" />`)
@@ -43,14 +50,14 @@ const preloadsFor = (module) => {
 };
 
 // "/" and "/work/x/" are directories served by their index.html; "/404"
-// becomes 404.html, which the host serves for unknown paths.
+// becomes 404.html, which the Worker serves for unknown paths.
 const fileFor = (path) => (path.endsWith("/") ? `${path}index.html` : `${path}.html`).slice(1);
 
 for (const page of pages) {
   const file = new URL(fileFor(page.path), DIST);
   await mkdir(dirname(fileURLToPath(file)), { recursive: true });
   // Function replacements, so a "$" in the markup is inserted as written.
-  await writeFile(file, template.replace(HEAD, () => page.head + preloadsFor(page.module)).replace(ROOT, () => page.html));
+  await writeFile(file, template.replace(LANG, `<html lang="${page.locale}">`).replace(HEAD, () => page.head + preloadsFor(page.modules)).replace(ROOT, () => page.html));
 }
 
 // A directory page asked for without its trailing slash gets a permanent
@@ -67,14 +74,14 @@ const redirects = [
 await writeFile(new URL("_redirects", DIST), `${redirects.join("\n")}\n`);
 
 // Each page's lastmod is the day its own content last changed (metaFor in
-// routes.ts), so a search engine recrawls the case study that changed rather
+// meta.ts), so a search engine recrawls the case study that changed rather
 // than all of them.
 const urls = pages
   .filter((page) => page.indexable)
-  .map((page) => `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n  </url>`);
+  .map((page) => `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n${page.alternates.map(({ locale, path }) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${SITE.url}${path}" />\n`).join("")}  </url>`);
 await writeFile(
   new URL("sitemap.xml", DIST),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`
 );
 
 // RFC 9116. Expires is required and must not be more than a year away, so it
@@ -87,7 +94,7 @@ await writeFile(
     `Contact: ${SITE.repository}/security/advisories/new`,
     `Contact: mailto:${PERSON.email}`,
     `Expires: ${expires}`,
-    "Preferred-Languages: en",
+    "Preferred-Languages: en, it",
     `Canonical: ${SITE.url}/.well-known/security.txt`,
     `Policy: ${SITE.repository}/blob/main/SECURITY.md`,
     "",

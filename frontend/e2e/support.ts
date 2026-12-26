@@ -1,12 +1,13 @@
 // What every browser test starts from: the pages, a context in which nothing
 // leaves this computer, and the checks more than one file makes.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { projects } from "../src/content/projects.ts";
 
 export { expect };
 
-export const PAGES = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
+export const ENGLISH = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
+export const PAGES = [...ENGLISH, ...ENGLISH.map((path) => `/it${path}`)];
 
 // The analytics beacon (head.ts) is answered here with an empty module, so a
 // run loads it under the real CSP but never reports a page view.
@@ -32,11 +33,22 @@ export const fakeTurnstile = (render: string) => `
 export const script = (body: string) => ({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body });
 
 // A route a test adds later comes first, so it can give another answer.
-export const test = base.extend({
-  context: async ({ context }, use) => {
-    await context.route(BEACON, (route) => route.fulfill(script("")));
-    await context.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options.callback("e2e-token-0"));`))));
-    await use(context);
+// The opening film (public/opening.js) has its own tests; the others start on
+// the page itself, as a visitor does who has seen it.
+async function prepare(context: BrowserContext, firstVisit: boolean) {
+  if (!firstVisit) await context.addInitScript(() => sessionStorage.setItem("opened", ""));
+  await context.route(BEACON, (route) => route.fulfill(script("")));
+  await context.route(TURNSTILE, (route) => route.fulfill(script(fakeTurnstile(`setTimeout(() => options.callback("e2e-token-0"));`))));
+  return context;
+}
+
+// For a test that needs a browser set up in its own way.
+export const contextWith = async (browser: Browser, options: BrowserContextOptions, firstVisit = false) => prepare(await browser.newContext(options), firstVisit);
+
+export const test = base.extend<{ firstVisit: boolean }>({
+  firstVisit: [false, { option: true }],
+  context: async ({ context, firstVisit }, use) => {
+    await use(await prepare(context, firstVisit));
   },
 });
 

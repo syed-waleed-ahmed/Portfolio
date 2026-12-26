@@ -12,7 +12,10 @@
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
     letter-spacing: -0.03em;
-    margin-block-end: var(--space-6);
+
+    & + .aside {
+      margin-block: var(--space-3) var(--space-6);
+    }
   }
 
   .standalone__list {

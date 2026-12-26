@@ -36,7 +36,8 @@ CI runs the same checks in Chromium, Firefox and WebKit, and adds size budgets a
 
 - One topic for each pull request, on a branch from `main`, with a short subject in the imperative.
 - A bug fix comes with a test that fails without it.
-- The page has to work without JavaScript, with the keyboard, at a width of 320px and in both themes.
+- The page has to work without JavaScript, with the keyboard, at a width of 320px, in both themes, in English and
+  Italian, and stay still for a visitor who asks for less motion.
 - Update `docs/` and `CHANGELOG.md` when behaviour changes.
 
 A pull request is merged when CI passes, and the site is deployed from `main` right after.

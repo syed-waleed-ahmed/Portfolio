@@ -16,6 +16,17 @@
     & > h3 {
       margin-block-start: var(--space-8);
     }
+
+    & > ul {
+      display: grid;
+      gap: var(--space-3);
+      padding-inline-start: 1.1em;
+      list-style: disc;
+
+      & li::marker {
+        color: var(--color-ink-muted);
+      }
+    }
   }
 
   .about {
@@ -42,8 +53,6 @@
     & li {
       display: grid;
       gap: var(--space-1);
-      padding-inline-start: var(--space-4);
-      border-inline-start: 1px solid var(--color-rule-strong);
     }
   }
 
@@ -55,9 +64,7 @@
   .skills {
     display: grid;
     gap: var(--space-4);
-    margin-block-start: var(--space-12);
-    padding-block-start: var(--space-8);
-    border-block-start: 1px solid var(--color-rule);
+    margin-block-start: var(--space-16);
   }
 
   .skills__intro {
@@ -91,37 +98,16 @@
     }
   }
 
-  /* The monospace is for labels, dates and names. A note that is a sentence
-     reads in the text face. */
-  .skills__group .meta {
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-  }
+  /* Plain lists, separated as in a sentence. */
+  .tags {
+    list-style: none;
 
-  .skills__group--familiar .tags li {
-    background-color: transparent;
-    border: 1px dashed var(--color-rule-strong);
-  }
+    & li {
+      display: inline;
+    }
 
-  /* On a phone the skills read as plain lists: the same words, a third of
-     the height the pills took. */
-  @media (max-width: 47.99rem) {
-    .skills .tags {
-      display: block;
-      font-family: var(--font-sans);
-      font-size: var(--text-sm);
-      color: var(--color-ink);
-
-      & li {
-        display: inline;
-        padding: 0;
-        background: none;
-        border: 0;
-      }
-
-      & li:not(:last-child)::after {
-        content: ", ";
-      }
+    & li:not(:last-child)::after {
+      content: ", ";
     }
   }
 }

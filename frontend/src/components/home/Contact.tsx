@@ -1,39 +1,56 @@
+import type { IconType } from "react-icons";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
 import { LuMail } from "react-icons/lu";
 import ContactForm from "@/components/home/ContactForm";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Section from "@/components/ui/Section";
 import { PERSON } from "@/content/site.ts";
+import { useContent } from "@/useContent.ts";
 
-export default function Contact() {
+function Way({ Icon, name, says, address }: { Icon: IconType; name: string; says: string; address?: string }) {
   return (
-    <Section id="contact" title="Contact" intro="For a role, a question about a project, or a collaboration. I reply to every message.">
-      <div className="contact">
-        <div className="contact__channels">
-          <p className="contact__lead">The quickest way to reach me is email.</p>
-          <ul className="channels">
-            <li>
-              <a href={`mailto:${PERSON.email}`}>
-                <LuMail className="icon" aria-hidden="true" />
-                {PERSON.email}
-              </a>
-            </li>
-            <li>
-              <ExternalLink href={PERSON.links.linkedin} rel="me">
-                <FaLinkedinIn className="icon" aria-hidden="true" />
-                LinkedIn
-              </ExternalLink>
-            </li>
-            <li>
-              <ExternalLink href={PERSON.links.github} rel="me">
-                <FaGithub className="icon" aria-hidden="true" />
-                GitHub
-              </ExternalLink>
-            </li>
-          </ul>
-        </div>
+    <>
+      <span className="way__name">{name}</span> <Icon className="way__icon" aria-hidden="true" />
+      <span className="way__says">
+        {says}
+        {address && (
+          <span className="way__address">
+            {address.split("@")[0]}@<wbr />
+            {address.split("@")[1]}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
 
+// The caret has just said that it is the visitor's turn (Line.tsx), so the form
+// comes first, and the other ways to me stand beside it, as tall as it is.
+export default function Contact() {
+  const { sections, words } = useContent();
+  const { intro, email, linkedin, github } = words.contact;
+  return (
+    <Section id="contact" title={sections[3]!.label} intro={intro}>
+      <div className="contact">
         <ContactForm />
+
+        <ul className="ways">
+          <li>
+            <a className="way" href={`mailto:${PERSON.email}`}>
+              <Way Icon={LuMail} name="Email" says={email} address={PERSON.email} />
+            </a>
+          </li>
+          <li>
+            <ExternalLink className="way" href={PERSON.links.linkedin} rel="me">
+              <Way Icon={FaLinkedinIn} name="LinkedIn" says={linkedin} />
+            </ExternalLink>
+          </li>
+          <li>
+            <ExternalLink className="way" href={PERSON.links.github} rel="me">
+              <Way Icon={FaGithub} name="GitHub" says={github} />
+            </ExternalLink>
+          </li>
+        </ul>
       </div>
     </Section>
   );

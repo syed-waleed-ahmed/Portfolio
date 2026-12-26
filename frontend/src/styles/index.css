@@ -18,6 +18,8 @@
 @import "./layout.css";
 @import "./components.css";
 @import "../components/home/Hero.css";
+@import "../components/home/Act.css";
+@import "../components/home/Line.css";
 @import "../components/home/Work.css";
 @import "../components/home/Experience.css";
 @import "../components/home/About.css";

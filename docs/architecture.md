@@ -1,7 +1,7 @@
 # Architecture
 
 The site is a set of prerendered pages served as static files by Cloudflare,
-plus one small Worker that receives the contact form, serves the demo videos
+plus one small Worker that receives the contact form, serves the videos
 in byte ranges and answers a path that matches no file. There is no database,
 no login and no cookie.
 
@@ -26,18 +26,23 @@ Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
 ```text
 frontend/
   src/
-    content/       Facts as typed data: person, projects, experience, skills
-    case-studies/  One TSX file per project, the long-form page
-    assets/        Case study screenshots, AVIF and WebP at four widths, and demo videos
+    content/       Facts as typed data: person, projects, experience, skills;
+                   en.ts and it.ts, all the words of the site
+    case-studies/  One TSX file per project, the long-form page; it/ has the Italian ones
+    assets/        Case study screenshots, AVIF and WebP at four widths, demo videos,
+                   and the home page's films
     components/    home/, case-study/, layout/, ui/
-    pages/         Home, 404
+    pages/         Home, 404; it/ has the Italian home page
     shared/        Code the page and the Worker both import (the form's rules)
     styles/        Tokens, base, layout, components, print; one stylesheet
-    routes.ts      Every page, its URL and its metadata
+    routes.ts      Every page in both languages, and its URL
+    meta.ts        Each page's title, description, dates and social card
     head.ts        Each page's <head> and structured data
+    stayCurrent.ts Replaces a page left open once the site has changed
   worker/          The contact API, its Turnstile check and rate limiter, and the videos' byte ranges, with tests
   scripts/         prerender.mjs, verify-deploy.mjs, host-files.mjs, indexnow.ts
-  test/            Content and logic tests (Node's runner)
+  public/          Copied as is; before.js and opening.js run before a page is drawn
+  test/            Content, translation and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else
 test/              Repository invariants
@@ -53,10 +58,13 @@ docs/              This file, development, deployment, design
 2. `vite build --ssr src/entry-server.tsx` compiles a Node bundle that renders
    every entry in `PAGES` (from `routes.ts`) to HTML, with its `<head>`.
 3. `scripts/prerender.mjs` writes each page into `dist/` (`/` to
-   `index.html`, `/work/remindrai/` to `work/remindrai/index.html`, the 404
-   page to `404.html`) and generates `sitemap.xml` from the same list. From
+   `index.html`, `/it/work/remindrai/` to `it/work/remindrai/index.html`, the
+   404 pages to `404.html` and `it/404.html`) and generates `sitemap.xml` from
+   the same list. From
    Vite's manifest it adds a `modulepreload` link for each chunk the page will
-   load beyond the entry's, then deletes the manifest. It also writes
+   load beyond the entry's, then deletes the manifest, and it moves the
+   stylesheet ahead of the first script, which the transition from page to page
+   needs in Chromium. It also writes
    `_redirects`, a permanent redirect for each page asked for without its
    trailing slash (the host's own is a 307) and for each address in `RETIRED`
    (`routes.ts`), which lists the pages the site no longer has and where each
@@ -64,7 +72,8 @@ docs/              This file, development, deployment, design
 
 In the browser, `main.tsx` matches the URL to a route, loads that page's body,
 which is a chunk of its own (the home page, each case study, 404), and
-hydrates. A page never downloads another page's code, and because the chunk is
+hydrates. An Italian page also loads its words, a chunk the English pages do
+not ask for. A page never downloads another page's code, and because the chunk is
 preloaded the wait costs no extra round trip. If the chunk does not load,
 `startOver.ts` asks for the page's scripts once more, past the browser's
 cache, and reloads the page once they are there
@@ -73,9 +82,9 @@ ordinary links: there is no client-side router, because every page is already
 a file.
 
 Everything is readable without JavaScript. Scripts add
-the form's inline validation and status messages, closing the phone menu and
-a case study's contents list after a choice, and a clean address bar: links
-within a page are ordinary
+the form's inline validation and status messages, closing a case study's
+contents list after a choice, the mark on the section being read, all
+[motion](#motion), and a clean address bar: links within a page are ordinary
 fragment links, and once the script loads,
 `components/layout/InPageLinks.tsx` scrolls to and focuses the target without
 writing the fragment into the address, and removes one an address arrives
@@ -92,10 +101,72 @@ Render output must be identical at build time and in the browser. Nothing a
 page prints depends on the device; the build year is fixed by Vite's
 `define`.
 
+## Languages
+
+Every page exists twice: in English at its own address, and in Italian at the
+same address under `/it/`. `LOCALES` and `PAGES` in `routes.ts` make both, so
+the prerender, the sitemap and the tests cannot know one without the other.
+
+- **The words** are in `content/en.ts` and `content/it.ts`. `Content`, the type
+  of the first, is the type of the second, so a phrase added in English does
+  not compile until it is there in Italian. The Italian file holds only
+  sentences: slugs, links, dates in ISO form and pictures come from the English
+  facts. Components read the page's words through `useContent`. The two long
+  texts, the About story and the case studies, are a component for each
+  language.
+- **The figures** are held together by `test/italian.test.ts`: each case study
+  has the same numbers, links and sections in both languages, and so has every
+  sentence in the content.
+- **Which one opens.** `public/before.js` runs in the head of every page,
+  before anything is drawn. On an English one it moves on to the Italian page if the visitor
+  chose Italian here, or, before any choice, if Italian comes before English
+  among the languages their browser asks for. An Italian page never moves on,
+  so a link to one stays what it is. The switch in the dock writes the choice
+  to `localStorage`. It is done in the browser because the host serves files
+  and the pages are the same for every visitor; an inline script would do the
+  same without a request, but the CSP allows none.
+- **Search engines** get `hreflang` links in the head and in the sitemap, with
+  English as `x-default`, and each page's own `lang`, `og:locale` and
+  `inLanguage`.
+
+## Motion
+
+What moves is listed in [design](design.md#motion). In code:
+
+- Each large drawing is a module without React (`title.ts`,
+  `tokenPortrait.ts`, `caret.ts`, `flow.ts`, `turn.ts`, `lens.ts`, `glass.ts`) and a component that loads it
+  after the page is up, with a dynamic import, and stops it when it unmounts
+  (`src/later.ts`).
+  None of it is in the scripts a page waits for, and a page where the import
+  fails is the page without the drawing. The small ones, the scenes and the
+  headings, are part of the page's own scripts.
+- The WebGL2 ones share `components/ui/gl.ts`: the program, the sheet of glyphs
+  and a colour read from the tokens, so both themes work without a colour in the
+  code.
+- The theme is the `data-theme` attribute of the root element. `public/before.js`
+  sets it before anything is drawn, from the visitor's choice in `localStorage`
+  or from their system, and `components/layout/turn.ts` changes it. Without
+  JavaScript the stylesheet follows the system by itself. The same module finds
+  how far the page is between two sections (the elements with `data-turn`),
+  colours the root element, and says so in a `turned` event, which the
+  background and the portrait listen to. The dock's lens asks it the same
+  question (`passage`), so the bar, the colours and the page are one movement.
+- The opening film says when it leaves the screen for the portrait (`leaving` in
+  `components/home/handover.ts`), and the portrait and the background wait for
+  it. A page without the film waits for nothing.
+- Whether the film plays is decided in `public/opening.js`, in the head, so the
+  page neither flashes nor scrolls first. It marks the root element, which the
+  stylesheet reads, and takes the mark away after six seconds should the page's
+  own script never come.
+- One page gives way to the next with the browser's own cross-document view
+  transition, two rules in `styles/base.css`; there is no client router.
+- The films are WebM and go through the Worker like the demo videos (below), so
+  each visit to the home page costs a few Worker requests.
+
 ## Search engines
 
 Each page's `<head>` comes from `head.ts`, with its title and description
-from `metaFor` in `routes.ts`; on the home page both lead with the name, and
+from `metaFor` in `meta.ts`; on the home page both lead with the name, and
 the page's heading gives the name in full, with the role, right after the
 greeting. An
 indexable page has a canonical link to its `www` address and Open Graph tags
@@ -156,6 +227,8 @@ Facts live once, in `src/content/`:
   AWS courses the CVs list.
 - `skills.ts`: skills the work shows, and skills only familiar from
   coursework or a traineeship.
+- `en.ts`: the facts above and every other word of the interface, in one
+  object; `it.ts`: the same object in Italian ([Languages](#languages)).
 
 These modules use relative `.ts` imports so Node can load them with type
 stripping: the content tests, the prerender and the structured data all read
@@ -201,9 +274,15 @@ deleted by an alarm when the window passes. Logs record events
 (`contact.sent`, `contact.turnstile_failed`, `contact.rate_limited`,
 `contact.capped`), never what a visitor typed.
 
+A message reaches the inbox once. If Resend's answer comes too late the visitor
+is told that the send failed and sends it again, so each send carries an
+`Idempotency-Key` made from the message itself, and Resend delivers the same one
+only once in 24 hours.
+
 On the page, `components/home/useTurnstile.ts` loads Cloudflare's script
-once the form is within 400 pixels of the screen, draws the widget above the
-send button (compact where the form is narrower than the widget), and hands
+once the form is within 400 pixels of the screen, puts the widget above the
+send button, where it shows itself only if it asks the visitor for something
+(as wide as the form, or compact where that is under 300 pixels), and hands
 the token to the send. Each send waits up to 8 seconds for a check still
 running, says so if the widget needs a click or could not load, and asks for
 a new token afterwards, because a token passes siteverify once.
@@ -213,7 +292,7 @@ address that sends more than 20 requests in 10 seconds to a path under
 `/api/` ([deployment](deployment.md#domain)). That answer is Cloudflare's,
 not the API's JSON; the form treats it as it treats any 429.
 
-## Demo videos
+## Videos
 
 Three case studies carry a silent WebM recording of the project's demo. The
 page holds only its poster, as a link to the file, and a click puts the
@@ -247,7 +326,10 @@ headers, and answers 206 with the part asked for, or 416 past the end.
   `default-src 'none'` and the same HSTS value, which the invariants test
   compares. The Cloudflare zone sets that value too, so the redirect from the
   bare domain to `www`, which neither of them writes, carries it as well.
-- **No tracking:** no cookie, no local storage, no identifier. Cloudflare Web
+- **No tracking:** no cookie and no identifier. The browser's own storage holds
+  two things that never leave it: the language, once the visitor has chosen one
+  (`localStorage`), and, until the tab is closed, whether the opening film has
+  played (`sessionStorage`). Cloudflare Web
   Analytics' beacon (`head.ts`) counts a page view with its address, referrer,
   browser, country and load timings, and keeps no state in the browser. Near
   the form, Turnstile's widget checks the visitor from signals such as the IP
@@ -295,7 +377,7 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 
 | Decision | Instead of | Why, and the cost |
 |---|---|---|
-| Keep React, Vite and a hand-written prerender | Moving to Astro or Next.js | The prerender is a short script and already gives static HTML per page; a framework migration would rewrite working code for little gain. The cost is that every page hydrates React: with its own chunk, a page loads 79 to 90 kB of gzipped script. |
+| Keep React, Vite and a hand-written prerender | Moving to Astro or Next.js | The prerender is a short script and already gives static HTML per page; a framework migration would rewrite working code for little gain. The cost is that every page hydrates React: with its own chunk, a page loads 95 to 107 kB of gzipped script. |
 | Strict TypeScript, version 6 | TypeScript 7 | typescript-eslint supports TypeScript below 6.1. Types replace several content tests, such as a project having exactly one kind of source. |
 | The contact API in the site's Worker | Express on Render's free tier | Render slept after 15 minutes, so the first message waited up to a minute; it also needed CORS, a guessed proxy count for rate limiting and dashboard-only settings. The Worker has none of those. The cost is a one-time secret setup and a Durable Object for exact limits. |
 | Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
@@ -305,7 +387,10 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 | Wrangler from its own lockfile in `deploy/` | `npx wrangler@x` in the deploy step | That pinned one package and none of those beneath it, in the step that holds the deploy token, and nothing proposed updates. The cost is a second lockfile for Dependabot to keep. |
 | Cloudflare Web Analytics, from a snippet in `head.ts` | Google Analytics behind a consent banner; no analytics at all | Google Analytics was the heaviest script on the page (179 kB), the only reason for cookies, and in the EU needs consent first, so it counts only those who accept. The beacon sets no cookie and needs no banner, and shows the pages read, where visitors came from and real load timings. Cloudflare's automatic setup does not reach pages the Worker's assets serve, hence the snippet. The cost is one script from another host, and less detail than Google's. |
 | The 404 page from the Worker (`worker/notFound.ts`) | Cloudflare's own `404-page` handling | Cloudflare's answer takes the headers of the path that was asked for, so a script missing for the seconds of a deploy was remembered as missing for a year. The cost is one Worker request for each path that matches no file, out of the free plan's 100,000 a day that the form and the videos share. |
+| Two prerendered languages, chosen by a script in the head | A redirect by `Accept-Language` in the Worker; one page that swaps its words | Every address stays a file that says one thing, for a reader, a cache and a search engine, and the pages stay outside the Worker's quota. The cost is one small script the browser waits for, twice as many pages, and a translation to keep: the types and a test hold the words and the figures together, not the wording. |
+| Motion written in WebGL2 and the Web Animations API | An animation library, or a film of the whole page | A drawing can be made of the page's own words, follows the theme and the pointer, and costs 3 to 5 kB each, loaded after the page. The cost is shader code to maintain, and pictures that only a browser with a graphics card shows. |
+| A film that covers the home page for five seconds | A page that is there at once | It is the first thing a visitor remembers, and it says what the site is about. The cost is five seconds before the text, on a first visit and on a reload; Escape ends it, and it does not play for a visitor who follows a link to a section, comes back, saves data or asks for less motion. |
 | Demo videos on this origin, their ranges served by the Worker | An embedded YouTube or Vimeo player | A player from another host brings its scripts and cookies, and the CSP and the privacy note would have to allow them. The cost is one Worker request for each range, a few megabytes in the repository, and WebM alone: a browser that cannot play VP9 leaves its reader the text beside the video. |
-| Text navigation in a sticky header | The floating icon dock | Labels say where they lead, and nothing covers the content. |
+| A dock at the foot of the window, with names | A header with a menu | Every section is one tap away at every width, where a thumb reaches it, and the top of the page is free. An earlier version had a dock of icons alone, and a sticky header replaced it because labels say where they lead; this one has the labels too. The cost is a strip of the window, which the page leaves free at its end and under a focused element. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |
-| Remove the globe, the contribution graph and the reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. |
+| Remove the globe, the contribution graph and the first reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. What moves now is made for this site, without a dependency. |

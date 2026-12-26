@@ -1,5 +1,5 @@
-/* The shapes every page shares: the container, the numbered section, the
-   header and the footer. */
+/* The shapes every page shares: the container, the section, the dock and the
+   footer. */
 @layer layout {
   .container {
     width: min(100% - 2 * var(--gutter), var(--container));
@@ -11,14 +11,8 @@
      sit in a column of their own on the left, sticky while the section
      scrolls, and the content takes the rest of the width. Lines stay short
      because the content column is split again inside, never stretched. */
-  main {
-    counter-reset: section;
-  }
-
   .section {
-    counter-increment: section;
     padding-block: var(--section-space);
-    border-block-start: 1px solid var(--color-rule);
   }
 
   .section__grid {
@@ -33,25 +27,20 @@
   }
 
   .section__head {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
-    align-content: start;
+    align-items: center;
+    justify-content: space-between;
 
     /* align-self keeps the head its own height: stretched to the row, as a
        grid item is by default, it would have no room to stick in. */
     @media (min-width: 72rem) {
       position: sticky;
-      top: calc(var(--header-height) + var(--space-8));
+      top: var(--space-12);
+      flex-direction: column;
+      align-items: start;
       align-self: start;
-    }
-
-    /* The number is decoration: empty alternative text, so a screen reader
-       hears the heading alone. */
-    &::before {
-      content: counter(section, decimal-leading-zero) / "";
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      color: var(--color-accent);
     }
   }
 
@@ -67,149 +56,229 @@
     color: var(--color-ink-soft);
   }
 
+  /* What a programmer would leave in the margin. A screen reader is spared the
+     slashes. */
+  .aside {
+    max-width: 34ch;
+    margin-block-start: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-ink-muted);
+    text-wrap: balance;
+
+    &::before {
+      content: "// " / "";
+      color: var(--color-accent);
+    }
+  }
+
   /* What is inside lays itself out by the width of this column, not the
      screen's: beside the sticky head it is 20rem narrower than the page. */
   .section__body {
     container-type: inline-size;
   }
 
-  /* ===== Header =====
-     Opaque: text scrolling under a translucent bar showed through as a smear. */
-  .site-header {
-    position: sticky;
-    top: 0;
+  /* ===== The dock =====
+     Two panes of glass (components.css). On a phone each section is an icon
+     over its name, from 48rem its name alone, and where the names would not
+     fit in one line, on the narrowest phones or with very large text, the icon
+     alone: a name is never broken in two. */
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: max(var(--space-3), env(safe-area-inset-bottom));
     z-index: 20;
-    background-color: var(--color-bg);
-    border-block-end: 1px solid var(--color-rule);
-  }
-
-  .site-header__inner {
     display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    min-height: var(--header-height);
-  }
-
-  .site-header__home {
-    margin-inline-end: auto;
-    /* The line is the tap target's height. */
-    line-height: var(--tap-target);
+    gap: var(--space-2);
+    justify-content: center;
+    width: max-content;
+    margin-inline: auto;
+    font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
-    color: var(--color-ink-strong);
-    text-decoration: none;
+    line-height: 1;
     white-space: nowrap;
 
-    &:hover {
-      color: var(--color-accent);
+    & a,
+    & button {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      height: calc(var(--dock-height) - 2 * var(--space-1));
+      color: var(--color-ink-strong);
+      text-decoration: none;
+      border-radius: inherit;
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
     }
   }
 
-  .site-header__role {
-    display: none;
-    margin-inline-start: var(--space-3);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-regular);
-    color: var(--color-ink-muted);
-
-    @media (min-width: 40rem) {
-      display: inline;
-    }
-  }
-
-  /* Shown from 64rem, the narrowest bar that holds the name, the role, four
-     links and both buttons on one line. A scroll target group: where the
-     browser supports it, the link to the section being read matches
-     :target-current, with no script. */
-  .site-nav {
-    display: none;
-    scroll-target-group: auto;
-
-    @media (min-width: 64rem) {
-      display: flex;
-      gap: var(--space-1);
-    }
-  }
-
-  .site-nav a,
-  .site-menu a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-target);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-ink);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--color-accent);
-      background-color: var(--color-sunk);
-    }
-
-    /* Marked by a line as well as the colour. */
-    &:target-current {
-      color: var(--color-accent);
-      box-shadow: inset 0 -2px 0 var(--color-accent);
-    }
-  }
-
-  .site-header__actions {
+  .dock__bar {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    padding: var(--space-1);
+    /* A finger draws the lens along it (lens.ts); up and down is the page. */
+    touch-action: pan-y;
+    user-select: none;
+
+    & a {
+      gap: 0.3rem;
+      min-width: 3rem;
+      padding-inline: clamp(0.15rem, 12.5vw - 2.85rem, 1.25rem);
+
+      &:hover {
+        background-color: var(--glass-lens);
+        transition: background-color var(--duration);
+      }
+    }
   }
 
-  /* Below 64rem the links fold into a disclosure, which opens and closes
-     without JavaScript. */
-  .site-menu {
-    position: relative;
+  /* What the visitor sets: the colours and the language. */
+  .dock__own {
+    display: flex;
+    padding: var(--space-1);
 
-    @media (min-width: 64rem) {
-      display: none;
-    }
+    & > * {
+      width: var(--tap-target);
+      padding: 0;
+      font-family: var(--font-mono);
+      background: none;
+      border: 0;
+      cursor: pointer;
 
-    & > summary {
-      list-style: none;
-
-      &::-webkit-details-marker {
-        display: none;
+      &:hover {
+        background-color: var(--glass-lens);
+        transition: background-color var(--duration);
       }
     }
 
-    /* While it is open the button also covers the screen behind the list,
-       so a tap anywhere else closes it. */
-    &[open] > summary::before {
+    /* It is the script that turns the page. */
+    @media (scripting: none) {
+      & > button {
+        display: none;
+      }
+    }
+  }
+
+  /* A small world, half in the light. */
+  .dock__world {
+    width: 1.375rem;
+    height: 1.375rem;
+
+    :root[data-theme="light"] & {
+      rotate: 180deg;
+    }
+
+    :hover > & {
+      scale: 1.12;
+      transition: scale var(--duration);
+    }
+  }
+
+  .dock__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  /* Where the reader is, a drop in the glass (lens.ts moves it), with a line
+     that grows as the section is read. */
+  .dock__lens {
+    position: absolute;
+    inset-block: var(--space-1);
+    z-index: -1;
+    visibility: hidden;
+    background-color: var(--glass-lens);
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      inset 0 -1px 1px var(--glass-edge);
+
+    &::after {
       content: "";
-      position: fixed;
-      inset: 0;
-    }
-
-    & ul {
       position: absolute;
-      inset-inline-end: 0;
-      top: calc(100% + var(--space-2));
-      display: grid;
-      min-width: 14rem;
-      padding: var(--space-2);
-      list-style: none;
-      background-color: var(--color-surface);
-      border: 1px solid var(--color-rule-strong);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-pop);
+      inset: auto 1.1rem 3px;
+      height: 2px;
+      background-color: var(--color-accent);
+      border-radius: 1px;
+      transform: scaleX(var(--read, 0));
+      transform-origin: 0 0;
     }
 
-    & a {
-      width: 100%;
+    &[data-on] {
+      visibility: visible;
     }
+
+    &[data-held] {
+      scale: 1.08 1.14;
+      transition: scale var(--duration);
+    }
+  }
+
+  @media (min-width: 48rem), (max-height: 30rem) {
+    .dock__icon {
+      display: none;
+    }
+
+    .dock {
+      font-size: var(--text-sm);
+    }
+  }
+
+  /* Between a small phone and a usual one the names just fit. */
+  @media (max-width: 24.3rem) {
+    .dock {
+      gap: var(--space-1);
+      letter-spacing: -0.02em;
+    }
+  }
+
+  @media (max-width: 22.49rem) {
+    .dock__bar a {
+      min-width: var(--tap-target);
+      padding: 0;
+    }
+
+    .dock__icon {
+      display: block;
+    }
+
+    .dock__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* The narrowest screens there are, a folded phone's. */
+  @media (max-width: 18.5rem) {
+    .dock__bar a,
+    .dock__own > * {
+      width: 2.5rem;
+      min-width: 0;
+    }
+  }
+
+  /* ===== The code behind the page =====
+     Behind everything, over the page's colour (components/layout/flow.ts).
+     The large viewport's height, so a phone's address bar does not resize it. */
+  .flow {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: -1;
+    width: 100%;
+    height: 100lvh;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    pointer-events: none;
   }
 
   /* ===== Footer ===== */
   .site-footer {
-    padding-block: var(--space-10);
-    border-block-start: 1px solid var(--color-rule);
+    /* The last of it stands clear of the dock. */
+    padding-block: 0 calc(var(--dock) + var(--space-6));
     font-size: var(--text-sm);
     color: var(--color-ink-muted);
   }
@@ -218,7 +287,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3) var(--space-8);
+    align-items: center;
     justify-content: space-between;
+
+    & > .aside {
+      flex-basis: 100%;
+      max-width: none;
+      margin: 0;
+    }
   }
 
   .site-footer__links {
@@ -231,18 +307,6 @@
       display: inline-flex;
       align-items: center;
       min-height: var(--tap-target);
-    }
-  }
-}
-
-/* In the utilities layer because it overrides how .button displays, which
-   the components layer sets. */
-@layer utilities {
-  /* On a phone the bar keeps the name and the menu; the resume link moves
-     into the menu. */
-  @media (max-width: 39.99rem) {
-    .site-header__resume {
-      display: none;
     }
   }
 }

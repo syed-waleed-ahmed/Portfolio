@@ -79,17 +79,60 @@
 }
 
 @layer base {
+  /* From one page to another: the old one makes room, the new one comes up. It
+     works only with this stylesheet early in the head (scripts/prerender.mjs). */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+
+  ::view-transition-old(root) {
+    animation: page-out 140ms ease-in both;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-in 260ms var(--ease) 90ms both;
+  }
+
+  @keyframes page-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      translate: 0 1.25rem;
+    }
+  }
+
+  /* The visitor changes the theme (turn.ts): the new page spreads over the old
+     one, which stays as it is. */
+  :root[data-spreads]::view-transition-old(root),
+  :root[data-spreads]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
   html {
     background-color: var(--color-bg);
     scroll-behavior: smooth;
-    /* Anchor jumps stop below the sticky header. */
-    scroll-padding-block-start: calc(var(--header-height) + var(--space-4));
+    /* What is jumped to or focused never ends up under the dock. */
+    scroll-padding-block: var(--space-4) var(--dock);
 
     /* Past 1920px the root font grows with the screen, so the page keeps its
        proportions on a large monitor. A width query, so browser zoom still
        works. */
     @media (min-width: 120rem) {
       font-size: clamp(100%, 0.834vw, 150%);
+    }
+
+    /* From one link to the next with the keyboard at once: the page is long,
+       and Safari drops a jump that is asked for while another is under way. */
+    &:has(:focus-visible) {
+      scroll-behavior: auto;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -102,7 +145,6 @@
     font-size: var(--text-base);
     line-height: var(--leading-body);
     color: var(--color-ink);
-    background-color: var(--color-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-synthesis-weight: none;

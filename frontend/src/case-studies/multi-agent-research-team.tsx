@@ -74,8 +74,8 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <>
               <p>
-                Give it a technical topic and get back a cited report with code examples. The interesting constraint was running
-                real agents on free tiers, where rate limits and restarts are routine, without a demo that falls over.
+                You give it a technical topic and get back a cited report with code examples. The hard part was running
+                real agents on free tiers, where rate limits and restarts are routine, and keeping the demo up.
               </p>
             </>
           ),
@@ -93,16 +93,22 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 />
               </Figure>
               <p>
-                The stages are CrewAI agents, but they are not run as a crew that plans for itself. Each task is executed on its
-                own, in a fixed order, with delegation and code execution switched off and a 6,000-character cap on what one
-                stage passes to the next. The research agent is the only one with a tool: a web search with a budget of two,
-                four or six calls depending on the depth requested. Its autonomy is choosing what to search for within that
-                budget.
+                The stages are CrewAI agents, but they are not run as a crew that plans for itself. Each task is
+                executed on its
+                own, in a fixed order, with delegation and code execution switched off and a 6,000-character cap on
+                what one
+                stage passes to the next. The research agent is the only one with a tool: a web search with a budget of
+                two,
+                four or six calls depending on the depth requested. Within that budget it decides for itself what to
+                search for.
               </p>
               <p>
-                Events are written to the database and streamed to the browser, and a reconnecting browser resumes from the last
-                event it saw. Jobs are persisted before they start; a heartbeat every 15 seconds and a sweep every 30 mark a job
-                that has gone silent for 90 seconds as interrupted, queued jobs are picked up after a restart, and a deploy
+                Events are written to the database and streamed to the browser, and a reconnecting browser resumes from
+                the last
+                event it saw. Jobs are persisted before they start; a heartbeat every 15 seconds and a sweep every 30
+                mark a job
+                that has gone silent for 90 seconds as interrupted, queued jobs are picked up after a restart, and a
+                deploy
                 gives running jobs about 80 seconds to finish.
               </p>
               <Figure caption="A completed run with each stage's timing, searches and model requests.">
@@ -117,22 +123,28 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <ul>
               <li>
-                <strong>A pipeline, not a self-organising crew.</strong> A crew that decides its own steps is harder to bound in
-                cost and harder to recover mid-run. Running each stage separately means a failed stage can be retried, or
+                <strong>A pipeline instead of a self-organising crew.</strong> A crew that decides its own steps is
+                harder to bound in
+                cost and harder to recover mid-run. Running each stage separately means a failed stage can be retried,
+                or
                 re-run on another model, without starting over.
               </li>
               <li>
-                <strong>A thread pool, not Celery or a queue service.</strong> One container on a free tier has no room for a
-                broker; the database is the queue.
+                <strong>A thread pool instead of Celery or a queue service.</strong> One container on a free tier has
+                no room for a broker, so the database is the queue.
               </li>
               <li>
-                <strong>Fallback per stage.</strong> Each model call retries with backoff, jitter and the provider&apos;s
-                Retry-After within a 60-second budget; when that runs out, the current stage re-runs on the next configured
-                model and later stages stay there. The code supports Groq, Gemini, OpenRouter, OpenAI-compatible endpoints and
+                <strong>Fallback per stage.</strong> Each model call retries with backoff, jitter and the
+                provider&apos;s
+                Retry-After within a 60-second budget; when that runs out, the current stage re-runs on the next
+                configured
+                model and later stages stay there. The code supports Groq, Gemini, OpenRouter, OpenAI-compatible
+                endpoints and
                 Ollama; the live demo&apos;s fallback is a second, smaller Groq model.
               </li>
               <li>
-                <strong>Quotas that keep the demo free.</strong> Ten runs per visitor and twenty in total a day, one running at a
+                <strong>Quotas that keep the demo free.</strong> Ten runs per visitor and twenty in total a day, one
+                running at a
                 time and five queued.
               </li>
             </ul>
@@ -144,13 +156,17 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <>
               <p className="callout">
-                The evaluation found no advantage of three agents over one. The single agent scored slightly higher with a third
+                The evaluation found no advantage of three agents over one. The single agent scored slightly higher
+                with a third
                 of the tokens, but the difference is too small to say that it is better.
               </p>
               <p>
-                The evaluation has 12 topics with 70 points, each taken from a named source before the reports were written. A
-                judge model from another family scores how many points a report covers and whether the cited pages support it.
-                The baseline is a single agent with the same model and search budget, which tests whether three agents are worth
+                The evaluation has 12 topics with 70 points, each taken from a named source before the reports were
+                written. A
+                judge model from another family scores how many points a report covers and whether the cited pages
+                support it.
+                The baseline is a single agent with the same model and search budget, which tests whether three agents
+                are worth
                 it.
               </p>
               <DataTable caption="Both systems on 12 topics, December 2026, with 95% bootstrap intervals over topics">
@@ -180,29 +196,36 @@ export default function MultiAgentResearchTeamCaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                Both intervals include zero. The citations are the weak spot of both systems: about a fifth to a quarter of the
+                Both intervals include zero. The citations are the weak spot of both systems: about a fifth to a
+                quarter of the
                 cited statements were not found on the cited page. Some errors are serious. The three agents described a
                 CRISPR therapy as one that uses a viral vector.
               </p>
               <p>
-                The test is small, with one report per system and topic, and no person has rated the reports. All 24 reports and
+                The test is small, with one report per system and topic, and no person has rated the reports. All 24
+                reports and
                 every verdict are in the repository.
               </p>
-              <p>What the app checks on every run is narrower, and the report states it in its own methodology section:</p>
+              <p>The app itself checks less than that on every run, and each report says so in its methodology
+              section:</p>
               <ul>
                 <li>
-                  <strong>Citations.</strong> Every link in the report is compared with the URLs the search tool actually
-                  returned; links that were not retrieved are flagged. This catches invented URLs. It does not check that a
-                  retrieved page says what the report says it does, and a failed check does not stop the report. On the command
+                  <strong>Citations.</strong> Every link in the report is compared with the URLs the search tool
+                  actually
+                  returned; links that were not retrieved are flagged. This catches invented URLs. It does not check
+                  that a
+                  retrieved page says what the report says it does, and a failed check does not stop the report. On the
+                  command
                   line, <code>--check-claims</code> opens the cited pages and names the statements they do not support.
                 </li>
                 <li>
-                  <strong>Code.</strong> Python blocks are parsed to confirm they are syntactically valid. They are never run, so
-                  &quot;runnable&quot; would overstate it.
+                  <strong>Code.</strong> Python blocks are parsed to confirm they are syntactically valid. They are
+                  never run, so an example that parses can still fail.
                 </li>
               </ul>
               <p>
-                The software around the agents is tested: 468 backend tests (two of them against Postgres), 60 frontend tests and
+                The software around the agents is tested: 468 backend tests (two of them against Postgres), 60 frontend
+                tests and
                 19 end-to-end browser tests in CI, with 92% backend coverage.
               </p>
             </>
@@ -214,11 +237,12 @@ export default function MultiAgentResearchTeamCaseStudy() {
           content: (
             <ul>
               <li>Three agents cost three times the tokens of one and have not been shown to write a better report.</li>
-              <li>A citation shows where a statement came from, not that the page fully supports it.</li>
-              <li>A job interrupted mid-run is marked failed, not resumed from its last completed stage.</li>
-              <li>A single instance; the demo&apos;s fallback stays within one provider.</li>
+              <li>A citation shows where a statement came from. The page may not fully support it.</li>
+              <li>A job interrupted mid-run is marked failed and does not resume from its last completed stage.</li>
+              <li>There is a single instance, and the demo&apos;s fallback stays within one provider.</li>
               <li>
-                Next: citations that their page supports more often, and resuming an interrupted job from its last finished
+                Next: citations that their page supports more often, and resuming an interrupted job from its last
+                finished
                 stage.
               </li>
             </ul>

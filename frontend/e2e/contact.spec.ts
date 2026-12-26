@@ -99,15 +99,15 @@ test("an empty submit marks every field, focuses the first, and sends nothing", 
 
 test("a sent message is announced, the JSON the API receives is the form's with its token, and the next send gets a new one", async ({ page }) => {
   const received = await answerApi(page);
-  // The widget sits above the button, for this form, with the site's own key
+  // The widget's place is above the button, as wide as it is, for this form, with the site's own key
   // on the site itself and Cloudflare's test key anywhere else.
   await page.waitForFunction(() => "turnstileOptions" in window);
   const options = await page.evaluate(() => {
-    const { sitekey, action, theme } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
-    return [sitekey, action, theme];
+    const { sitekey, action, theme, appearance, size } = (window as unknown as { turnstileOptions: Record<string, unknown> }).turnstileOptions;
+    return [sitekey, action, theme, appearance, size];
   });
   const live = new URL(page.url()).origin === SITE.url;
-  expect(options).toEqual([live ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY, "contact", "auto"]);
+  expect(options).toEqual([live ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY, "contact", "auto", "interaction-only", "flexible"]);
   await expect(page.locator(".contact-form__footer > .contact-form__check + button")).toHaveCount(1);
   await fill(page);
   await send(page);
@@ -251,6 +251,8 @@ test("a check that needs the visitor says so, and sends nothing", async ({ page 
   await fill(page);
   await send(page);
   await expect(page.locator(".form-feedback--error")).toContainText("Complete the check above the button");
+  // It has a place of its own only now.
+  await expect(page.locator(".contact-form__check")).toHaveAttribute("data-asks");
   expect(received).toEqual([]);
 });
 

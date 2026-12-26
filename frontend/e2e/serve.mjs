@@ -78,7 +78,7 @@ createServer(async (req, res) => {
     body = await readFile(file);
   } catch {
     status = 404;
-    file = join(DIST, "404.html");
+    file = join(DIST, pathname.startsWith("/it/") ? "it/404.html" : "404.html");
     body = await readFile(file);
   }
 

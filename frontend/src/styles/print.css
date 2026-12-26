@@ -16,14 +16,76 @@
   }
 
   @layer utilities {
-    .site-header,
+    /* Over the colour the script gives it. */
+    html {
+      background: none !important;
+    }
+
+    /* What the caret wrote, all of it, one page or less. */
+    .act {
+      height: auto;
+    }
+
+    .act__stage {
+      position: static;
+      min-height: 0;
+      font-size: 1.5rem;
+    }
+
+    .act__letter {
+      visibility: visible;
+    }
+
+    .line {
+      padding-block: 1rem;
+      font-size: 1.5rem;
+    }
+
+    /* The sheet lies flat, and is a line of text: paper on paper. */
+    .sheet {
+      translate: none !important;
+      rotate: none !important;
+      opacity: 1 !important;
+    }
+
+    .sheet__page,
+    .way {
+      translate: none !important;
+      rotate: none !important;
+      aspect-ratio: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .sheet__name,
+    .way__name {
+      font-size: 1rem;
+    }
+
+    .act__guess,
+    .sheet__print,
+    .act__blocks,
+    .act__caret,
+    .way__icon {
+      display: none;
+    }
+
+    .hero {
+      min-height: 0;
+    }
+
+    .flow,
+    .dock,
     .site-footer__links,
     .skip-link,
     .contact-form,
     .case__toc,
     .case__jump,
     .demo,
-    .hero__caret {
+    .hero__caret,
+    .opening {
       display: none;
     }
 

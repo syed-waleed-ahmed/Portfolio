@@ -85,15 +85,16 @@ export default function SelfCorrectingRagCaseStudy() {
           content: (
             <>
               <p>
-                The simplest retrieval-augmented generation puts the nearest chunks into a prompt and hopes the answer is
-                grounded in them. Two things go wrong: the retriever misses the passage that holds the answer, and the model
-                answers anyway, fluently, from what it was given or from nothing.
+                The simplest retrieval-augmented generation puts the nearest chunks into a prompt and hopes the answer
+                is grounded in them. Sometimes the retriever misses the passage that holds the answer, and the model
+                answers anyway, just as fluently.
               </p>
               <p>
-                This project adds a feedback stage on each side of generation: a relevance filter that drops off-topic chunks
+                This project adds a feedback stage on each side of generation: a relevance filter that drops off-topic
+                chunks
                 before the model sees them, and an evaluator that grades the answer against its sources and asks for one
-                correction when the grade is low. The question I wanted the evaluation to answer was whether those stages pay
-                for themselves.
+                correction when the grade is low. I wanted the evaluation to tell me whether those stages are worth
+                their cost.
               </p>
             </>
           ),
@@ -112,20 +113,25 @@ export default function SelfCorrectingRagCaseStudy() {
               </Figure>
               <ul>
                 <li>
-                  <strong>Retrieval.</strong> Dense cosine search and a BM25 implementation written from scratch each return
+                  <strong>Retrieval.</strong> Dense cosine search and a BM25 implementation written from scratch each
+                  return
                   their top 20; reciprocal rank fusion merges them and keeps five.
                 </li>
                 <li>
-                  <strong>Relevance filter.</strong> One batched LLM call scores every chunk and keeps those at 0.3 or above.
+                  <strong>Relevance filter.</strong> One batched LLM call scores every chunk and keeps those at 0.3 or
+                  above.
                   It fails open: unscored chunks are kept, and if it drops everything the raw retrieval is used.
                 </li>
                 <li>
-                  <strong>Generate and evaluate.</strong> The evaluator scores the draft; at 0.7 or above it is returned,
-                  otherwise the generator gets its previous answer and the critique for one more attempt, and the better of the
+                  <strong>Generate and evaluate.</strong> The evaluator scores the draft; at 0.7 or above it is
+                  returned,
+                  otherwise the generator gets its previous answer and the critique for one more attempt, and the
+                  better of the
                   two is returned.
                 </li>
                 <li>
-                  <strong>Agent mode.</strong> A planner with tools (search, a calculator, read-only SQL, an allow-listed web
+                  <strong>Agent mode.</strong> A planner with tools (search, a calculator, read-only SQL, an
+                  allow-listed web
                   fetch and an approval-gated re-index) for questions retrieval alone cannot answer.
                 </li>
               </ul>
@@ -143,24 +149,32 @@ export default function SelfCorrectingRagCaseStudy() {
           title: "Decisions and trade-offs",
           content: (
             <>
-              <p>The repository records eleven architecture decisions. The ones with measured evidence behind them:</p>
+              <p>The repository records eleven architecture decisions. These are the ones I measured or that shape how
+              the service runs:</p>
               <ul>
                 <li>
-                  <strong>ONNX embeddings instead of torch.</strong> The same MiniLM model through fastembed peaked at 211 MB
-                  of memory instead of 428 MB and answered in 3.0 ms instead of 12.3 ms per query, with identical vectors. In
+                  <strong>ONNX embeddings instead of torch.</strong> The same MiniLM model through fastembed peaked at
+                  211 MB
+                  of memory instead of 428 MB and answered in 3.0 ms instead of 12.3 ms per query, with identical
+                  vectors. In
                   CI the deployed 296 MB image peaks at 210 MB inside the free tier&apos;s 512 MB.
                 </li>
                 <li>
-                  <strong>An exact scan per session instead of an HNSW index.</strong> An approximate index can silently return
-                  fewer than k results when a filter removes most candidates; with per-session uploads that small, exact search
+                  <strong>An exact scan per session instead of an HNSW index.</strong> An approximate index can
+                  silently return
+                  fewer than k results when a filter removes most candidates; with per-session uploads that small,
+                  exact search
                   is both correct and fast enough.
                 </li>
                 <li>
-                  <strong>Streaming progress per stage, not answer tokens.</strong> The answer is graded before it is shown, so
-                  streaming tokens would show text that might be replaced. The UI streams which stage is running instead.
+                  <strong>Streaming progress per stage, not answer tokens.</strong> The answer is graded before it is
+                  shown, so
+                  streaming tokens would show text that might be replaced. The UI streams which stage is running
+                  instead.
                 </li>
                 <li>
-                  <strong>No Redis.</strong> Rate limits and budgets live in process, and in Postgres when configured, because a
+                  <strong>No Redis.</strong> Rate limits and budgets live in process, and in Postgres when configured,
+                  because a
                   hosted cache on a free tier is a cost risk. The price is that limits reset on restart.
                 </li>
               </ul>
@@ -211,7 +225,8 @@ export default function SelfCorrectingRagCaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                Read as averages, hybrid wins at k=5. Read per question, the picture is smaller. A paired bootstrap over the 60
+                On average, hybrid wins at k=5. Question by question, the gain is smaller. A paired bootstrap over the
+                60
                 questions (10,000 resamples) gives these differences, hybrid minus dense:
               </p>
               <DataTable caption="Hybrid minus dense, with 95% bootstrap intervals">
@@ -239,16 +254,19 @@ export default function SelfCorrectingRagCaseStudy() {
                 </tbody>
               </DataTable>
               <p className="callout">
-                Every estimate favours hybrid, but no interval excludes zero, and the recall gain is two questions; on MRR and
-                nDCG hybrid was worse on two questions as well as better on others. Labels are per document, which flatters
+                Every estimate favours hybrid, but no interval excludes zero, and the recall gain is two questions; on
+                MRR and
+                nDCG hybrid was worse on two questions as well as better on others. Labels are per document, which
+                flatters
                 dense retrieval on one question: at k=5 it gets credit for a chunk from the right document that does not
-                contain the answer. The honest claim is that hybrid never did worse on recall and helped on lexical
-                questions; the set is too small to say more.
+                contain the answer. What I can say is that hybrid never did worse on recall and helped on lexical
+                questions. The set is too small to say more.
               </p>
 
               <h3>Answers and self-correction</h3>
               <p>
-                Eight answerable questions were run through each mode at k=3. Every mode passed all eight, with a judge score of
+                Eight answerable questions were run through each mode at k=3. Every mode passed all eight, with a judge
+                score of
                 1.00 and full keyword coverage, so the comparison comes down to cost:
               </p>
               <DataTable caption="Mean per answer, eight questions, Groq">
@@ -275,26 +293,33 @@ export default function SelfCorrectingRagCaseStudy() {
               </DataTable>
               <ul>
                 <li>
-                  Self-correction never changed an outcome: the first attempt always passed, so it bought a checked grounding
-                  status at about 2.6 times the tokens and latency.
+                  Self-correction never changed an outcome, because the first attempt always passed. All it added was a
+                  grounding check, at about 2.6 times the tokens and latency.
                 </li>
                 <li>
-                  On a small hard set, the two answerable hard questions failed at k=3 in both modes run there (dense baseline
-                  and self-correcting) and passed with hybrid retrieval at k=5. Retrieval, not generation, was the bottleneck. All four unanswerable questions were
+                  On a small hard set, the two answerable hard questions failed at k=3 in both modes run there (dense
+                  baseline
+                  and self-correcting) and passed with hybrid retrieval at k=5. The bottleneck was retrieval. All four
+                  unanswerable questions were
                   declined.
                 </li>
                 <li>
                   The judge scored every answer 1.00, including refusals of questions that were answerable. It measures
-                  faithfulness, not completeness, and it is the same model as the generator, which flatters both.
+                  faithfulness and says nothing about completeness. It is also the same model as the generator, which
+                  flatters both.
                 </li>
               </ul>
 
               <h3>Under load</h3>
               <p>
-                Locust load tests replace the model with a 300 ms stand-in, so they measure the service, not Groq. Locally there
-                were no failures at 20, 100 or 300 users (9.6, 47.1 and 135.6 requests a second), with the knee between 100 and
-                300 users. On a CI runner limited to 0.1 CPU, two runs disagreed by a factor of 50 on search latency; pinning
-                ONNX Runtime to one thread fixed it, taking the median from 990 ms to 7 ms. Cutting the embedding batch from 32
+                Locust load tests replace the model with a 300 ms stand-in, so they measure the service, not Groq.
+                Locally there
+                were no failures at 20, 100 or 300 users (9.6, 47.1 and 135.6 requests a second), with the knee between
+                100 and
+                300 users. On a CI runner limited to 0.1 CPU, two runs disagreed by a factor of 50 on search latency;
+                pinning
+                ONNX Runtime to one thread fixed it, taking the median from 990 ms to 7 ms. Cutting the embedding batch
+                from 32
                 to 8 cut ingest memory from 232 MiB to 70 MiB extra.
               </p>
             </>
@@ -307,10 +332,11 @@ export default function SelfCorrectingRagCaseStudy() {
             <ul>
               <li>A small, author-written golden set over author-written documents, labelled per document rather than per chunk.</li>
               <li>The relevance filter was never evaluated on its own: the self-correcting mode bundles it with the correction loop.</li>
-              <li>The judge is the generator&apos;s own model, and it has not been checked against human grades.</li>
-              <li>One LLM provider, so Groq is a single point of failure; in-process rate limits reset on restart.</li>
+              <li>The judge is the same model as the generator, and I have not checked it against human grades.</li>
+              <li>There is one LLM provider, so Groq is a single point of failure. In-process rate limits reset on restart.</li>
               <li>
-                Next: chunk-level labels, a question set written apart from the corpus, a filter-only configuration, a judge
+                Next: chunk-level labels, a question set written apart from the corpus, a filter-only configuration, a
+                judge
                 from a different model family, and per-question reports committed with each run.
               </li>
             </ul>

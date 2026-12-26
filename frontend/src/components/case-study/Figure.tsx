@@ -1,4 +1,5 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
+import { useContent } from "@/useContent.ts";
 
 // Every project picture in src/assets/projects, by file name, as the
 // fingerprinted URL Vite gives it.
@@ -34,6 +35,7 @@ const takeFocus = (video: HTMLVideoElement | null) => video?.focus();
 // preload="none" is a hint, and WebKit fetched the whole recording in spite of
 // it. The projects' READMEs link here as #demo.
 export function Demo({ name, label }: { name: string; label: string }) {
+  const { play: playLabel } = useContent().words.study;
   const [playing, setPlaying] = useState(false);
   const recording = recordings[`../../assets/demos/${name}.webm`];
 
@@ -55,7 +57,7 @@ export function Demo({ name, label }: { name: string; label: string }) {
         <svg className="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M3 1.5v13L14 8z" />
         </svg>
-        Play the recording
+        {playLabel}
       </span>
     </a>
   );

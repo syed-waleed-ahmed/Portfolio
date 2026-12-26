@@ -51,7 +51,7 @@ export default function AiWorkflowAssistantCaseStudy() {
         },
         {
           label: "Accuracy",
-          value: "Not yet measured on a test set. One recorded run traced all 22 of its figures, which shows the mechanism works, not how often it is right.",
+          value: "Not yet measured on a test set. One recorded run traced all 22 of its figures. That shows the check works, but says nothing about how often a report is right.",
         },
         {
           label: "Cost per analysis",
@@ -65,13 +65,13 @@ export default function AiWorkflowAssistantCaseStudy() {
           content: (
             <>
               <p>
-                Asking a language model about a spreadsheet goes wrong in a specific way: the answer is fluent and the numbers
-                in it are plausible and wrong. Letting the model write and run pandas code fixes the arithmetic but hands it an
-                interpreter, which is a security problem on a multi-user service.
+                Ask a language model about a spreadsheet and you often get a fluent answer with plausible, wrong
+                numbers. Letting the model write and run pandas code fixes the arithmetic, but it also gives the model
+                an interpreter, and on a multi-user service that is a security problem.
               </p>
               <p>
-                The design goal was that every number a user reads has been computed by tested code, and that the model only
-                decides which computations to run and how to explain them.
+                I wanted every number a user reads to be computed by tested code. The model only decides which
+                computations to run and how to explain them.
               </p>
             </>
           ),
@@ -89,9 +89,12 @@ export default function AiWorkflowAssistantCaseStudy() {
                 />
               </Figure>
               <p>
-                Uploads go straight to the backend with a signed five-minute ticket and are stored as Parquet. An analysis is a
-                row in Postgres that a worker claims with a conditional update, heartbeats while it runs, and re-queues once if
-                the heartbeat goes stale; progress events are written to a table the browser polls. Each run is bounded: 16 tool
+                Uploads go straight to the backend with a signed five-minute ticket and are stored as Parquet. An
+                analysis is a
+                row in Postgres that a worker claims with a conditional update, heartbeats while it runs, and re-queues
+                once if
+                the heartbeat goes stale; progress events are written to a table the browser polls. Each run is
+                bounded: 16 tool
                 calls, five rounds, seven minutes and a 7,600-token request budget.
               </p>
               <Figure caption="A finished report on the bundled sample dataset, with the banner confirming its figures were verified.">
@@ -111,24 +114,27 @@ export default function AiWorkflowAssistantCaseStudy() {
               <p>After the model drafts a report, a deterministic step reads it back:</p>
               <ol>
                 <li>
-                  It extracts every number from the title, summary, data-quality note, key metrics, findings and anomalies,
+                  It extracts every number from the title, summary, data-quality note, key metrics, findings and
+                  anomalies,
                   understanding currency, percentages and thousands, millions and billions. Recommendations and stated
                   limitations are exempt.
                 </li>
                 <li>It skips dates, evidence references, integers up to 12 and calendar years.</li>
                 <li>
-                  Each remaining number must match a value from a successful tool result, the dataset profile, a tool argument or
+                  Each remaining number must match a value from a successful tool result, the dataset profile, a tool
+                  argument or
                   the user&apos;s question, within half a unit of the last digit shown or 0.5%, whichever is larger.
                 </li>
                 <li>
-                  If any fail and time allows, the report is regenerated once with the unverified figures listed; otherwise they
+                  If any fail and time allows, the report is regenerated once with the unverified figures listed;
+                  otherwise they
                   are flagged in the report and the run is marked partially verified.
                 </li>
               </ol>
               <p className="callout">
-                The check is about provenance, not meaning. A number can pass by coincidentally matching an unrelated computed
-                value, numbers repeated from the question pass by design, and the words around a number are not checked at all:
-                a correct figure attached to the wrong region would pass.
+                The check only looks at where a number comes from. A number can pass because it happens to match an
+                unrelated value, numbers repeated from the question always pass, and the words around a number are not
+                checked. A correct figure attached to the wrong region would pass too.
               </p>
             </>
           ),
@@ -145,9 +151,10 @@ export default function AiWorkflowAssistantCaseStudy() {
               <li>The service refuses to start with an unsafe production configuration.</li>
               <li>CI runs 594 backend tests against both SQLite and Postgres and 144 frontend tests on every change.</li>
               <li>
-                One group of tests writes 2,400 sample orders in ten notations, such as US, Italian and German files, and
-                compares 51 figures per notation with answers computed in plain Python: all 510 match. It checks how files
-                are read and computed, not which tool the model picks.
+                One group of tests writes 2,400 sample orders in ten notations, such as US, Italian and German files,
+                and
+                compares 51 figures per notation with answers computed in plain Python: all 510 match. These tests
+                cover how files are read and computed. They do not cover which tool the model picks.
               </li>
             </ul>
           ),
@@ -158,19 +165,21 @@ export default function AiWorkflowAssistantCaseStudy() {
           content: (
             <ul>
               <li>
-                <strong>Fixed tools instead of generated code.</strong> Questions the 16 tools cannot express get no answer,
-                which is the price of never running model-written code.
+                <strong>Fixed tools instead of generated code.</strong> A question that the 16 tools cannot express
+                gets no answer. I accept that in exchange for never running code a model wrote.
               </li>
               <li>
-                <strong>Polling instead of server-sent events.</strong> Progress is a table the browser polls: plainer to run
-                behind the Vercel rewrite, at the cost of up to one poll interval of delay.
+                <strong>Polling instead of server-sent events.</strong> Progress is a table the browser polls. This is
+                simpler to run behind the Vercel rewrite and adds at most one poll interval of delay.
               </li>
               <li>
-                <strong>No LangGraph checkpointing.</strong> A run that dies is re-queued once and starts again, which is
+                <strong>No LangGraph checkpointing.</strong> A run that dies is re-queued once and starts again, which
+                is
                 acceptable for runs bounded at seven minutes.
               </li>
               <li>
-                <strong>pandas, not DuckDB,</strong> so every tool shares one engine and one set of tests.
+                <strong>pandas for everything.</strong> DuckDB would have been a second engine with its own set of
+                tests.
               </li>
             </ul>
           ),
@@ -181,11 +190,12 @@ export default function AiWorkflowAssistantCaseStudy() {
           content: (
             <ul>
               <li>No measured accuracy: there is no set of questions with known correct reports to score against.</li>
-              <li>The number check verifies provenance, not wording or attribution.</li>
+              <li>The number check does not look at wording or at what a figure is attached to.</li>
               <li>One model provider with no fallback, and one dataset per analysis.</li>
               <li>No password reset, multi-factor authentication or audit log, and rate limits are per instance.</li>
               <li>
-                Next: a small gold set of questions over the sample datasets with hand-checked answers, scored for both the
+                Next: a small gold set of questions over the sample datasets with hand-checked answers, scored for both
+                the
                 figures and the claims made about them.
               </li>
             </ul>

@@ -1,14 +1,15 @@
 # Syed Waleed Ahmed: portfolio
 
 The source of [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/): who I am, what I have built, and a case study for
-each project with its architecture, how it was evaluated, and what it does not do yet.
+each project with its architecture, how it was evaluated, and what it does not do yet. In English and in
+[Italian](https://www.syedwaleedahmed.me/it/).
 
 [![CI](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [Live site](https://www.syedwaleedahmed.me/) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-[![The site's social card: a portrait, the greeting "hi, Waleed here.", the name, the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
+[![The site's social card: a portrait beside the greeting "hi, I'm Syed Waleed Ahmed", the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
 
 ## The case studies
 
@@ -19,7 +20,7 @@ each project with its architecture, how it was evaluated, and what it does not d
 | [LLM-as-Judge](https://www.syedwaleedahmed.me/work/llm-as-judge/) | An evaluation library on PyPI, and what a first check against human votes does and does not show |
 | [FastAPI Niche Assistant](https://www.syedwaleedahmed.me/work/fastapi-niche-assistant/) | A LoRA fine-tune served on CPU, with a paired comparison against its own base model |
 | [AI Workflow Assistant](https://www.syedwaleedahmed.me/work/ai-workflow-assistant/) | A spreadsheet analyst where no model-written code runs, and figures in its findings are checked, with untraced ones flagged |
-| [Multi-Agent Research Team](https://www.syedwaleedahmed.me/work/multi-agent-research-team/) | A three-stage agent pipeline built to survive free-tier rate limits |
+| [Multi-Agent Research Team](https://www.syedwaleedahmed.me/work/multi-agent-research-team/) | A three-stage agent pipeline built to survive free-tier rate limits, and an evaluation that found no gain over a single agent |
 
 ## How the site works
 
@@ -39,20 +40,29 @@ flowchart LR
 
 - **Prerendered, then hydrated.** Every page, including each case study, is an HTML file written at build time
   from React components, so it reads fully without JavaScript. The browser hydrates the same tree.
+- **Two languages.** Every page exists in English and in Italian, and opens in the one the visitor's browser asks
+  for, with a switch to the other. The Italian content has the type of the English one, so a phrase that is missing
+  does not compile, and a test compares the figures of the two.
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
   structured data and the sitemap all read them.
+- **Motion that is code.** The portrait, the background and the line in the opening film are drawn by small WebGL2
+  shaders, and the letters they are drawn in are the shaders' own source. The scroll writes the scene after the hero
+  and the lines between the sections, and changes the page's colour from one to the next. There is no animation library. Nothing
+  moves by itself for more than five seconds, and a visitor who asked their system for less motion gets the finished
+  picture.
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
   form uses, checks with Cloudflare Turnstile that a person sent it, rate-limits per client and per day with Durable
   Objects, and sends it through Resend. Sending needs JavaScript, for the Turnstile check; everything else reads
   without it.
 - **No cookies and no tracking.** Page views are counted by Cloudflare Web Analytics, and near the form Turnstile's
-  widget loads; those are the only requests to another host, under a Content Security Policy with no inline code.
+  widget loads; those are the only requests to another host, under a Content Security Policy with no inline code. The
+  browser remembers a chosen language or theme, and nothing about it is sent anywhere.
 
 The reasons, the trade-offs and the alternatives are in [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
-| Frontend | React 19, TypeScript (strict), Vite 8, plain CSS in cascade layers |
+| Frontend | React 19, TypeScript (strict), Vite 8, plain CSS in cascade layers, WebGL2 |
 | API | A Cloudflare Worker with a SQLite-backed Durable Object, Resend's REST API |
 | Quality | ESLint, `tsc`, Node's test runner, Playwright with axe-core, size budgets |
 | Delivery | GitHub Actions, Cloudflare Workers, Dependabot, gitleaks |
@@ -72,7 +82,7 @@ npm run dev:api      # optional: the contact API on :8787 (run npm ci --prefix d
 | Command | |
 |---|---|
 | `npm run lint` and `npm run typecheck` | ESLint and TypeScript |
-| `npm test` | Content, routing and Worker tests, then the repository invariants |
+| `npm test` | Content, translation, routing and Worker tests, then the repository invariants |
 | `npm run build` | The checks above, then build and prerender into `frontend/dist` |
 | `npm run test:e2e` | Browser tests against the build, under its production headers |
 
@@ -82,8 +92,8 @@ More in [docs/development.md](docs/development.md).
 
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
 text contrast in both themes, a strict CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser
-suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 320 to 2560px, the form and
-print) and gitleaks over the full history. The site deploys only after all of it passes; each deploy is checked against
+suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 280 to 2560px, both languages,
+the motion, the form and print) and gitleaks over the full history. The site deploys only after all of it passes; each deploy is checked against
 the live origin, then IndexNow is told which pages it changed.
 
 Between deploys, a daily check reads the contact API's health, the domain's registration date and the
@@ -94,10 +104,10 @@ DNSSEC-validated DNS records that mail, certificates and Search Console rest on.
 
 | | |
 |---|---|
-| [Architecture](docs/architecture.md) | Rendering, content, the contact API, security, decisions |
+| [Architecture](docs/architecture.md) | Rendering, languages, motion, content, the contact API, security, decisions |
 | [Development](docs/development.md) | Setup, editing content, tests, troubleshooting |
 | [Deployment](docs/deployment.md) | The deploy pipeline, secrets, domain and DNS, daily checks, releases |
-| [Design](docs/design.md) | Colour, type, layout, accessibility |
+| [Design](docs/design.md) | Direction, colour, type, layout, motion, accessibility, how the images and films are made |
 | [Changelog](CHANGELOG.md) | Releases |
 
 ## Contributing

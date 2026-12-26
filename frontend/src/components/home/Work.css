@@ -1,56 +1,65 @@
 @layer components {
-  /* The thesis project, set apart: a panel with its pipeline, the decision
-     worth asking about and the evidence, with its caveats. */
-  .feature {
+  .projects {
     display: grid;
-    gap: var(--space-5);
-    padding: clamp(var(--space-5), 3vw, var(--space-10));
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-md);
+    gap: clamp(3.5rem, 6vw, 5.5rem);
+    list-style: none;
   }
 
-  .feature__title {
+  .project {
     display: grid;
-    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8) var(--space-12);
+    align-items: center;
+
+    @container (min-width: 48rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  .project__text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--measure);
+  }
+
+  /* What was measured, for a reader who checks: quieter than what it does. */
+  .project__body {
+    font-size: var(--text-sm);
+    color: var(--color-ink-soft);
+  }
+
+  .project__head {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .project__title {
     font-size: var(--text-xl);
     line-height: var(--leading-tight);
-    anchor-name: --feature-title;
   }
 
-  .feature__subtitle {
+  .project__plain {
     font-size: var(--text-md);
-    font-weight: var(--weight-regular);
-    color: var(--color-ink-soft);
-    letter-spacing: 0;
+    color: var(--color-ink-strong);
   }
 
-  .feature__summary {
-    max-width: var(--measure);
-    font-size: var(--text-md);
+  /* A project's name is the natural thing to click. The link to its case
+     study, the first in the row of links, stretches over the head: one link
+     for a keyboard or a screen reader, a larger target for a pointer. The
+     other links stay above it. */
+  .project__head .link-row li:first-child a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
 
-  /* Labelled notes, in two columns where the section's column has room. */
-  .notes {
-    display: grid;
-    gap: var(--space-5) var(--space-8);
-    padding-block-start: var(--space-5);
-    border-block-start: 1px solid var(--color-rule);
+  .project__head .link-row li + li a {
+    position: relative;
+  }
 
-    @container (min-width: 44rem) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    & dt {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      color: var(--color-ink-muted);
-    }
-
-    & dd {
-      margin-block-start: var(--space-2);
-      color: var(--color-ink);
-    }
+  .project__head:has(.link-row li:first-child a:hover) h3 {
+    color: var(--color-accent);
   }
 
   .link-row__note {
@@ -61,99 +70,40 @@
     color: var(--color-ink-muted);
   }
 
-  /* ===== The other five =====
-     Rows, not cards: title, period and links on the left, what it is, how it
-     flows and what was measured on the right, where the section's column is
-     wide enough for both; one under the other where it is not. */
-  .projects {
-    list-style: none;
-    margin-block-start: var(--space-10);
-  }
-
-  .project {
+  /* ===== A project's scene =====
+     Three layers of characters on one grid, drawn by Plate.tsx. */
+  .plate {
     display: grid;
-    gap: var(--space-4) var(--space-10);
-    padding-block: var(--space-8);
-    border-block-start: 1px solid var(--color-rule);
+    justify-content: start;
+    overflow: clip;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.35;
 
-    &:last-child {
-      padding-block-end: 0;
-    }
-
-    @container (min-width: 48rem) {
-      grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
-    }
-  }
-
-  /* Its own height, so the link stretched over it below ends where the
-     links do and not at the foot of the row. */
-  .project__head {
-    position: relative;
-    display: grid;
-    gap: var(--space-2);
-    align-self: start;
-  }
-
-  /* A project's name is the natural thing to click. The link to its case
-     study, the first in the row of links, stretches over the name: one link
-     for a keyboard or a screen reader, a larger target for a pointer. In a
-     row it covers the head; on the thesis panel it is anchored to the title,
-     where the browser can do that. The other links stay above it. */
-  .project__head .link-row li:first-child a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-
-  .feature .link-row li:first-child a::after {
-    content: "";
-    position: absolute;
-    position-anchor: --feature-title;
-    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
-  }
-
-  .project__head .link-row li + li a {
-    position: relative;
-  }
-
-  :is(.project__head, .feature):has(.link-row li:first-child a:hover) h3 {
-    color: var(--color-accent);
-  }
-
-  .project__title {
-    font-size: var(--text-lg);
-    line-height: var(--leading-snug);
-  }
-
-  .project__subtitle {
-    color: var(--color-ink-soft);
-  }
-
-  .project__body {
-    display: grid;
-    gap: var(--space-4);
-    max-width: var(--measure);
-  }
-
-  /* On a phone a row is the project's name, what it is, what was measured
-     and where to read more: the summary and the pipeline are on its case
-     study, and six of each made the page several screens longer. */
-  @media (max-width: 47.99rem) {
-    .feature > .pipeline,
-    .project__body > p:first-child,
-    .project__body > .pipeline {
+    /* Its 36 characters do not fit the narrowest phones at a readable size. */
+    @container (max-width: 19.99rem) {
       display: none;
     }
+
+    @container (min-width: 56rem) {
+      font-size: var(--text-base);
+    }
+
+    & pre {
+      grid-area: 1 / 1;
+      font: inherit;
+    }
   }
 
-  .project__evidence {
-    padding-inline-start: var(--space-4);
-    border-inline-start: 2px solid var(--color-accent);
-    color: var(--color-ink);
+  .plate__dim {
+    color: var(--color-rule-strong);
+  }
 
-    & .meta {
-      display: block;
-      margin-block-end: var(--space-1);
-    }
+  .plate__ink {
+    color: var(--color-ink);
+  }
+
+  .plate__hot {
+    color: var(--color-accent);
   }
 }

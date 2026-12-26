@@ -12,8 +12,9 @@ const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?
 const NEAR = "400px";
 // How long a send waits for a check still running before it gives up.
 const WAIT_MS = 8000;
-// The widget's normal size is 300px wide; a narrower form gets the compact one.
-const NORMAL_WIDTH = 300;
+// The widget is as wide as the form, but never narrower than this; a narrower
+// form gets the compact one.
+const LEAST_WIDTH = 300;
 
 interface Turnstile {
   render(container: HTMLElement, options: Record<string, unknown>): string | undefined;
@@ -26,6 +27,16 @@ type WithTurnstile = Window & { turnstile?: Turnstile };
 export type Check = { token: string } | { problem: "interaction" | "pending" | "unavailable" };
 
 let loading: Promise<Turnstile> | undefined;
+
+// The form is in the colours a page starts in: the visitor's choice, or their
+// system's.
+function colours() {
+  try {
+    return localStorage.getItem("theme") ?? "auto";
+  } catch {
+    return "auto";
+  }
+}
 
 // Once per page, however often the form mounts.
 function loadTurnstile(): Promise<Turnstile> {
@@ -83,8 +94,10 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
             turnstile.render(target, {
               sitekey,
               action: TURNSTILE_ACTION,
-              theme: "auto",
-              size: (target.parentElement?.clientWidth ?? 0) < NORMAL_WIDTH ? "compact" : "normal",
+              theme: colours(),
+              // Seen only by a visitor it has something to ask.
+              appearance: "interaction-only",
+              size: (target.parentElement?.clientWidth ?? 0) < LEAST_WIDTH ? "compact" : "flexible",
               // The form puts the token in the JSON it sends.
               "response-field": false,
               callback: (token: string) => {
@@ -96,10 +109,12 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
               },
               "before-interactive-callback": () => {
                 state.interactive = true;
+                target.dataset.asks = "";
                 changed();
               },
               "after-interactive-callback": () => {
                 state.interactive = false;
+                delete target.dataset.asks;
               },
               // Turnstile retries by itself; a send in the meantime is told.
               "error-callback": () => {

@@ -63,15 +63,17 @@ export default function LlmAsJudgeCaseStudy() {
           content: (
             <>
               <p>
-                Many qualities of an LLM&apos;s output have no exact-match answer: whether a summary is faithful, whether a
-                support reply is helpful, whether an agent took a sensible path. An LLM judge can score them at scale, but a
+                Many qualities of an LLM&apos;s output have no exact-match answer: whether a summary is faithful,
+                whether a
+                support reply is helpful, whether an agent took a sensible path. An LLM judge can score them at scale,
+                but a
                 naive one is easy to fool and has known biases: it prefers the answer it reads first, it prefers longer
                 answers, and a model may prefer its own family&apos;s output.
               </p>
               <p>
-                The project packages a judge that tries to make those failure modes visible: structured verdicts that must
-                parse, order-swapped comparison, warnings when a known bias could explain the result, and resistance to
-                instructions planted in the outputs being judged.
+                This project is a judge that tries to make those failures visible. Its verdicts must parse, it can
+                compare a pair in both orders, it warns when a known bias could explain the result, and it looks for
+                instructions planted in the outputs it judges.
               </p>
             </>
           ),
@@ -89,23 +91,27 @@ export default function LlmAsJudgeCaseStudy() {
                 />
               </Figure>
               <p>
-                Six evaluation modes share the engine: pairwise, pointwise, reference-based, ranking, RAG faithfulness and
-                agent trajectories. Every provider implements one protocol, so the judge does not know whether it is talking
-                to Groq, a local Ollama model or a mock in the tests. Datasets run through a checkpointed JSONL runner, and
+                Six evaluation modes share the engine: pairwise, pointwise, reference-based, ranking, RAG faithfulness
+                and
+                agent trajectories. Every provider implements one protocol, so the judge does not know whether it is
+                talking
+                to Groq, a local Ollama model or a mock in the tests. Datasets run through a checkpointed JSONL runner,
+                and
                 experiments can be stored in SQLite or Postgres and compared.
               </p>
               <p>A few principles hold across the codebase:</p>
               <ul>
                 <li>
-                  <strong>Numbers override words.</strong> Winners are recomputed from the parsed scores; if the judge&apos;s prose
-                  says A but its scores say B, the scores win.
+                  <strong>Numbers override words.</strong> Winners are recomputed from the parsed scores. If the judge
+                  writes that A is better but scores B higher, B wins.
                 </li>
                 <li>
-                  <strong>Warnings never change scores.</strong> A suspected bias is reported beside the verdict, not corrected
-                  into it, so a reader can see both.
+                  <strong>Warnings never change scores.</strong> A suspected bias is reported beside the verdict, so a
+                  reader can see both.
                 </li>
                 <li>
-                  <strong>No silent fallback.</strong> Switching to another provider after a failure is opt-in, because a
+                  <strong>No silent fallback.</strong> Switching to another provider after a failure is opt-in, because
+                  a
                   verdict from a different judge is a different measurement.
                 </li>
               </ul>
@@ -123,7 +129,7 @@ export default function LlmAsJudgeCaseStudy() {
           title: "What the bias checks actually do",
           content: (
             <>
-              <p>The names suggest more than the code does, so here is exactly what each one computes:</p>
+              <p>The names promise more than the code does. This is what each check computes:</p>
               <DataTable caption="What each bias check computes">
                 <thead>
                   <tr>
@@ -134,7 +140,8 @@ export default function LlmAsJudgeCaseStudy() {
                 <tbody>
                   <tr>
                     <th scope="row">Position</th>
-                    <td>The winner differs between the two orders. Only when order swapping is on, which it is not by default.</td>
+                    <td>The winner differs between the two orders. Only when order swapping is on, which it is not by
+                    default.</td>
                   </tr>
                   <tr>
                     <th scope="row">Verbosity</th>
@@ -142,18 +149,20 @@ export default function LlmAsJudgeCaseStudy() {
                   </tr>
                   <tr>
                     <th scope="row">Self-preference</th>
-                    <td>The judge&apos;s model family name matches a candidate&apos;s, when the caller supplies the candidates&apos; model names.</td>
+                    <td>The judge&apos;s model family name matches a candidate&apos;s, when the caller supplies the
+                    candidates&apos; model names.</td>
                   </tr>
                   <tr>
                     <th scope="row">Injection</th>
-                    <td>One of six regular expressions matches, such as text telling the judge to ignore its instructions or to award a score.</td>
+                    <td>One of six regular expressions matches, such as text telling the judge to ignore its
+                    instructions or to award a score.</td>
                   </tr>
                 </tbody>
               </DataTable>
               <p>
-                Only the position check measures the judge&apos;s behaviour. The other three are heuristics that point a reader
-                at results worth a second look; they cannot confirm a bias, and a determined injection that avoids the
-                patterns will not be flagged.
+                Only the position check measures the judge&apos;s behaviour. The other three are heuristics that point
+                to results worth a second look. They cannot confirm a bias, and an injection that avoids the patterns
+                will not be flagged.
               </p>
             </>
           ),
@@ -164,13 +173,15 @@ export default function LlmAsJudgeCaseStudy() {
           content: (
             <>
               <p className="callout">
-                The software is well tested; the judge as a measuring instrument has had one small check. On 30 pairs with
-                public human votes it did better than a coin flip where neither side called a tie, and the intervals are too
-                wide to rank it against GPT-4 or against people.
+                The software is well tested, but the judge itself has had only one small check. On 30 pairs with public
+                human votes it did better than a coin flip where neither side called a tie. The intervals are too wide
+                to rank it against GPT-4 or against people.
               </p>
               <p>
-                The pairs are a fixed random sample of first turns from MT-Bench&apos;s human judgments. The default judge,
-                gpt-oss-120b on Groq, read each pair in both orders, and its verdicts were compared with 57 expert votes:
+                The pairs are a fixed random sample of first turns from MT-Bench&apos;s human judgments. The default
+                judge,
+                gpt-oss-120b on Groq, read each pair in both orders, and its verdicts were compared with 57 expert
+                votes:
               </p>
               <DataTable caption="Agreement with human votes on 30 MT-Bench pairs, with 95% intervals">
                 <thead>
@@ -194,21 +205,28 @@ export default function LlmAsJudgeCaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                The two rows are not a ranking, because their intervals overlap widely. Always giving the most common vote
-                would match 49.1% of the votes, and on the 15 pairs with several votes two people agreed with each other 65.6%
-                of the time (40.7% to 84.1%). Swapping the answers changed the verdict on one pair of the 30 (3.3%, 0.6% to
-                17.0%). Where both sides picked a winner, the judge chose the longer answer in 65.3% of the votes and people in
+                The two rows are not a ranking, because their intervals overlap widely. Always giving the most common
+                vote
+                would match 49.1% of the votes, and on the 15 pairs with several votes two people agreed with each
+                other 65.6%
+                of the time (40.7% to 84.1%). Swapping the answers changed the verdict on one pair of the 30 (3.3%,
+                0.6% to
+                17.0%). Where both sides picked a winner, the judge chose the longer answer in 65.3% of the votes and
+                people in
                 63.3%, a gap too uncertain to rule a length bias in or out.
               </p>
               <p>
-                MT-Bench is public and dates from 2023, so the judge&apos;s model may have seen it in training, and agreement on
-                general chat answers does not carry over to another task. The repository&apos;s validate command measures the
+                MT-Bench is public and dates from 2023, so the judge&apos;s model may have seen it in training, and
+                agreement on
+                general chat answers does not carry over to another task. The repository&apos;s validate command
+                measures the
                 same things on anyone&apos;s own labelled pairs.
               </p>
               <p>
-                The nine bundled benchmark sets are small and synthetic, 49 rows in all, built so that one system&apos;s answers
-                are better. The one live result on them, over six instruction-following rows, scored the stronger system 1.000
-                and the weaker 0.074, which shows the pipeline works end to end and nothing more; the repository says six rows
+                The nine bundled benchmark sets are small and synthetic, 49 rows in all, built so that one
+                system&apos;s answers
+                are better. The one live result on them, over six instruction-following rows, scored the stronger
+                system 1.000 and the weaker 0.074. That only shows that the pipeline works end to end, because six rows
                 are far too few for any statistical claim.
               </p>
               <p>The engineering has been measured more thoroughly:</p>
@@ -216,7 +234,8 @@ export default function LlmAsJudgeCaseStudy() {
                 <li>929 tests pass in CI on Python 3.11, 3.12, 3.13 and 3.14, with 11 more in a Postgres job.</li>
                 <li>Line coverage of the library package is 98%; the Streamlit dashboard, about 3,200 lines, is not counted.</li>
                 <li>
-                  The judging machinery adds 0.19 ms per judgment at the median, and a live judgment takes about a second, almost
+                  The judging machinery adds 0.19 ms per judgment at the median, and a live judgment takes about a
+                  second, almost
                   all of it the model.
                 </li>
               </ul>
@@ -229,14 +248,15 @@ export default function LlmAsJudgeCaseStudy() {
           content: (
             <ul>
               <li>
-                Checked against human votes on 30 pairs of general chat answers only, with one judge model, so its scores
-                should be read as relative, not calibrated.
+                Checked against human votes on 30 pairs of general chat answers only, with one judge model, so its
+                scores are good for comparing answers and are not calibrated.
               </li>
-              <li>Biases are mitigated or flagged, not removed, and order swapping is off unless asked for.</li>
+              <li>Biases are reduced or flagged but never removed, and order swapping is off unless asked for.</li>
               <li>The REST API is not hosted publicly; the demo runs the library inside Streamlit, capped per session and per day.</li>
               <li>Jobs run on a single node with an in-process queue.</li>
               <li>
-                Next: more of the 906 usable pairs, at about 50 a day on Groq&apos;s free plan. Judging both orders gained 1.8
+                Next: more of the 906 usable pairs, at about 50 a day on Groq&apos;s free plan. Judging both orders
+                gained 1.8
                 points of agreement on the first 30 (0.0 to 6.4), too little evidence yet to make it the default.
               </li>
             </ul>

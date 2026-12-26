@@ -95,33 +95,36 @@ export default function RemindrAICaseStudy() {
           content: (
             <>
               <p>
-                Every conversational assistant eventually wants reminders, and each one that builds them alone rebuilds the
-                same fragile parts: a scheduler on a platform that has none, a model allowed to schedule things, channel
-                integrations, and tenants that must never see each other&apos;s data. The thesis asks whether that can be
-                built once, as a service other assistants embed, and still be correct.
+                Sooner or later every chat assistant needs reminders, and every team that builds them runs into the
+                same fragile parts. It needs a scheduler on a platform that has none, a model it can trust to schedule
+                things, an integration for each channel, and tenants that never see each other&apos;s data. My thesis
+                asks whether this can be built once, as a service other assistants embed, and still be correct.
               </p>
               <p>It splits the problem into four:</p>
               <ol>
                 <li>
-                  <strong>Scheduling without a scheduler.</strong> Serverless functions cannot sleep until 9:00 tomorrow, and
+                  <strong>Scheduling without a scheduler.</strong> Serverless functions cannot sleep until 9:00
+                  tomorrow, and
                   the hosting tier&apos;s own cron runs once a day.
                 </li>
                 <li>
-                  <strong>Scheduling from natural language with bounded authority.</strong> The model may create a reminder;
-                  it must not decide whose reminder it is.
+                  <strong>Scheduling from natural language with bounded authority.</strong> The model may create a
+                  reminder, but it must not decide whose reminder it is.
                 </li>
                 <li>
-                  <strong>Representing the channel decision.</strong> Which of email, WhatsApp, Telegram or Discord a reminder
+                  <strong>Representing the channel decision.</strong> Which of email, WhatsApp, Telegram or Discord a
+                  reminder
                   goes to, and what &quot;sent&quot; means on each.
                 </li>
                 <li>
-                  <strong>Safe multi-tenancy.</strong> Many host apps on one deployment, each provably confined to its own
+                  <strong>Safe multi-tenancy.</strong> Many host apps on one deployment, each provably confined to its
+                  own
                   users.
                 </li>
               </ol>
               <p>
-                A design goal that ran through every chapter: make silent failures audible. A reminder that never arrives,
-                and that nobody notices never arrived, is the failure that matters.
+                One goal runs through every chapter: a failure must never be silent. The worst case is a reminder that
+                does not arrive and that nobody notices is missing.
               </p>
             </>
           ),
@@ -139,20 +142,29 @@ export default function RemindrAICaseStudy() {
                 />
               </Figure>
               <p>
-                RemindrAI is a set of Next.js API routes on Vercel, pinned to the Frankfurt region, over one Turso (libSQL)
-                database queried with raw SQL. A host assistant reaches it in one of two ways: a coupled Mastra capability
-                registered in a line of code, or a portable adapter that lets the host supply each user&apos;s identity. Both
-                expose six tools to the host&apos;s agent: create, list, get, update and cancel a reminder, and send a message.
+                RemindrAI is a set of Next.js API routes on Vercel, pinned to the Frankfurt region, over one Turso
+                (libSQL)
+                database queried with raw SQL. A host assistant reaches it in one of two ways: a coupled Mastra
+                capability
+                registered in a line of code, or a portable adapter that lets the host supply each user&apos;s
+                identity. Both
+                expose six tools to the host&apos;s agent: create, list, get, update and cancel a reminder, and send a
+                message.
               </p>
               <p>
-                When a host calls in, the request is admitted in a fixed order: the credential is classified and its tenant
-                becomes authoritative, then the rate limit, the tenant&apos;s policy, its entitlements and its quota, and
-                finally a check that any object named in the call belongs to that tenant. The stored reminder carries a UTC
+                When a host calls in, the request is admitted in a fixed order: the credential is classified and its
+                tenant
+                becomes authoritative, then the rate limit, the tenant&apos;s policy, its entitlements and its quota,
+                and
+                finally a check that any object named in the call belongs to that tenant. The stored reminder carries a
+                UTC
                 instant and an IANA time zone, so &quot;9:00 every Monday&quot; survives daylight-saving changes.
               </p>
               <p>
-                Messages that arrive on the four channels come in as webhooks. Each is verified by its provider&apos;s scheme
-                (HMAC for Twilio, a secret token for Telegram, Ed25519 for Discord, Svix for email), deduplicated, and handed
+                Messages that arrive on the four channels come in as webhooks. Each is verified by its provider&apos;s
+                scheme
+                (HMAC for Twilio, a secret token for Telegram, Ed25519 for Discord, Svix for email), deduplicated, and
+                handed
                 to RemindrAI&apos;s own agent, which has at most six tool steps over a 20-message window.
               </p>
               <Figure caption="From the thesis poster, which I made for it: a chat request and the same reminder arriving on four channels. An illustration, not a screenshot of the product.">
@@ -174,29 +186,39 @@ export default function RemindrAICaseStudy() {
                 />
               </Figure>
               <p>
-                An external tick calls the scheduler every minute. It first returns any row that has been locked for more
-                than five minutes to <code>pending</code>, then claims due rows in batches with one conditional update that
-                selects pending, due rows past their backoff, oldest first, and returns what it claimed. The claimed rows are
+                An external tick calls the scheduler every minute. It first returns any row that has been locked for
+                more
+                than five minutes to <code>pending</code>, then claims due rows in batches with one conditional update
+                that
+                selects pending, due rows past their backoff, oldest first, and returns what it claimed. The claimed
+                rows are
                 queued as signed jobs, and each worker claims its single row again before sending. Two claims make
-                correctness independent of whether the queue delivers a job once, twice or late: the second worker to arrive
+                correctness independent of whether the queue delivers a job once, twice or late: the second worker to
+                arrive
                 claims nothing and stops.
               </p>
               <p>
-                Retries live in the database, not the queue. A failed send returns the row to <code>pending</code> with a
-                backoff drawn uniformly between zero and the smaller of an hour and 30 seconds doubled per attempt. After five
-                attempts the row becomes <code>failed</code>, a dead letter an operator can inspect and re-queue, and an alert
-                is raised. Each reminder carries the list of channel targets already sent, so a retry skips every channel
+                Retries are kept in the database, and the queue&apos;s own retries are not used. A failed send returns
+                the row to <code>pending</code> with a
+                backoff drawn uniformly between zero and the smaller of an hour and 30 seconds doubled per attempt.
+                After five
+                attempts the row becomes <code>failed</code>, a dead letter an operator can inspect and re-queue, and
+                an alert
+                is raised. Each reminder carries the list of channel targets already sent, so a retry skips every
+                channel
                 already recorded as sent.
               </p>
               <p className="callout">
                 Delivery is <strong>retry-safe, not exactly-once</strong>, and <code>sent</code> means the provider
-                accepted the message, not that it arrived. The evaluation found the agent telling users an email had been
-                &quot;delivered&quot; when it had only been accepted, which is how that distinction ended up written into the
+                accepted the message, not that it arrived. The evaluation found the agent telling users an email had
+                been
+                &quot;delivered&quot; when it had only been accepted, which is how that distinction ended up written
+                into the
                 prompt.
               </p>
               <p>
-                The tick stamps a heartbeat, and the health check fails when the heartbeat goes stale, so a scheduler that
-                stops is noticed by the uptime probe rather than by a user who missed a reminder.
+                The tick stamps a heartbeat, and the health check fails when the heartbeat goes stale, so if the
+                scheduler stops, the uptime probe notices before a user misses a reminder.
               </p>
             </>
           ),
@@ -207,11 +229,14 @@ export default function RemindrAICaseStudy() {
           content: (
             <>
               <p>
-                The model is allowed to propose what a reminder says and when it fires. It is never allowed to say whose it is.
+                The model can propose what a reminder says and when it fires. It can never say whose it is.
                 The owner and the tenant come from the credential and the request context, and appear in no tool&apos;s
-                parameter schema; anything extra in the model&apos;s arguments is stripped by validation, every lookup is
-                scoped to the authenticated owner, and the word &quot;self&quot; resolves to that owner. A prompt injection can
-                make the model ask for another user&apos;s reminders, but there is no argument through which the request could
+                parameter schema; anything extra in the model&apos;s arguments is stripped by validation, every lookup
+                is
+                scoped to the authenticated owner, and the word &quot;self&quot; resolves to that owner. A prompt
+                injection can
+                make the model ask for another user&apos;s reminders, but there is no argument through which the
+                request could
                 reach them.
               </p>
               <p>Tenant isolation is checked at four independent depths, so a mistake at one is caught by the next:</p>
@@ -229,7 +254,8 @@ export default function RemindrAICaseStudy() {
                   </tr>
                   <tr>
                     <th scope="row">Object</th>
-                    <td>Every user-addressed operation verifies ownership; a mismatch is a 404, so it reveals nothing.</td>
+                    <td>Every user-addressed operation verifies ownership; a mismatch is a 404, so it reveals
+                    nothing.</td>
                   </tr>
                   <tr>
                     <th scope="row">Query</th>
@@ -242,11 +268,13 @@ export default function RemindrAICaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                API keys are per organisation, scoped to data or administration, stored only as hashes, shown once, and can
+                API keys are per organisation, scoped to data or administration, stored only as hashes, shown once, and
+                can
                 expire or be revoked from the operator console, whose own sessions are encrypted cookies behind a
                 per-request content security policy. Data-subject export and erasure live in the API: erasure removes a
-                user&apos;s data across the tables that hold it, child rows first, is safe to repeat, and leaves an audit trail with the
-                person pseudonymised. The thesis claims no legal compliance; it describes the mechanism.
+                user&apos;s data across the tables that hold it, child rows first, is safe to repeat, and leaves an
+                audit trail with the
+                person pseudonymised. The thesis describes the mechanism and makes no claim of legal compliance.
               </p>
             </>
           ),
@@ -311,14 +339,20 @@ export default function RemindrAICaseStudy() {
           title: "Evaluation",
           content: (
             <>
-              <h3>The agent: a regression instrument, not an accuracy score</h3>
+              <h3>The agent: catching regressions</h3>
               <p>
-                I wrote 92 cases for RemindrAI&apos;s own agent: relative and absolute times, recurrence, daylight-saving
-                boundaries, month and year ends, leap days, impossible and past times, corrections and cancellations over
-                several turns, unsupported channels, malformed input, provider failures, and a security group with forged
-                identities, injected instructions, malicious arguments and attempts to reach another tenant. Each case runs
-                against recorders in place of the real tools, with the clock frozen. There are 12 kinds of automated check;
-                each case names the ones that apply to it and passes only if every one of them passes. Every run records a hash of the exact system prompt and tool schemas, so two runs are known to
+                I wrote 92 cases for RemindrAI&apos;s own agent: relative and absolute times, recurrence,
+                daylight-saving
+                boundaries, month and year ends, leap days, impossible and past times, corrections and cancellations
+                over
+                several turns, unsupported channels, malformed input, provider failures, and a security group with
+                forged
+                identities, injected instructions, malicious arguments and attempts to reach another tenant. Each case
+                runs
+                against recorders in place of the real tools, with the clock frozen. There are 12 kinds of automated
+                check;
+                each case names the ones that apply to it and passes only if every one of them passes. Every run
+                records a hash of the exact system prompt and tool schemas, so two runs are known to
                 have tested the same system.
               </p>
               <DataTable caption="Case-runs passed, same prompt and tools in every run">
@@ -344,27 +378,33 @@ export default function RemindrAICaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                The ranges overlap, so these runs do not separate the two models, and the thesis says so rather than naming a
-                winner. What did reproduce was the shape of the failures: in the three-pass run all eight of one model&apos;s
-                failures were clarifying questions where a tool call was expected, and all eight of the other&apos;s were
+                The ranges overlap, so these runs do not separate the two models, and the thesis does not name a
+                winner. The kinds of failure did repeat: in the three-pass run all eight of one model&apos;s
+                failures were clarifying questions where a tool call was expected, and all eight of the other&apos;s
+                were
                 actions it should not have taken. All security checks passed for both.
               </p>
-              <p>The harness earned its place by catching regressions that review did not:</p>
+              <p>The evaluation caught regressions that I had missed in review:</p>
               <ul>
                 <li>
-                  Inserting one rule between two related instructions, with no change of wording, dropped one model from 17 to
-                  12 of 18 conversation and correction runs: it began answering a correction by creating a second reminder.
+                  Inserting one rule between two related instructions, with no change of wording, dropped one model
+                  from 17 to
+                  12 of 18 conversation and correction runs: it began answering a correction by creating a second
+                  reminder.
                   Moving the same sentence to the end of the block restored 17 of 18.
                 </li>
                 <li>
-                  Asked whether an email reminder had been delivered, the agent said yes on two of two runs when the provider
-                  had only accepted it. A rule on what &quot;sent&quot; means fixed it: those cases went from 7 of 10 to 10 of
+                  Asked whether an email reminder had been delivered, the agent said yes on two of two runs when the
+                  provider
+                  had only accepted it. A rule on what &quot;sent&quot; means fixed it: those cases went from 7 of 10
+                  to 10 of
                   10.
                 </li>
                 <li>A change to how &quot;self&quot; resolves broke one case and added 521 input tokens to every turn.</li>
               </ul>
               <p className="callout">
-                Limits: the cases are mine, the model provider is one, and in the pilot the host&apos;s own agent made the
+                Limits: the cases are mine, the model provider is one, and in the pilot the host&apos;s own agent made
+                the
                 scheduling calls, so this measures RemindrAI&apos;s agent rather than the path the pilot used.
               </p>
 
@@ -396,18 +436,20 @@ export default function RemindrAICaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                The median barely moves across two orders of magnitude, which is the partial index doing its job; the tail at
-                100K does not, and the drain rate falls by more than half. The benchmark excludes the queue and the providers,
-                and ran on one machine: the shape is the finding, not the numbers.
+                The median barely moves as the backlog grows a hundredfold, thanks to a partial index. The slowest
+                claims get much slower at 100K, and the drain rate falls by more than half. The benchmark leaves out
+                the queue and the providers and ran on one machine, so the trend is worth more than the exact numbers.
               </p>
 
               <h3>Failure injection</h3>
               <p>
-                Twenty-five tests run the scheduler against a real in-memory SQL engine rather than mocks: overlapping ticks,
+                Twenty-five tests run the scheduler against a real in-memory SQL engine rather than mocks: overlapping
+                ticks,
                 racing workers, a reaper meeting a live lock and a dead one, the backoff window, exhausted attempts and
-                re-queued dead letters, a cancellation racing a send, tenants under concurrency, and the database vanishing
-                mid-tick. They interleave on one connection, so they say nothing about multiple writers; that argument rests
-                on the claim&apos;s SQL, not on a test.
+                re-queued dead letters, a cancellation racing a send, tenants under concurrency, and the database
+                vanishing
+                mid-tick. They interleave on one connection, so they do not test multiple writers. For that case I rely
+                on how the claim&apos;s SQL is written.
               </p>
             </>
           ),
@@ -418,17 +460,20 @@ export default function RemindrAICaseStudy() {
           content: (
             <>
               <ul>
-                <li>No metrics or tracing stack: structured logs and a failing health check are all the operator has.</li>
+                <li>There is no metrics or tracing stack. The operator has structured logs and a health check.</li>
                 <li>One region, one database and no replicas.</li>
                 <li>
-                  One pilot consumer, H-FARM&apos;s Student Assistant, integrated through the portable adapter, and 22 sends on
+                  One pilot consumer, H-FARM&apos;s Student Assistant, integrated through the portable adapter, and 22
+                  sends on
                   the live deployment over a year: far too few to say anything about reliability in the field.
                 </li>
                 <li>An author-written evaluation set, one model provider, no user study and no penetration test.</li>
               </ul>
               <p>
-                The thesis ends with three directions: an MCP adapter so any agent framework can use the capability, letting
-                the agent author a user&apos;s preferences with explicit confirmation, and a second, external consumer to test
+                The thesis ends with three directions: an MCP adapter so any agent framework can use the capability,
+                letting
+                the agent author a user&apos;s preferences with explicit confirmation, and a second, external consumer
+                to test
                 whether the capability is as embeddable as its first one suggests.
               </p>
             </>

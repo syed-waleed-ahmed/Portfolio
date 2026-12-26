@@ -80,9 +80,9 @@ export default function FastApiNicheAssistantCaseStudy() {
           content: (
             <>
               <p>
-                Can a small model, fine-tuned on one framework&apos;s documentation, answer that framework&apos;s questions
-                usefully, and can it run as a real service on free tiers, with no GPU at inference? The project picks FastAPI,
-                a 1.5-billion-parameter code model, and a CPU-only deployment, and treats every answer as a draft for a
+                Can a small model, fine-tuned on the documentation of one framework, answer questions about it
+                usefully? And can it run as a real service on free tiers, without a GPU? I picked FastAPI, a
+                1.5-billion-parameter code model and a CPU-only deployment. Every answer is meant as a draft for a
                 developer who can read Python.
               </p>
             </>
@@ -103,16 +103,20 @@ export default function FastApiNicheAssistantCaseStudy() {
               <ul>
                 <li>
                   <strong>Training.</strong> LoRA rank 16, alpha 32, on all attention and MLP projections of
-                  Qwen2.5-Coder-1.5B-Instruct: 18.5M trainable parameters, 1.2% of the model. Three epochs with completion-only
+                  Qwen2.5-Coder-1.5B-Instruct: 18.5M trainable parameters, 1.2% of the model. Three epochs with
+                  completion-only
                   loss on a free Kaggle T4, about 28 minutes. One run, one seed.
                 </li>
                 <li>
-                  <strong>Serving.</strong> The merged model is quantized to Q4_K_M and served by llama.cpp behind FastAPI on
-                  Cloud Run (2 vCPU, 4 GiB, scaling to zero). Admission control counts tokens before a request is accepted, so an
+                  <strong>Serving.</strong> The merged model is quantized to Q4_K_M and served by llama.cpp behind
+                  FastAPI on
+                  Cloud Run (2 vCPU, 4 GiB, scaling to zero). Admission control counts tokens before a request is
+                  accepted, so an
                   over-long prompt gets a 400 rather than a crash, and a full queue gets a 429 with Retry-After.
                 </li>
                 <li>
-                  <strong>Edge.</strong> A Cloudflare Worker allow-lists routes, caps bodies at 64 KiB, rate-limits per key,
+                  <strong>Edge.</strong> A Cloudflare Worker allow-lists routes, caps bodies at 64 KiB, rate-limits per
+                  key,
                   caches answers for verified keys, and is the only caller the origin accepts.
                 </li>
               </ul>
@@ -128,27 +132,31 @@ export default function FastApiNicheAssistantCaseStudy() {
           content: (
             <ul>
               <li>
-                <strong>CPU and a 4-bit model instead of a GPU.</strong> It makes the service free to run and slow to answer.
-                About 7.6 tokens a second is acceptable for a documentation assistant; it would not be for chat.
+                <strong>CPU and a 4-bit model instead of a GPU.</strong> The service is free to run but slow to answer.
+                About 7.6 tokens a second is acceptable for a documentation assistant, though not for a chat.
               </li>
               <li>
-                <strong>Weights downloaded at boot, not baked into the image.</strong> The free container registry holds 0.5 GB;
-                the model is 1 GB. The service first tries a copy in a GitHub release, because the Hub limits downloads
-                per IP address and Cloud Run&apos;s are shared, and then the Hub itself at a pinned tag. Weights whose checksum
+                <strong>Weights downloaded at boot.</strong> The model is 1 GB and the free container registry holds
+                0.5 GB, so the weights are not in the image. The service first tries a copy in a GitHub release,
+                because the Hub limits downloads
+                per IP address and Cloud Run&apos;s are shared, and then the Hub itself at a pinned tag. Weights whose
+                checksum
                 does not match are refused.
               </li>
               <li>
-                <strong>The instance limit is the spend limit.</strong> One instance at most means the worst case is bounded by
-                construction; a budget alert only notifies.
+                <strong>The instance limit is the spend limit.</strong> With one instance at most, the bill has a
+                ceiling. A budget alert would only send a message.
               </li>
               <li>
-                <strong>HTTP/2 to the origin.</strong> Under HTTP/1.1 a client that gave up left its generation running and
-                blocked the next request for a minute; with HTTP/2 the disconnect reaches the app, and the request behind an
+                <strong>HTTP/2 to the origin.</strong> Under HTTP/1.1 a client that gave up left its generation running
+                and
+                blocked the next request for a minute; with HTTP/2 the disconnect reaches the app, and the request
+                behind an
                 abandoned one was answered in 1.3 s instead of 59.8 s.
               </li>
               <li>
-                <strong>Rate limiting that degrades instead of failing open.</strong> If the shared limiter is unreachable the
-                Worker falls back to per-instance limits rather than letting everything through.
+                <strong>Rate limiting that degrades instead of failing open.</strong> If the shared limiter is
+                unreachable, the Worker falls back to per-instance limits, so requests are still limited.
               </li>
             </ul>
           ),
@@ -160,16 +168,19 @@ export default function FastApiNicheAssistantCaseStudy() {
             <>
               <h3>The data and the metric</h3>
               <p>
-                There are 502 training pairs and 108 held-out evaluation items across 41 topics, 104 of them with code in the
+                There are 502 training pairs and 108 held-out evaluation items across 41 topics, 104 of them with code
+                in the
                 reference answer. The pairs are partly hand-written and partly drafted by AI agents from the FastAPI
-                documentation, and the evaluation set came from the same process; the files do not record which rows were
+                documentation, and the evaluation set came from the same process; the files do not record which rows
+                were
                 drafted. Overlap was checked lexically, which removed four near-duplicates, but semantic leakage was not
                 checked.
               </p>
               <p>
-                Each answer is scored on the share of required keywords it contains, the share of its Python blocks that parse,
-                and ROUGE-L against the reference, and the composite is their mean. It rewards answers that look like the
-                reference; it does not run the code or judge whether the advice is right.
+                Each answer is scored on the share of required keywords it contains, the share of its Python blocks
+                that parse,
+                and ROUGE-L against the reference, and the composite is their mean. It rewards answers that look like
+                the reference. It does not run the code or judge whether the advice is right.
               </p>
 
               <h3>Results</h3>
@@ -206,9 +217,12 @@ export default function FastApiNicheAssistantCaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                The first row is the one that says whether fine-tuning helped: same base model, same backend, same items. The
-                second is the comparison the deployed releases were judged on, and it mixes three changes at once (a stronger
-                base model, 151 more training rows and LoRA on the MLP layers), so it cannot be credited to any one of them.
+                The first row says whether fine-tuning helped, because the base model, the backend and the items are
+                the same. The
+                second is the comparison the deployed releases were judged on, and it mixes three changes at once (a
+                stronger
+                base model, 151 more training rows and LoRA on the MLP layers), so it cannot be credited to any one of
+                them.
                 The third is a negative result: adding retrieval to the base TinyLlama made no measurable difference.
               </p>
               <DataTable caption="The fine-tune against its base, by component (transformers fp16)">
@@ -238,31 +252,42 @@ export default function FastApiNicheAssistantCaseStudy() {
                 </tbody>
               </DataTable>
               <p>
-                Both tables use the scorer each run was scored with. The current scorer pairs code fences and reads code inside
-                numbered lists, which raises the base model&apos;s code validity on these answers. Re-scored with it, the
-                fine-tune beats its base by 0.096 (0.051 to 0.141; 81 items better, 27 worse), retrieval changes the composite
-                by -0.007, and the code-validity gain is 0.077 with an interval from -0.019 to 0.173, so that one gain is no
+                Both tables use the scorer each run was scored with. The current scorer pairs code fences and reads
+                code inside
+                numbered lists, which raises the base model&apos;s code validity on these answers. Re-scored with it,
+                the
+                fine-tune beats its base by 0.096 (0.051 to 0.141; 81 items better, 27 worse), retrieval changes the
+                composite
+                by -0.007, and the code-validity gain is 0.077 with an interval from -0.019 to 0.173, so that one gain
+                is no
                 longer clear on its own.
               </p>
               <p>
-                Quantization cost nothing measurable: the 4-bit model on llama.cpp scored 0.005 below the fp16 model, with an
-                interval from -0.046 to +0.035, though the two ran on different hardware. The intervals cover sampling of the
+                Quantization cost nothing measurable: the 4-bit model on llama.cpp scored 0.005 below the fp16 model,
+                with an
+                interval from -0.046 to +0.035, though the two ran on different hardware. The intervals cover sampling
+                of the
                 108 items only; there was one training run, so the spread between seeds is unknown.
               </p>
 
               <h3>How the gates actually work</h3>
               <p>
-                Gate 1 runs on Kaggle and requires the fine-tune to beat its own base model by at least 0.005. Gate 2 runs in CI
-                and lets a candidate through if it scores no more than 0.02 below the deployed model, re-scored on the same
-                runner. So a release can be slightly worse than the one it replaces; the gate stops regressions larger than
-                0.02, not every regression.
+                Gate 1 runs on Kaggle and requires the fine-tune to beat its own base model by at least 0.005. Gate 2
+                runs in CI
+                and lets a candidate through if it scores no more than 0.02 below the deployed model, re-scored on the
+                same
+                runner. So a release can be slightly worse than the one it replaces. The gate only stops regressions
+                larger than 0.02.
               </p>
 
               <h3>Where it fails</h3>
               <p>
-                Live, it has described a header as a query parameter and over-complicated a 201 response. Earlier releases
-                invented arguments that do not exist, and some answers still use the deprecated startup event. The weakest
-                topics are logging, deployment and rate limiting; the strongest gains over the previous release were in security
+                Live, it has described a header as a query parameter and over-complicated a 201 response. Earlier
+                releases
+                invented arguments that do not exist, and some answers still use the deprecated startup event. The
+                weakest
+                topics are logging, deployment and rate limiting; the strongest gains over the previous release were in
+                security
                 and websockets.
               </p>
             </>
@@ -273,7 +298,7 @@ export default function FastApiNicheAssistantCaseStudy() {
           title: "Limitations and next steps",
           content: (
             <ul>
-              <li>Confidently wrong answers remain common at this size; the README says to check them.</li>
+              <li>Confidently wrong answers are still common at this size, and the README says to check them.</li>
               <li>A lexical metric, an evaluation set from the same drafting process as the training data, and no human grading.</li>
               <li>One training run with one seed.</li>
               <li>The failover origins are configured but have never been deployed.</li>
