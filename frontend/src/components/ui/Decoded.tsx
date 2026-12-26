@@ -1,26 +1,27 @@
 import { useEffect, useRef } from "react";
+import { lessMotion } from "@/later.ts";
 
 const SETTLE = 0.6; // seconds
 const NOISE = "abcdefghijklmnopqrstuvwxyz0123456789{}[]()<>/=+*#";
 
 // A heading that comes into view as noise and settles into its words from left
-// to right, as the portrait and the lines do. The words are in the page
+// to right, as the portrait settles out of its own. The words are in the page
 // throughout; without the script, or with reduced motion, they simply stand.
 export default function Decoded({ children: text }: { children: string }) {
   const root = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    if (lessMotion()) return;
     const span = root.current!;
     const heading = span.parentElement!;
     const letters = span.firstChild as Text;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let started = 0;
 
     const rest = () => {
       letters.data = text;
       heading.removeAttribute("aria-label");
-      heading.style.height = "";
+      heading.style.height = heading.style.whiteSpace = "";
     };
     const draw = (now: number) => {
       started ||= now;
@@ -33,8 +34,11 @@ export default function Decoded({ children: text }: { children: string }) {
     const watcher = new IntersectionObserver(([entry]) => {
       if (!entry!.isIntersecting) return;
       watcher.disconnect();
-      // Its height holds, and it keeps its name for a screen reader.
+      // Its height holds, and it keeps its name for a screen reader. The noise
+      // is wider than the words: on a line of its own it would fall onto what is
+      // under the heading.
       heading.style.height = `${heading.offsetHeight}px`;
+      if (span.getClientRects().length === 1) heading.style.whiteSpace = "nowrap";
       heading.setAttribute("aria-label", text);
       frame = requestAnimationFrame(draw);
     });

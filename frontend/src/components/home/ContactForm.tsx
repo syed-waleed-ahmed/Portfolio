@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LuCircleAlert, LuCircleCheck, LuShieldCheck, LuTriangleAlert } from "react-icons/lu";
 import PrivacyNote, { PRIVACY_NOTE } from "@/components/home/PrivacyNote";
-import { useTurnstile } from "@/components/home/useTurnstile";
+import { useTurnstile } from "@/components/home/useTurnstile.ts";
 import type { Content } from "@/content/en.ts";
 import { PERSON } from "@/content/site.ts";
+import { lessMotion } from "@/later.ts";
 import {
   CONTACT_ENDPOINT,
   contactErrors,
@@ -27,6 +28,8 @@ const lengthOf = (form: HTMLFormElement) => valuesOf(form).message!.length;
 // working, and past the timeout it gives up and points at email.
 const SLOW_NOTICE_MS = 5000;
 const TIMEOUT_MS = 20000;
+// How long the news that a message is sent waits for its letters to fly.
+const FAREWELL_MS = 400;
 
 // How a send ended and what the form says about it. An error is one the
 // visitor can correct, a warning is not.
@@ -74,6 +77,18 @@ async function send(values: Record<string, string>, token: string, words: Words)
   }
 }
 
+// The letters of a sent message leave the box (depart.ts), before it is emptied.
+// They are only a picture of it: where they fail, or are not there soon, the
+// form goes on without them.
+async function farewell(form: HTMLFormElement, flight: Promise<typeof import("@/components/home/depart.ts") | null>) {
+  const late = new Promise<null>((resolve) => setTimeout(resolve, FAREWELL_MS, null));
+  try {
+    (await Promise.race([flight, late]))?.depart(form.elements.namedItem("message") as HTMLTextAreaElement);
+  } catch {
+    // Nobody sees them go. The message is sent all the same.
+  }
+}
+
 export default function ContactForm() {
   const words = useContent().words.form;
   const [count, setCount] = useState(0);
@@ -94,8 +109,8 @@ export default function ContactForm() {
     // A browser can put text back after this, but not after pageshow.
     const recount = () => setCount(lengthOf(form));
     recount();
-    window.addEventListener("pageshow", recount);
-    return () => window.removeEventListener("pageshow", recount);
+    addEventListener("pageshow", recount);
+    return () => removeEventListener("pageshow", recount);
   }, []);
 
   useEffect(() => {
@@ -141,8 +156,11 @@ export default function ContactForm() {
       setState({ status: CHECK_STATUS[check.problem], feedback: words[check.problem] });
       return;
     }
+    // How a sent message leaves, loaded while it is being sent.
+    const flight = lessMotion() ? null : import("@/components/home/depart.ts").catch(() => null);
     const outcome = await send(values, check.token, words);
     if (outcome.status === "sent") {
+      if (flight) await farewell(form, flight);
       form.reset();
       setCount(0);
     }

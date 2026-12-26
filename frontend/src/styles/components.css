@@ -36,6 +36,7 @@
     border: 1px solid var(--color-accent);
     border-radius: var(--radius-sm);
     background-color: var(--color-accent);
+    cursor: var(--cursor-hand-on, pointer);
     color: var(--color-accent-ink);
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
@@ -47,7 +48,9 @@
       background-color: var(--color-accent-hover);
       border-color: var(--color-accent-hover);
       color: var(--color-accent-ink);
-      transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
+      transition:
+        background-color var(--duration) var(--ease),
+        border-color var(--duration) var(--ease);
     }
 
     /* Pressed: the outline darkens, on either kind of button. */
@@ -177,7 +180,7 @@
 }
 
 @layer utilities {
-/* ===== Glass =====
+  /* ===== Glass =====
      A pane over the page: what passes under it is frosted, and where the
      browser can, bent at the rim (components/ui/glass.ts). The tint keeps the
      words on it at 7:1 whatever is below, and stops short of the rim, which is
@@ -229,13 +232,50 @@
     }
   }
 
+  /* Back to the top: beside the bar, or over its end where that takes the whole
+     window, so that nothing moves when it comes. */
+  .dock__up {
+    position: absolute;
+    inset: auto 0 calc(100% + var(--space-2)) auto;
+    /* Over the page's text on a phone, so no larger than a finger needs. */
+    width: var(--tap-target);
+    height: var(--tap-target);
+    font-size: 1.25rem;
+
+    @media (min-width: 36rem) {
+      inset: 0 calc(100% + var(--space-2)) auto auto;
+      width: var(--dock-height);
+      height: var(--dock-height);
+      font-size: 1.375rem;
+    }
+
+    @media (scripting: enabled) {
+      &:not([data-away]) {
+        visibility: hidden;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-away] {
+        animation: dock-up 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+      }
+    }
+  }
+
+  @keyframes dock-up {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+
   .glass__filters {
     position: absolute;
     width: 0;
     height: 0;
   }
 
-    .visually-hidden {
+  .visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;

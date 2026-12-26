@@ -8,9 +8,9 @@
   font-weight: 100 900;
   font-display: swap;
   src: url("/fonts/hanken-grotesk-latin-wght.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
 }
 
 /* Metric-matched fallback: Hanken Grotesk's advance widths are within 1% of
@@ -65,7 +65,6 @@
     background: none;
     border: 0;
     padding: 0;
-    cursor: pointer;
   }
 
   ul,
@@ -79,6 +78,11 @@
 }
 
 @layer base {
+  /* What falls or swings past the edge of the window does not widen the page. */
+  main {
+    overflow-x: clip;
+  }
+
   /* From one page to another: the old one makes room, the new one comes up. It
      works only with this stylesheet early in the head (scripts/prerender.mjs). */
   @media (prefers-reduced-motion: no-preference) {
@@ -98,6 +102,56 @@
   @keyframes page-out {
     to {
       opacity: 0;
+    }
+  }
+
+  /* To a project, and from one to the next, the new page is drawn over the old
+     one from the right, the caret at its edge; back to all of them it is drawn
+     away again (public/before.js says which). The dock stays where it is. */
+  .dock {
+    view-transition-name: dock;
+  }
+
+  :root[data-goes] {
+    &::view-transition-group(root) {
+      animation-duration: 0.45s;
+    }
+
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation-delay: 0s;
+      animation-duration: 0.45s;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+      mix-blend-mode: normal;
+    }
+
+    &::view-transition-old(root) {
+      animation-direction: reverse;
+    }
+  }
+
+  :root[data-goes="on"]::view-transition-new(root),
+  :root[data-goes="back"]::view-transition-old(root) {
+    z-index: 1;
+    border-inline-start: 0.5rem solid var(--color-accent);
+    animation-name: page-over;
+  }
+
+  :root[data-goes="on"]::view-transition-old(root),
+  :root[data-goes="back"]::view-transition-new(root) {
+    animation-name: page-under;
+  }
+
+  @keyframes page-over {
+    from {
+      translate: 100%;
+    }
+  }
+
+  @keyframes page-under {
+    from {
+      opacity: 0.4;
+      translate: -28%;
     }
   }
 
@@ -137,6 +191,36 @@
 
     @media (prefers-reduced-motion: reduce) {
       scroll-behavior: auto;
+    }
+  }
+
+  /* The scroll bar, as what the page is written with: a pile of carets on a
+     dotted line. Where only its colours can be set, they are the page's. */
+  @media (pointer: fine) {
+    @supports not selector(::-webkit-scrollbar) {
+      html {
+        scrollbar-color: var(--color-accent) var(--color-bg);
+      }
+    }
+
+    html::-webkit-scrollbar {
+      width: 14px;
+    }
+
+    html::-webkit-scrollbar-track {
+      background: repeating-linear-gradient(var(--color-rule-strong) 0 2px, transparent 2px 10px) 50% 0 / 2px 100% no-repeat var(--color-bg);
+    }
+
+    html::-webkit-scrollbar-thumb {
+      min-height: 64px;
+      border: 0 solid transparent;
+      border-width: 2px 3px;
+      background: repeating-linear-gradient(var(--color-accent) 0 13px, transparent 13px 16px) padding-box;
+
+      &:hover,
+      &:active {
+        border-width: 2px 1px;
+      }
     }
   }
 
@@ -188,6 +272,40 @@
     }
   }
 
+  /* The pointer is in the theme's colours (components/layout/pointer.ts), and
+     the browser's own until those are there. A page that says which pointer it
+     has must also say where there is text. */
+  html {
+    cursor: var(--cursor, auto);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  dt,
+  dd,
+  th,
+  td,
+  figcaption,
+  input,
+  textarea,
+  li:not(:has(*)) {
+    cursor: var(--cursor-text, text);
+  }
+
+  a,
+  button,
+  summary,
+  label {
+    cursor: var(--cursor-hand, pointer);
+
+    & * {
+      cursor: inherit;
+    }
+  }
+
   /* A second tap on a control is a second tap, never a zoom. */
   a,
   button,
@@ -233,7 +351,10 @@
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      /* None at all, not a very short one: that would run for every property,
+         and a colour read back in the same moment (colourOf in ui/gl.ts)
+         would still be the one before. */
+      transition-duration: 0s !important;
     }
   }
 }

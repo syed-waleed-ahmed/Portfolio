@@ -83,16 +83,21 @@ test("the message counts its characters against the limit, grows with its text a
 test("the form is as tall with errors as without, on every screen and in both languages", async ({ page }) => {
   const heightOf = () => page.locator(".contact-form").evaluate((form) => form.getBoundingClientRect().height);
   for (const path of ["/", "/it/"]) {
-    for (const width of [320, 390, 640, 768, 1024, 1440, 2560]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(path);
-      await hydrated(page);
-      const before = await heightOf();
-      await page.locator("#email").fill("jane@example"); // the longest of its errors
-      await page.locator(".contact-form button[type=submit]").click();
-      await expect(page.locator(".field__error")).toHaveCount(4);
-      expect(await heightOf(), `${path} at ${width}`).toBeCloseTo(before, 1);
-    }
+    await page.goto(path);
+    await hydrated(page);
+    const heights = async () => {
+      const seen: Record<number, number> = {};
+      for (const width of [320, 390, 640, 768, 1024, 1440, 2560]) {
+        await page.setViewportSize({ width, height: 800 });
+        seen[width] = Math.round(await heightOf());
+      }
+      return seen;
+    };
+    const before = await heights();
+    await page.locator("#email").fill("jane@example"); // the longest of its errors
+    await page.locator(".contact-form button[type=submit]").click();
+    await expect(page.locator(".field__error")).toHaveCount(4);
+    expect(await heights(), path).toEqual(before);
   }
 });
 

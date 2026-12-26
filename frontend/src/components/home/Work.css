@@ -80,10 +80,15 @@
   .plate {
     display: grid;
     justify-content: start;
-    overflow: clip;
+    contain: strict;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     line-height: 1.35;
+    /* Its columns and rows (scenes.ts). Left to find its size with every picture,
+       inside a size container, Safari's engine takes the page for shorter than it
+       is and does not scroll to the end of it. */
+    width: 36ch;
+    height: 12lh;
 
     /* Its 36 characters do not fit the narrowest phones at a readable size. */
     @container (max-width: 19.99rem) {
@@ -101,11 +106,12 @@
   }
 
   .plate__dim {
-    color: var(--color-rule-strong);
+    color: var(--color-ink-muted);
   }
 
   .plate__ink {
-    color: var(--color-ink);
+    font-weight: var(--weight-bold);
+    color: var(--color-ink-strong);
   }
 
   .plate__hot {

@@ -7,8 +7,7 @@ import { shownSkills } from "./content/skills.ts";
 import { contentIn, metaFor, projectIn } from "./meta.ts";
 import { absoluteUrl, caseStudyPath, homePath, LOCALES, pathFor, type Route } from "./routes.ts";
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // One graph per page, so every "@id" a node points to is defined in the same
 // document and a reader of the markup never has to join script elements.
@@ -163,7 +162,9 @@ export function renderHead(route: Route): string {
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     meta.indexable ? `<link rel="canonical" href="${url}" />` : `<meta name="robots" content="noindex" />`,
-    ...(meta.indexable ? [...alternates, ["x-default", alternates[0]![1]] as const].map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}" />`) : []),
+    ...(meta.indexable
+      ? [...alternates, ["x-default", alternates[0]![1]] as const].map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}" />`)
+      : []),
     `<meta property="og:type" content="${meta.type === "article" ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="${escapeHtml(PERSON.name)}" />`,
     `<meta property="og:locale" content="${route.locale === "it" ? "it_IT" : "en_GB"}" />`,
@@ -178,9 +179,7 @@ export function renderHead(route: Route): string {
   ];
   if (route.kind === "home") {
     // Fetched at the priority of the image it is: the portrait the hero shows.
-    tags.push(
-      `<link rel="preload" as="image" type="image/avif" imagesrcset="${PORTRAIT.avif}" imagesizes="${PORTRAIT.sizes}" fetchpriority="high" />`
-    );
+    tags.push(`<link rel="preload" as="image" type="image/avif" imagesrcset="${PORTRAIT.avif}" imagesizes="${PORTRAIT.sizes}" fetchpriority="high" />`);
   }
   const nodes = structuredData(route);
   if (nodes.length) tags.push(jsonLd(nodes));

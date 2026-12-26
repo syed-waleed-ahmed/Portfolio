@@ -1,47 +1,54 @@
 import { useEffect, useRef, useState } from "react";
-import tall from "@/assets/hero/opening-tall.webm";
-import wide from "@/assets/hero/opening-wide.webm";
-import { FLIGHT, leaving } from "@/components/home/handover.ts";
+import { leaving } from "@/components/home/handover.ts";
 import { useContent } from "@/useContent.ts";
 
-const PATIENCE = 3000; // milliseconds a visitor waits for a film that does not come
+const PATIENCE = 3000; // milliseconds a visitor waits for a script that does not come
 const SLOW = 0.05; // seconds: a longer frame slows the film down
 const LATE = 2; // seconds behind, on a slow computer, after which it is ended
 
-// The page opens like a film: out of a storm of glass pages and characters
-// comes a joke about the trade, set in the code that draws it (title.ts); it
-// breaks up into a ring, and the ring falls into the portrait, which is then
-// drawn from what the film was made of (tokenPortrait.ts). Who and what the page
-// is about is in the heading below, so all of this is only a picture.
+// The cup, as code would draw it. The waves are where the coffee goes.
+const CUP = [
+  "    )    (    )      ",
+  "   (      )  (       ",
+  "|~~~~~~~~~~~~~~~~|--.",
+  "|~~~~~~~~~~~~~~~~|  |",
+  "|~~~~~~~~~~~~~~~~|  |",
+  "|~~~~~~~~~~~~~~~~|--'",
+  " \\~~~~~~~~~~~~~~/    ",
+  "  `------------'     ",
+];
+
+// The page opens with the caret alone. It falls onto an empty window, writes
+// where all of this works, while the coffee is poured, wipes the line away and
+// opens into the page (brew.ts), where the portrait is just being drawn
+// (tokenPortrait.ts). Who and what the page is about is in the heading below, so
+// all of this is only a picture.
 //
-// It covers the page for about five seconds, and the page does not scroll until
-// it is over (Hero.css); Escape ends it. Whether it plays at all is decided in
-// public/opening.js. Without a graphics card it does not.
+// It covers the page for less than five seconds, and the page does not scroll
+// until it is over (Opening.css); Escape ends it. Whether it plays at all is
+// decided in public/opening.js.
 export default function Opening() {
-  const { opening } = useContent().words;
-  const cover = useRef<HTMLDivElement>(null);
-  const film = useRef<HTMLVideoElement>(null);
-  const line = useRef<HTMLCanvasElement>(null);
+  const { says, coffee } = useContent().words.opening;
+  const root = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const player = film.current!;
+    const page = document.documentElement;
+    const stop: (() => void)[] = [];
     let ended = false;
     let frame = 0;
 
     const finish = (whole: boolean) => {
       ended = true;
       cancelAnimationFrame(frame);
+      for (const end of stop) end();
       leaving.reach(whole);
-      delete root.dataset.opening;
+      delete page.dataset.opening;
       history.scrollRestoration = "auto";
       setOver(true);
     };
-    if (root.dataset.opening !== "on") return finish(false);
-    root.dataset.opening = "playing";
-    // Asked for only now: whoever does not see the film does not load it.
-    player.src = innerWidth < innerHeight ? tall : wide;
+    if (page.dataset.opening !== "on") return finish(false);
+    page.dataset.opening = "playing";
     scrollTo({ top: 0, behavior: "instant" });
     try {
       sessionStorage.setItem("opened", "");
@@ -52,54 +59,27 @@ export default function Opening() {
     const quit = () => {
       if (ended) return;
       ended = true;
+      cancelAnimationFrame(frame);
       leaving.reach(false);
-      for (const part of [player, line.current!]) part.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" });
-      cover.current!.animate({ opacity: [1, 0] }, { duration: 300, fill: "forwards" }).finished.then(
+      root.current!.animate({ opacity: [1, 0] }, { duration: 250, fill: "forwards" }).finished.then(
         () => finish(false),
         () => {}
       );
     };
 
     const play = async () => {
-      const fonts = document.fonts.load("800 40px 'Hanken Grotesk'");
-      const [{ HOLD, LEAVES, title }] = await Promise.all([import("@/components/home/title.ts"), fonts]);
-      const drawing = ended ? null : title(line.current!, opening);
-      if (!drawing) return quit();
+      const fonts = document.fonts.load("700 40px 'Hanken Grotesk'");
+      // Asked for only now: whoever does not see the film does not load it.
+      const [{ brew }] = await Promise.all([import("@/components/home/brew.ts"), fonts]);
+      if (ended) return;
       clearTimeout(waiting);
+      const film = brew(root.current!);
 
-      // Where the film is when the line has stood this long.
-      const inFilm = (now: number) => (now < HOLD.from ? now : Math.max(HOLD.from, now - HOLD.for));
-      const start = () => player.play().catch(() => {}); // the line does without it
-      let held = false;
-      let time = 0;
+      let time = film.fallen();
       let late = 0;
       let last = 0;
+      let ready = false;
       let left = false;
-      let ring = 0;
-      let nest: [number, number, number, number] = [0, 0, 0, 0];
-
-      // The ring fills the film's shorter side. It goes into the middle of the
-      // photo and is gone as it gets there.
-      const leave = () => {
-        left = true;
-        leaving.reach(true);
-        const from = player.getBoundingClientRect();
-        const photo = document.querySelector(".portrait img")!.getBoundingClientRect();
-        const x = photo.left + photo.width / 2 - (from.left + from.width / 2);
-        const y = photo.top + photo.height / 2 - (from.top + from.height / 2);
-        const scale = (photo.width * 0.7) / Math.min(from.width, from.height);
-        nest = [x, y, photo.width / 2, photo.height / 2];
-        const timing = { duration: FLIGHT * 1000, easing: "cubic-bezier(0.6, 0, 0.2, 1)", fill: "forwards" } as const;
-        cover.current!.animate({ opacity: [1, 0] }, { ...timing, easing: "ease-in" });
-        document
-          .querySelector(".hero__copy")
-          ?.animate({ transform: ["translateY(2rem)", "none"] }, { duration: FLIGHT * 1300, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
-        player.animate({ opacity: [1, 0] }, { ...timing, easing: "cubic-bezier(0.8, 0, 0.9, 0.6)" });
-        player.animate({ transform: ["none", `translate(${x}px, ${y}px) scale(${scale})`] }, timing).finished.then(
-          () => finish(true),
-          () => {}
-        );
-      };
 
       const draw = (now: number) => {
         if (last) {
@@ -109,42 +89,36 @@ export default function Opening() {
         }
         last = now;
         if (late > LATE && !left) return quit();
-        // The line keeps time with the film, where there is one.
-        const waits = time > HOLD.from && time < HOLD.from + HOLD.for;
-        if (waits !== held) {
-          held = waits;
-          if (held) player.pause();
-          else start();
+        // The portrait and the ground take a moment to get ready, so they do it
+        // while the caret stands there with nothing to say.
+        if (time >= film.bare && !ready) {
+          ready = true;
+          leaving.reach(true);
         }
-        const behind = player.currentTime - inFilm(time);
-        if (!player.paused && !left && Math.abs(behind) < 0.5) time += behind * 0.1;
-        if (time >= LEAVES && !left) leave();
-        const { width, height } = player.getBoundingClientRect();
-        if (!left) ring = Math.min(width, height) * 0.38;
-        drawing.draw(time, ring, nest);
+        if (time >= film.over) return finish(true);
+        if (time < film.opens) film.show(time);
+        else if (!left) {
+          left = true;
+          film.open();
+        }
         frame = requestAnimationFrame(draw);
       };
 
-      const run = () => {
-        if (document.hidden) return player.pause();
-        last = 0;
-        if (Math.abs(player.currentTime - inFilm(time)) > 0.1) player.currentTime = inFilm(time);
-        if (!held) start();
-      };
-      document.addEventListener("visibilitychange", run);
-      stop.push(() => document.removeEventListener("visibilitychange", run));
-      run();
+      // It waits while nobody looks.
+      const seen = () => (last = 0);
+      document.addEventListener("visibilitychange", seen);
+      stop.push(() => document.removeEventListener("visibilitychange", seen));
       frame = requestAnimationFrame(draw);
     };
 
     const waiting = window.setTimeout(quit, PATIENCE);
-    const stop = [() => clearTimeout(waiting)];
     const wideAtFirst = innerWidth;
     const turned = () => innerWidth !== wideAtFirst && quit();
     const escape = ({ key }: KeyboardEvent) => key === "Escape" && quit();
     addEventListener("resize", turned);
     addEventListener("keydown", escape);
     stop.push(
+      () => clearTimeout(waiting),
       () => removeEventListener("resize", turned),
       () => removeEventListener("keydown", escape)
     );
@@ -153,14 +127,39 @@ export default function Opening() {
       cancelAnimationFrame(frame);
       for (const end of stop) end();
     };
-  }, [opening]);
+  }, []);
 
   if (over) return null;
   return (
-    <div className="opening" aria-hidden="true">
-      <div ref={cover} className="opening__cover" />
-      <video ref={film} className="opening__film" tabIndex={-1} muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback />
-      <canvas ref={line} className="opening__line" />
+    <div ref={root} className="opening" aria-hidden="true">
+      <div className="opening__glow" />
+      <div className="opening__half" />
+      <div className="opening__half" />
+      <div className="opening__set">
+        <pre className="opening__cup">
+          <span className="opening__pour">{coffee.repeat(24)}</span>
+          {CUP.map((row, i) => {
+            const [before, waves, after] = row.split(/(~+)/);
+            return (
+              <span key={i}>
+                {before}
+                {waves && <b>{coffee.repeat(4).slice((i * 3) % coffee.length, ((i * 3) % coffee.length) + waves.length)}</b>}
+                {after}
+              </span>
+            );
+          })}
+        </pre>
+        <p className="opening__words">
+          <span className="opening__caret" />
+          {says.map((line) => (
+            <span key={line}>
+              {[...line].map((letter, i) => (
+                <i key={i}>{letter}</i>
+              ))}
+            </span>
+          ))}
+        </p>
+      </div>
     </div>
   );
 }

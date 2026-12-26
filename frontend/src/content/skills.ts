@@ -3,7 +3,7 @@
 // names where. "Familiar" means coursework or trainee-level use with nothing
 // on the site to inspect. Tools the CVs no longer list are not here.
 
-export interface SkillGroup {
+interface SkillGroup {
   name: string;
   skills: string[];
   // Where the work on this site shows the group, by project slug or role.

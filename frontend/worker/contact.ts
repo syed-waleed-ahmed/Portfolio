@@ -4,14 +4,7 @@
 // a script without a person behind it costs no one any quota either; then the
 // client's rate limit, then the honeypot, then the day's cap for everyone,
 // then the send.
-import {
-  CONTACT_ENDPOINT,
-  HONEYPOT,
-  TURNSTILE_FIELD,
-  TURNSTILE_MAX_TOKEN,
-  validateContact,
-  type ContactValues,
-} from "../src/shared/contact.ts";
+import { CONTACT_ENDPOINT, HONEYPOT, TURNSTILE_FIELD, TURNSTILE_MAX_TOKEN, validateContact, type ContactValues } from "../src/shared/contact.ts";
 import { answerWithJson, answerWithPage } from "./answers.ts";
 import { mailerConfigured, turnstileConfigured, type Env } from "./env.ts";
 import { clientKey, countClient, countEveryone, type Verdict } from "./limiter.ts";

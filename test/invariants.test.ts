@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { projects } from "../frontend/src/content/projects.ts";
 import { SITE } from "../frontend/src/content/site.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -204,21 +205,70 @@ test("the API sends the same HSTS header as the pages", () => {
   assert.equal(api, pages, "worker/answers.ts and public/_headers state different HSTS values");
 });
 
-// ----- Demo videos ----------------------------------------------------------
+// ----- Demo films -----------------------------------------------------------
+
+// The elements of a WebM file up to its first frames: each has an id, whose first
+// byte tells how long it is, and a size written in the same way.
+const HOLDS_OTHERS = new Set(["18538067", "1549a966", "1654ae6b", "ae"]); // the whole, what it is, its tracks, a track
+const CLUSTER = "1f43b675";
+function headerOf(file: string) {
+  const bytes = readFileSync(join(ROOT, file));
+  const found: { id: string; body: Buffer }[] = [];
+  const read = (from: number, to: number) => {
+    let at = from;
+    while (at < to) {
+      const idLength = Math.clz32(bytes[at]!) - 23;
+      const id = bytes.toString("hex", at, at + idLength);
+      at += idLength;
+      const sizeLength = Math.clz32(bytes[at]!) - 23;
+      const size = Number(BigInt(`0x${bytes.toString("hex", at, at + sizeLength)}`) & ((1n << BigInt(7 * sizeLength)) - 1n));
+      at += sizeLength;
+      found.push({ id, body: bytes.subarray(at, at + size) });
+      if (id === CLUSTER) return;
+      if (HOLDS_OTHERS.has(id)) {
+        read(at, Math.min(to, at + size));
+        if (found.at(-1)!.id === CLUSTER) return;
+      }
+      at += size;
+    }
+  };
+  read(0, bytes.length);
+  const all = (id: string) => found.filter((element) => element.id === id).map(({ body }) => body);
+  return { size: bytes.length, all, has: (id: string) => all(id).length > 0 };
+}
+
+test("each project has a demo film and its poster in both languages, and there is no other", () => {
+  const wanted = projects.flatMap(({ slug }) => [slug, `${slug}.it`]).flatMap((name) => [`${name}.webm`, `${name}.webp`]);
+  assert.deepEqual(readdirSync(join(ROOT, "frontend/src/assets/demos")).sort(), wanted.sort());
+});
+
+// Nobody waits for one or watches it to the end otherwise, and a page that begins to speak is closed.
+test("a demo film is under 45 seconds and 3 MB, and silent", () => {
+  for (const film of walk("frontend/src/assets/demos", (path) => extname(path) === ".webm")) {
+    const { size, all } = headerOf(film);
+    assert.ok(size < 3_000_000, `${film} is ${(size / 1e6).toFixed(1)} MB`);
+    const [length] = all("4489");
+    assert.ok(length, `${film} does not say how long it is`);
+    const tick = all("2ad7b1")[0]?.readUIntBE(0, all("2ad7b1")[0]!.length) ?? 1_000_000; // nanoseconds
+    const seconds = ((length.length === 8 ? length.readDoubleBE() : length.readFloatBE()) * tick) / 1e9;
+    assert.ok(seconds > 5 && seconds < 45, `${film} is ${seconds.toFixed(1)} seconds long`);
+    assert.deepEqual(
+      all("83").map((kind) => kind[0]),
+      [1],
+      `${film} must hold one track, of pictures`
+    );
+  }
+});
 
 // With the index at the end, where FFmpeg puts it unless told otherwise, WebKit
 // fails when a visitor jumps ahead as soon as the video starts.
-test("each demo video has a poster, and every video's index comes before its frames", () => {
-  const CLUSTER = Buffer.from("1f43b675", "hex");
-  const CUES = Buffer.from("1c53bb6b", "hex");
-  const videos = walk("frontend/src/assets", (path) => extname(path) === ".webm");
-  assert.ok(videos.length > 0);
-  for (const video of videos) {
-    if (video.includes("/demos/")) assert.ok(existsSync(join(ROOT, video.replace(".webm", ".webp"))), `${video} has no poster`);
-    const bytes = readFileSync(join(ROOT, video));
-    const header = bytes.subarray(0, bytes.indexOf(CLUSTER));
-    // The header's table of contents names the index once, wherever it is.
-    assert.ok(header.indexOf(CUES, header.indexOf(CUES) + 1) > 0, `${video}: write it with -cues_to_front 1 (docs/design.md, Generated assets)`);
+test("a film's index comes before its frames", () => {
+  const films = walk("frontend/src/assets", (path) => extname(path) === ".webm");
+  assert.ok(films.length > 0);
+  for (const film of films) {
+    const { has } = headerOf(film);
+    assert.ok(has(CLUSTER), `${film} holds no frames`);
+    assert.ok(has("1c53bb6b"), `${film}: its index belongs in front (docs/design.md, Generated assets)`);
   }
 });
 

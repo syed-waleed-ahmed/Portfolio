@@ -1,24 +1,23 @@
 import { ground } from "@/components/layout/turn.ts";
+import { smooth } from "@/components/ui/ease.ts";
 import { colourOf, glyphSheet, inSoftware, placesOf, programOf } from "@/components/ui/gl.ts";
 
 // Behind every page, a program types itself out: the listing is this file's
 // own shader, so what draws the background is what the background says. Many
-// lines are written at once; each fades behind its caret. It opens as noise
-// and settles, like the portrait, and it keeps clear of whatever is written on
-// the page. Between two sections the page's ground changes colour (turn.ts),
+// lines are written at once; each fades behind its caret. It keeps clear of
+// whatever is written on the page. Between two sections the page's ground changes colour (turn.ts),
 // character by character, from the pointer outwards.
 //
 // It never moves on its own for longer than five seconds, so it needs no pause
 // control (WCAG 2.2.2): the opening ends, and after that the pointer, a press
 // and scrolling set the carets going, and they come to rest again.
 //
-// Around the portrait it has a second thing to do. The noise of the whole
-// window draws together there, where the portrait comes out of it, and after
-// that the lines beside it are read into it, word by word from both sides:
+// Around the portrait it has a second thing to do: the lines beside it are read
+// into it, word by word from both sides:
 // what he is set in is what the page behind him says.
 
-const OPENING = 2.2; // seconds, noise to code
-const RUN = 3; // seconds the opening keeps the carets going
+const OPENING = 0.8; // seconds until it is all there
+const RUN = 2.2; // seconds the opening keeps the carets going
 const TRAIL = 12; // pushes of the pointer that count at once
 const EASE = 1.8; // seconds for a push to wear off
 const COLUMN = 84; // characters to a column of the listing
@@ -37,7 +36,7 @@ uniform vec2 cell;
 uniform float ratio;
 uniform float time;
 uniform float scroll;
-uniform float signal;      // 0 is noise, 1 is code
+uniform float there;       // it comes up with the page
 uniform float turn;
 uniform int pushed;
 uniform vec4 pushes[12];   // where the pointer was, how far it went
@@ -115,10 +114,9 @@ void main() {
   light = max(light, heat * 0.95);
 
   // Beside the portrait the words of a line run towards it, and in.
-  float ran = 0.0, close = 0.0;
+  float ran = 0.0;
   if (face.z > 0.0) {
     vec2 off = middle - face.xy;
-    close = exp(-1.2 * length(off / face.zw));
     float shift = -sign(off.x) * floor(time * mix(14.0, 34.0, hash(vec3(line, 9.0, 0.0))));
     float word = floor((spot.x - shift) / 9.0 + hash(vec3(line, 10.0, 0.0)));
     float read = fed * smoothstep(1.2, 0.8, abs(off.y) / face.w)
@@ -137,13 +135,8 @@ void main() {
   float row = mod(from.y + floor(hash(vec3(column, 8.0, 0.0)) * lines.y), lines.y);
   vec2 mark = texelFetch(code, ivec2(mod(from.x, lines.x), row), 0).rg;
 
-  // Noise first, as the portrait begins; the same formula. It is over last
-  // where the portrait is.
-  float own = clamp(signal * (1.0 + close) - close, 0.0, 1.0);
-  float raw = pow(hash(vec3(spot, 40.0 + turn)), mix(6.0, 2.5, close));
-  light = sqrt(own) * light + sqrt(1.0 - own) * raw * 0.8;
-  bool lost = hash(vec3(spot, 21.0)) > own * 1.001
-           || heat > 0.25 + hash(vec3(spot, 22.0));
+  // What is stirred is lost for a moment.
+  bool lost = heat > 0.25 + hash(vec3(spot, 22.0));
   float letter = lost ? floor(1.0 + hash(vec3(spot, 60.0 + turn)) * 93.0) : mark.r * 255.0;
 
   // Draw it.
@@ -154,8 +147,8 @@ void main() {
   vec3 tint = mix(plain, bright, strong);
   // Faint: it is the ground, and what the page says stands in front of it.
   float show = ink * light * mix(0.4, 0.55, heat);
-  float block = caret * signal * step(0.12, inside.y) * step(inside.y, 0.92);
-  show = max(show, block * 0.3);
+  float block = caret * step(0.12, inside.y) * step(inside.y, 0.92);
+  show = max(show, block * 0.3) * there;
   tint = mix(tint, bright, block);
   colour = vec4(mix(under, tint, clamp(show * clear, 0.0, 1.0)), 1.0);
 }`.replace("COLUMN.0", `${COLUMN}.0`);
@@ -164,8 +157,9 @@ void main() {
 // the language's own words, which an editor would colour.
 const OWN = /\b(?:precision|highp|uniform|sampler2D|float|int|uint|uvec3|ivec[23]|vec[234]|bool|void|out|return|for)\b|#\S+/g;
 
-function listing() {
-  const lines = FRAGMENT.split("\n");
+function listing(said: string[] = []) {
+  // What the visitor writes takes two lines of every three.
+  const lines = FRAGMENT.split("\n").map((line, y) => (said.length && y % 3 ? said[(y - (y % 3)) % said.length] || line : line));
   const data = new Uint8Array(COLUMN * lines.length * 2);
   lines.forEach((line, y) => {
     const own = [...line.matchAll(OWN)];
@@ -182,9 +176,10 @@ function listing() {
 
 type Written = { element: Element; text?: Range; photo?: HTMLImageElement };
 
-// Everything the flow keeps clear of: each run of text, and each picture,
-// field and scene as a box.
-const BOXES = ".plate, .screenshot, .demo, .diagram__scroll, input, textarea, .button, .portrait img";
+// Everything the flow keeps clear of: each run of text, as wide as its longest
+// line, and each picture, field and scene as a box. A line that is written letter
+// by letter is one run.
+const BOXES = ".plate, .screenshot, .demo, .diagram__scroll, input, textarea, .button, .portrait img, .paper, .label, .layer, .wall > canvas";
 
 function writtenOn(page: HTMLElement): Written[] {
   const found: Written[] = [...page.querySelectorAll(BOXES)].map((element) =>
@@ -192,10 +187,13 @@ function writtenOn(page: HTMLElement): Written[] {
   );
   const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const element = node.parentElement!;
-    if (!node.textContent!.trim() || element.closest(`${BOXES}, .dock, .visually-hidden, .skip-link, .honeypot`)) continue;
+    if (!node.textContent!.trim() || node.parentElement!.closest(`${BOXES}, .dock, .visually-hidden, .skip-link, .honeypot`)) continue;
+    const line = node.parentElement!.closest(".line__text");
+    if (line && found.at(-1)?.element === line) continue;
+    const element = line ?? node.parentElement!;
     const text = document.createRange();
-    text.selectNode(node);
+    if (line) text.selectNodeContents(line);
+    else text.selectNode(node);
     found.push({ element, text });
   }
   return found;
@@ -207,13 +205,15 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
   const program = gl && !inSoftware(gl) && programOf(gl, FRAGMENT);
   if (!gl || !program) return;
+  // It is black until it is drawn, and when the graphics card is taken from it.
+  canvas.addEventListener("webglcontextlost", () => canvas.removeAttribute("data-live"), { once: true });
   const at = placesOf(gl, program, [
     "size",
     "cell",
     "ratio",
     "time",
     "scroll",
-    "signal",
+    "there",
     "turn",
     "pushed",
     "pushes",
@@ -238,9 +238,12 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     gl.uniform1i(gl.getUniformLocation(program, name), unit);
   }
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  const { data, rows } = listing();
-  gl.activeTexture(gl.TEXTURE0 + CODE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, COLUMN, rows, 0, gl.RG, gl.UNSIGNED_BYTE, data);
+  const type = (said?: string[]) => {
+    const { data, rows } = listing(said);
+    gl.activeTexture(gl.TEXTURE0 + CODE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, COLUMN, rows, 0, gl.RG, gl.UNSIGNED_BYTE, data);
+  };
+  type();
 
   let width = 0;
   let height = 0;
@@ -289,40 +292,42 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     let face = [0, 0, 0, 0];
     const cols = Math.ceil(width / MAP);
     const rows = Math.ceil(height / MAP);
-    const on = new Uint8Array(cols * rows);
+    const on = new Uint8ClampedArray(cols * rows);
     const fill = (box: DOMRect, room: number, fade: number, cut?: ReturnType<typeof outlineOf>) => {
       if (box.width < 3 || box.height < 3) return;
       const reach = room + fade;
       const [left, right] = [Math.max(0, Math.floor((box.left - reach) / MAP)), Math.min(cols, Math.ceil((box.right + reach) / MAP))];
       const [top, bottom] = [Math.max(0, Math.floor((box.top - reach) / MAP)), Math.min(rows, Math.ceil((box.bottom + reach) / MAP))];
-      for (let row = top; row < bottom; row++)
-        for (let col = left; col < right; col++) {
-          const [x, y] = [(col + 0.5) * MAP, (row + 0.5) * MAP];
-          let value: number;
+      for (let row = top; row < bottom; row++) {
+        const y = (row + 0.5) * MAP;
+        const down = Math.max(box.top - y, 0, y - box.bottom);
+        const v = cut ? Math.floor(((y - box.top) / box.height) * cut.rows) : 0;
+        for (let col = left, at = row * cols + left; col < right; col++, at++) {
+          if (on[at] === 255) continue;
+          const x = (col + 0.5) * MAP;
+          let value = 0;
           if (cut) {
             const u = Math.floor(((x - box.left) / box.width) * cut.cols);
-            const v = Math.floor(((y - box.top) / box.height) * cut.rows);
-            value = u < 0 || v < 0 || u >= cut.cols || v >= cut.rows ? 0 : cut.alpha[(v * cut.cols + u) * 4 + 3]! / 255;
+            if (u >= 0 && v >= 0 && u < cut.cols && v < cut.rows) value = cut.alpha[(v * cut.cols + u) * 4 + 3]!;
           } else {
             const across = Math.max(box.left - x, 0, x - box.right);
-            const down = Math.max(box.top - y, 0, y - box.bottom);
-            const far = Math.sqrt(across * across + down * down);
-            value = Math.min(1, Math.max(0, 1 - (far - room) / fade));
+            value = 255 * (1 - (Math.sqrt(across * across + down * down) - room) / fade);
           }
-          on[row * cols + col] = Math.max(on[row * cols + col]!, value * 255);
+          if (value > on[at]!) on[at] = value;
         }
+      }
     };
     for (const { element, text, photo } of shown) {
       if (photo) {
         const box = element.getBoundingClientRect();
         fill(box, 0, box.width * 0.2, outlineOf(photo));
         face = [box.left + box.width / 2, box.top + box.height / 2, box.width / 2, box.height / 2];
-      } else if (text) for (const box of text.getClientRects()) fill(box, 24, 64);
+      } else if (text) fill(text.getBoundingClientRect(), 24, 64);
       else fill(element.getBoundingClientRect(), 20, 48);
     }
     gl!.uniform4fv(at.face, face);
     gl!.activeTexture(gl!.TEXTURE0 + WRITTEN!);
-    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R8, cols, rows, 0, gl!.RED, gl!.UNSIGNED_BYTE, on);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R8, cols, rows, 0, gl!.RED, gl!.UNSIGNED_BYTE, new Uint8Array(on.buffer));
   }
 
   // ----- The canvas -----
@@ -349,13 +354,16 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
       glyphSheet(letter * 0.602 * ratio, letter * 1.35 * ratio, `500 ${letter * ratio}px ${fontFamily}`)
     );
   }
+  let drawnIn: string | undefined;
   function theme() {
+    drawnIn = document.documentElement.dataset.theme;
     gl!.uniform3f(at.plain, ...colourOf(canvas, "--color-flow"));
     gl!.uniform3f(at.bright, ...colourOf(canvas, "--color-accent"));
   }
 
   function draw(now: number) {
     frame = 0;
+    if (gl!.isContextLost()) return;
     if (last && now - last < pause) return wake();
     const passed = last ? (now - last) / 1000 : 0.016;
     // On a slow computer it takes larger steps, not longer.
@@ -397,24 +405,25 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     gl!.uniform1f(at.time, time);
     // Slower than the page, so it lies behind it.
     gl!.uniform1f(at.scroll, animate ? scrolled * 0.6 : scrolled);
-    gl!.uniform1f(at.signal, opened * opened * (3 - 2 * opened));
+    gl!.uniform1f(at.there, smooth(opened));
     gl!.uniform3fv(at.ground, [...ground.from, ...ground.to]);
     gl!.uniform1f(at.change, ground.part);
     // Without a pointer, from below, where the next part comes from.
     gl!.uniform2f(at.origin, from?.x ?? width / 2, from?.y ?? height);
     gl!.uniform1f(at.fed, speed * opened);
-    gl!.uniform1f(at.turn, Math.floor((clock < OPENING ? clock : time) * 11) % 997);
+    gl!.uniform1f(at.turn, Math.floor(time * 11) % 997);
     gl!.uniform1i(at.pushed, pushes.length);
     gl!.uniform4fv(at.pushes, drags);
     gl!.uniform4f(at.ring, press?.x ?? 0, press?.y ?? 0, age * 520, press ? Math.min(1, age * 10) * (1 - age / 1.6) ** 2 : 0);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+    if (!("live" in canvas.dataset)) canvas.dataset.live = "";
 
     if (going || speed > 0 || pushes.length || press) wake();
     else last = 0;
   }
 
   const wake = () => {
-    frame ||= requestAnimationFrame(draw);
+    if (!gl!.isContextLost()) frame ||= requestAnimationFrame(draw);
   };
   const touch = () => {
     remap = true;
@@ -446,8 +455,26 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     touch();
     if (animate) run(0.5);
   };
+  // What is typed into the contact form is typed behind the page too, in the
+  // same hand. It is drawn here and goes nowhere.
+  const typing = ({ type: what, target }: Event) => {
+    const form = target instanceof HTMLFormElement ? target : (target as HTMLInputElement).form;
+    if (!form) return;
+    const written = (name: string, length: number) =>
+      what === "reset"
+        ? ""
+        : ((form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "")
+            .normalize("NFD")
+            .replace(/[^ -~]+/g, (gap) => (/\s/.test(gap) ? " " : ""))
+            .slice(-length);
+    const [name, message] = [written("name", 40), written("message", 56)];
+    type([name && `const you = "${name}";`, message && `you.said("${message}");`].filter(Boolean));
+    if (animate) run(1.2);
+    else wake();
+  };
+  // Told of every step from one ground to the next, not only of a new theme.
   const recolour = () => {
-    theme();
+    if (document.documentElement.dataset.theme !== drawnIn) theme();
     wake();
   };
 
@@ -471,6 +498,8 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   changed.observe(document.getElementById("main")!, { childList: true, characterData: true, subtree: true });
   addEventListener("scroll", scrolling, { passive: true });
   addEventListener("turned", recolour);
+  addEventListener("input", typing);
+  addEventListener("reset", typing);
   if (animate) {
     addEventListener("pointermove", point, { passive: true });
     addEventListener("pointerdown", pressed, { passive: true });
@@ -485,6 +514,8 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     changed.disconnect();
     removeEventListener("scroll", scrolling);
     removeEventListener("turned", recolour);
+    removeEventListener("input", typing);
+    removeEventListener("reset", typing);
     removeEventListener("pointermove", point);
     removeEventListener("pointerdown", pressed);
   };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import Opening from "@/components/home/Opening";
 import Portrait from "@/components/home/Portrait";
 import type { Topic } from "@/components/home/tokenText.ts";
+import Caret from "@/components/ui/Caret";
 import { useContent } from "@/useContent.ts";
 
 // The first screen says who this is and what the work is, and nothing else: the
@@ -24,7 +25,7 @@ export default function Hero() {
           <h1 id="hero-title" className="hero__title">
             <span className="hero__greeting">
               {greeting}
-              <span className="hero__caret" aria-hidden="true" />
+              <Caret first />
             </span>{" "}
             {/* The space is not drawn (the heading is a grid), but it keeps
                 the two apart in the heading's text. */}

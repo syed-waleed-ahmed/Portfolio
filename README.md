@@ -1,8 +1,8 @@
 # Syed Waleed Ahmed: portfolio
 
 The source of [www.syedwaleedahmed.me](https://www.syedwaleedahmed.me/): who I am, what I have built, and a case study for
-each project with its architecture, how it was evaluated, and what it does not do yet. In English and in
-[Italian](https://www.syedwaleedahmed.me/it/).
+each project with a film of it in use, its architecture, how it was evaluated, and what it does not do yet. In English and
+in [Italian](https://www.syedwaleedahmed.me/it/).
 
 [![CI](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-waleed-ahmed/Portfolio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -12,6 +12,9 @@ each project with its architecture, how it was evaluated, and what it does not d
 [![The site's social card: a portrait beside the greeting "hi, I'm Syed Waleed Ahmed", the role, and the line "I build LLM applications and the backend systems that keep them reliable."](frontend/public/images/og-card.png)](https://www.syedwaleedahmed.me/)
 
 ## The case studies
+
+Each page can be read by somebody who has never programmed: what the project is, how to use it, how it works, whether it
+does, and what it cannot do. What an engineer wants to know is folded into the part it belongs to.
 
 | Project | What it shows |
 |---|---|
@@ -45,11 +48,14 @@ flowchart LR
   does not compile, and a test compares the figures of the two.
 - **Facts stated once.** Experience, projects and skills are typed data in `frontend/src/content/`; the pages, the
   structured data and the sitemap all read them.
-- **Motion that is code.** The portrait, the background and the line in the opening film are drawn by small WebGL2
-  shaders, and the letters they are drawn in are the shaders' own source. The scroll writes the scene after the hero
-  and the lines between the sections, and changes the page's colour from one to the next. There is no animation library. Nothing
-  moves by itself for more than five seconds, and a visitor who asked their system for less motion gets the finished
-  picture.
+- **Motion that is code.** The background and the portrait are drawn by small WebGL2 shaders, the first in the letters
+  of its own source, and there is no animation library. The scroll is the clock: it plays the scenes between the
+  sections, writes the lines, and changes the page's colour from one part to the next, forwards and backwards. Apart from
+  a blinking caret nothing moves by itself for more than five seconds, the opening film included, and a visitor who asked
+  their system for less motion gets the finished picture.
+- **Films made by a script.** Each case study has a silent film of about half a minute, in both languages, made from a
+  recording of the project in use; the private one is drawn. The script writes the words, so a correction is a new run
+  and not a new cut.
 - **The contact form posts to the site's own origin.** A Cloudflare Worker validates it with the same module the
   form uses, checks with Cloudflare Turnstile that a person sent it, rate-limits per client and per day with Durable
   Objects, and sends it through Resend. Sending needs JavaScript, for the Turnstile check; everything else reads
@@ -65,6 +71,7 @@ The reasons, the trade-offs and the alternatives are in [docs/architecture.md](d
 | Frontend | React 19, TypeScript (strict), Vite 8, plain CSS in cascade layers, WebGL2 |
 | API | A Cloudflare Worker with a SQLite-backed Durable Object, Resend's REST API |
 | Quality | ESLint, `tsc`, Node's test runner, Playwright with axe-core, size budgets |
+| Demo films | Drawn on a canvas and encoded with WebCodecs, by `frontend/scripts/gen-demos.mjs` |
 | Delivery | GitHub Actions, Cloudflare Workers, Dependabot, gitleaks |
 
 ## Running it
@@ -93,8 +100,8 @@ More in [docs/development.md](docs/development.md).
 On every pull request and push to `main`, CI runs lint, the type check, the unit and Worker tests, invariants (7:1
 text contrast in both themes, a strict CSP, the deploy configuration), a build, size budgets, `npm audit`, the browser
 suite in Chromium, Firefox and WebKit (axe in light and dark on every page, layout from 280 to 2560px, both languages,
-the motion, the form and print) and gitleaks over the full history. The site deploys only after all of it passes; each deploy is checked against
-the live origin, then IndexNow is told which pages it changed.
+the scenes, the films, the form and print) and gitleaks over the full history. The site deploys only after all of it
+passes; each deploy is checked against the live origin, then IndexNow is told which pages it changed.
 
 Between deploys, a daily check reads the contact API's health, the domain's registration date and the
 DNSSEC-validated DNS records that mail, certificates and Search Console rest on. Details in

@@ -81,67 +81,63 @@ export function useTurnstile(form: RefObject<HTMLFormElement | null>, slot: RefO
       if (started) return;
       started = true;
       state.failed = false;
-      observer?.disconnect();
-      loadTurnstile().then(
-        (turnstile) => {
+      observer.disconnect();
+      loadTurnstile()
+        .then((turnstile) => {
           const target = slot.current;
           if (gone || !target) return;
           // The production key works only on the site's own address; anywhere
           // else Cloudflare's test key stands in, which the API accepts only
           // on a local run.
-          const sitekey = window.location.origin === SITE.url ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY;
-          state.id =
-            turnstile.render(target, {
-              sitekey,
-              action: TURNSTILE_ACTION,
-              theme: colours(),
-              // Seen only by a visitor it has something to ask.
-              appearance: "interaction-only",
-              size: (target.parentElement?.clientWidth ?? 0) < LEAST_WIDTH ? "compact" : "flexible",
-              // The form puts the token in the JSON it sends.
-              "response-field": false,
-              callback: (token: string) => {
-                Object.assign(state, { token, interactive: false, failed: false });
-                changed();
-              },
-              "expired-callback": () => {
-                state.token = "";
-              },
-              "before-interactive-callback": () => {
-                state.interactive = true;
-                target.dataset.asks = "";
-                changed();
-              },
-              "after-interactive-callback": () => {
-                state.interactive = false;
-                delete target.dataset.asks;
-              },
-              // Turnstile retries by itself; a send in the meantime is told.
-              "error-callback": () => {
-                Object.assign(state, { token: "", failed: true });
-                changed();
-              },
-            }) ?? "";
-        },
-        () => {
+          const sitekey = location.origin === SITE.url ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY;
+          const id = turnstile.render(target, {
+            sitekey,
+            action: TURNSTILE_ACTION,
+            theme: colours(),
+            // Seen only by a visitor it has something to ask.
+            appearance: "interaction-only",
+            size: (target.parentElement?.clientWidth ?? 0) < LEAST_WIDTH ? "compact" : "flexible",
+            // The form puts the token in the JSON it sends.
+            "response-field": false,
+            callback: (token: string) => {
+              Object.assign(state, { token, interactive: false, failed: false });
+              changed();
+            },
+            "expired-callback": () => {
+              state.token = "";
+            },
+            "before-interactive-callback": () => {
+              state.interactive = true;
+              target.dataset.asks = "";
+              changed();
+            },
+            "after-interactive-callback": () => {
+              state.interactive = false;
+              delete target.dataset.asks;
+            },
+            // Turnstile retries by itself; a send in the meantime is told.
+            "error-callback": () => {
+              Object.assign(state, { token: "", failed: true });
+              changed();
+            },
+          });
+          if (!id) throw new Error("Turnstile did not draw its widget");
+          state.id = id;
+        })
+        .catch(() => {
           // The next send tries again: the network may be back by then.
           started = false;
           state.failed = true;
           changed();
-        }
-      );
+        });
     };
 
-    const observer =
-      "IntersectionObserver" in window
-        ? new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && state.start(), { rootMargin: NEAR })
-        : undefined;
-    if (observer && form.current) observer.observe(form.current);
-    else state.start();
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && state.start(), { rootMargin: NEAR });
+    observer.observe(form.current!);
 
     return () => {
       gone = true;
-      observer?.disconnect();
+      observer.disconnect();
       if (state.id) (window as WithTurnstile).turnstile?.remove(state.id);
       Object.assign(state, { id: "", token: "", interactive: false, failed: false });
     };

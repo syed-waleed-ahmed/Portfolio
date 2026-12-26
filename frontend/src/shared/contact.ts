@@ -51,7 +51,7 @@ export type FieldErrors = Partial<Record<FieldName, string>>;
 
 // What each problem is called. The API says it in a sentence, for whoever calls
 // it; the form has a word or two, beside the field's name (content/en.ts).
-export interface ErrorWords {
+interface ErrorWords {
   required: (label: string) => string;
   long: (label: string, max: number) => string;
   email: (typed: string) => string;
@@ -80,7 +80,7 @@ export function contactErrors(input: unknown, words: ErrorWords = ERRORS): { val
   return { values, errors };
 }
 
-export type Validation =
+type Validation =
   | { ok: true; values: ContactValues }
   | { ok: false; field: FieldName; error: string };
 

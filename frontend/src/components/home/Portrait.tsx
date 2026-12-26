@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { afterOpening } from "@/components/home/handover.ts";
 import type { Topic } from "@/components/home/tokenText.ts";
 import { PORTRAIT } from "@/content/portrait.ts";
-import { lessMotion } from "@/later.ts";
+import { later, lessMotion } from "@/later.ts";
 import { useContent } from "@/useContent.ts";
 
 interface Props {
@@ -20,32 +20,35 @@ export default function Portrait({ pointed, onTour }: Props) {
   const words = useContent().words.hero;
   const photo = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef<{ light: (topic: Topic) => void; stop: () => void } | null>(null);
+  const drawing = useRef<{ light: (topic: Topic) => void } | null>(null);
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    let left = false;
-    const start = async () => {
-      const image = photo.current!;
-      // Loaded while the film plays, so the portrait starts when it leaves.
-      const [{ tokenPortrait }, , fromFilm] = await Promise.all([import("@/components/home/tokenPortrait.ts"), image.decode(), afterOpening()]);
-      if (left || !canvas.current) return;
-      drawing.current = tokenPortrait(canvas.current, image, { onLive: () => setLive(true), onTour, animate: !lessMotion(), fromFilm });
-    };
+    let stop = () => {};
+    const start = () =>
+      later(async () => {
+        const image = photo.current!;
+        // Loaded while the film plays, so the portrait starts when it leaves.
+        const [{ tokenPortrait }, , fromFilm] = await Promise.all([import("@/components/home/tokenPortrait.ts"), image.decode(), afterOpening()]);
+        return () => {
+          const drawn = tokenPortrait(canvas.current!, image, { onLive: setLive, onTour, animate: !lessMotion(), fromFilm });
+          drawing.current = drawn;
+          return drawn?.stop;
+        };
+      });
     // On a phone the portrait can be below the first screen; it waits there.
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        start().catch(() => {});
+        stop = start();
       },
       { threshold: 0.3 }
     );
     observer.observe(photo.current!);
     return () => {
-      left = true;
       observer.disconnect();
-      drawing.current?.stop();
+      stop();
     };
   }, [onTour]);
 

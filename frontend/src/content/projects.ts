@@ -9,9 +9,7 @@
 //   reliability section, never as a project's headline.
 // - A project has a public repository or says why it does not.
 
-export type ProjectSource =
-  | { kind: "public"; repository: string }
-  | { kind: "private"; note: string };
+type ProjectSource = { kind: "public"; repository: string } | { kind: "private"; note: string };
 
 export interface Project {
   slug: string;
@@ -56,7 +54,15 @@ export const projects: Project[] = [
     period: "Feb - Sep 2026",
     summary:
       "Chat apps embed RemindrAI instead of building their own scheduler. An agent turns a message into a reminder, and a delivery loop sends it by Email, WhatsApp, Telegram or Discord. It retries what failed and skips any channel already recorded as sent.",
-    pipeline: ["Chat message", "Agent tool call", "Tenant API", "Reminder row", "Atomic claim when due", "Channel adapter", "Email, WhatsApp, Telegram, Discord"],
+    pipeline: [
+      "Chat message",
+      "Agent tool call",
+      "Tenant API",
+      "Reminder row",
+      "Atomic claim when due",
+      "Channel adapter",
+      "Email, WhatsApp, Telegram, Discord",
+    ],
     decision:
       "The model never decides who the user is. The tenant comes from the API key and the user from the host app's session, so a prompt injection cannot reach another user's reminders.",
     evidence:

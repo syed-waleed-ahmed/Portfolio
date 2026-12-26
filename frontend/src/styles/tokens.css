@@ -12,11 +12,6 @@
 @layer tokens {
   :root {
     color-scheme: light dark;
-
-    /* The films are light on black: here they become light in the theme's
-       colour, and by day ink. They play only where public/before.js ran. */
-    --film: sepia(1) saturate(2.4) hue-rotate(-25deg);
-    --film-blend: screen;
   }
 
   :root[data-theme="dark"] {
@@ -25,8 +20,6 @@
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --film: sepia(1) saturate(2) invert(1) hue-rotate(125deg);
-    --film-blend: multiply;
   }
 
   /* Each colour is written once, for light and for dark. */
@@ -57,6 +50,19 @@
 
     /* The code behind the page, where nothing is written over it. */
     --color-flow: light-dark(#dd8f86, #96484c);
+
+    /* What a scene is made of: the thing it is about, 3:1 against both grounds
+       and never text; paper, what is printed on it, a marker and a red pen,
+       which are the same by day and by night; and what stands behind, far and
+       near, and what is written on the near. */
+    --color-vivid: light-dark(#c8104e, #ff6f4d);
+    --color-paper: light-dark(#fffdfc, #fff4ef);
+    --color-print: light-dark(#1b0b10, #1b0b10);
+    --color-far: light-dark(#f2b3a6, #5b1a38);
+    --color-near: light-dark(#e08a8c, #8a2e52);
+    --color-on-near: light-dark(#1b0b10, #fff4ef);
+    --color-mark: light-dark(#ffb59f, #ffb59f);
+    --color-red-pen: light-dark(#a00a3c, #a00a3c);
 
     /* Status, shown only while there is something to report. */
     --color-success: light-dark(#0c4727, #86d9a6);
@@ -90,7 +96,7 @@
     --text-2xl: clamp(1.875rem, 1.4rem + 1.6vw, 2.75rem);
     --text-display: clamp(2.25rem, 1.35rem + 3.3vw, 4.25rem);
     /* What the caret writes over the whole window. */
-    --text-act: clamp(1.875rem, min(10.4vw, 8.6svh), 6rem);
+    --text-line: clamp(1.875rem, min(10.4vw, 8.6svh), 6rem);
 
     --leading-tight: 1.08;
     --leading-snug: 1.3;

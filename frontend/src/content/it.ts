@@ -1,6 +1,6 @@
 // The site in Italian. Only the words are here: slugs, links, dates in ISO
 // form, stacks and pictures come from the English files, so a fact that is not
-// a sentence is still written once. test/content.test.ts holds the figures of
+// a sentence is still written once. test/italian.test.ts holds the figures of
 // the two languages together.
 import { en, type Content } from "./en.ts";
 import type { Role, Study } from "./experience.ts";
@@ -92,7 +92,7 @@ const projectText: Record<string, ProjectText> = {
     context: INDEPENDENT,
     period: "nov 2025 - lug 2026; ricostruito nov 2026",
     summary:
-      "Tre agenti CrewAI fanno ricerca su un tema sul web, scrivono esempi di codice e compongono un report Markdown con le citazioni, mentre il browser mostra ogni ricerca, ogni nuovo tentativo e ogni passaggio a un altro provider mentre accade.",
+      "Tre agenti CrewAI fanno ricerche sul web su un argomento, scrivono esempi di codice e compongono un report Markdown con le citazioni, mentre il browser mostra ogni ricerca, ogni nuovo tentativo e ogni passaggio a un altro provider mentre accade.",
     pipeline: ["Tema", "Agente di ricerca", "Agente di codice", "Agente coordinatore", "Controllo dei link", "Report con citazioni"],
     decision:
       "Le tre fasi hanno un ordine fisso e nessun agente delega a un altro. La ricerca web è l'unico tool, quindi costi e comportamento restano limitati, e una fase può ripartire su un modello di riserva quando un provider applica un rate limit.",
@@ -175,25 +175,69 @@ const words: Content["words"] = {
   switchTo: "English",
   theme: "Passa dal chiaro allo scuro, o al contrario",
   nav: "Principale",
+  up: "Torna su",
+  ways: {
+    all: "Tutti i progetti",
+    demo: "Demo",
+    how: "Come funziona",
+    results: "Risultati",
+    next: "Avanti",
+  },
   resume: "CV",
   resumeIn: { en: "in inglese", it: "in italiano" },
-  opening: { before: "Ciao,", first: "mondo.", then: "produzione.", comment: "// di venerdì. che sarà mai?" },
+  opening: { says: ["Sulla mia macchina funziona.", "Quella del caffè."], coffee: "espresso" },
   asides: {
     experience: "dove ho imparato che la produzione morde",
     work: "nessuna app di to-do. va bene, una ricorda le cose",
-    about: "l'umano dietro i retry",
+    about: "va a caffè. nessun fallback configurato",
     contact: "niente bot, grazie. so come sono fatti",
-    others: "ancora uno e poi basta",
-    missing: "ho guardato due volte",
-    end: "EOF. hai letto davvero tutto. rispetto",
+    missing: "ho guardato due volte. sarà la cache",
+    jobs: ["almeno una volta è facile. una volta sola è il mestiere", "le cose difficili sono due: i nomi, e gli yogurt", "SELECT * FROM lezioni_imparate"],
+    projects: [
+      "cron, ma con le buone maniere",
+      "fidarsi è bene, verificare è meglio",
+      "quis custodiet ipsos custodes? sempre lui, ma due volte",
+      "modello piccolo, niente gpu, niente scuse",
+      "mai far fare i conti a un poeta",
+      "una riunione che poteva essere un ciclo for",
+    ],
+    console: "hai aperto la console. sei dei nostri. il codice è su github",
+    familiar: "ho letto la documentazione. certe pagine due volte",
+    footer: "zero librerie di animazione. nessuno mi ha fermato",
   },
-  act: {
-    label: "Come lavoro",
-    guess: { before: "Un LLM indovina la prossima", wrong: "banana", right: "parola." },
-    retry: { before: "Se", fails: "fallisce,", then: "riprova", again: ["ancora,", "ancora,", "ancora."] },
-    test: { before: "Poi provo a", breaks: "romperlo." },
-    cases: "Ho scritto 92 casi per cogliere in fallo l'agente di RemindrAI. Hanno scoperto regressioni vere.",
+  cup: { name: "carburante", says: ["tutto è possibile", "chi l'ha scritto?", "ah. io", "vietato fare deploy", "torno subito"] },
+  guess: {
+    line: { before: "Un'AI non fa che indovinare", wrong: "sempre.", right: "la prossima parola." },
+    start: "Scusa il ritardo, il",
+    rounds: [
+      [
+        ["treno", 61],
+        ["traffico", 27],
+        ["cane", 11],
+        ["marziano", 1],
+      ],
+      [
+        ["era", 74],
+        ["è", 19],
+        ["partiva", 6],
+        ["esplodeva", 1],
+      ],
+      [
+        ["in ritardo", 70],
+        ["cancellato", 24],
+        ["in sciopero", 5],
+        ["squisito", 1],
+      ],
+    ],
+    steps: [
+      "Ha letto tantissimo, quindi sa che cosa viene dopo di solito.",
+      "Prende una parola probabile. Poi ricomincia.",
+      "Non controlla mai se è vero. Quello è il mio lavoro.",
+    ],
+    odds: "percentuali inventate. come quasi tutte",
   },
+  // The same word as at the start: in Italian it does for both.
+  goodbye: { said: ["Ciao,", "mondo."], line: { before: "EOF. hai letto davvero tutto.", wrong: "perché?", right: "rispetto." } },
   hero: {
     greeting: `ciao, sono ${PERSON.name}, ${PERSON.title}.`,
     claim: [
@@ -208,7 +252,207 @@ const words: Content["words"] = {
     portrait: `Ritratto di ${PERSON.name}`,
     caption: "Composto con le parole dei miei progetti.",
   },
-  works: { before: "Funziona", wrong: "solo da me.", right: "anche da te." },
+  interview: {
+    line: { before: "Tu parli.", wrong: "Tu compili il modulo.", right: "Il modulo si compila da solo." },
+    asks: ["Allora, di che cosa vi occupate?", "E dove?"],
+    answers: [
+      ["", "Facciamo il pane", ", dal ", "1962", "."],
+      ["", "Tre negozi", ", tutti a ", "Bologna", "."],
+    ],
+    profile: "Profilo dell'azienda",
+    fields: [
+      ["Attività", "Panificio"],
+      ["Dal", "1962"],
+      ["Negozi", "3"],
+      ["Città", "Bologna"],
+    ],
+    made: "il panificio è inventato. l'agente è in produzione",
+  },
+  drawers: {
+    line: { before: "Il database non è lento.", wrong: "Sta pensando.", right: "Lo è la domanda." },
+    asked: ["Se chiedi male, apre tutti i cassetti.", "Se chiedi bene, sa quali lasciare chiusi."],
+    waits: ["tutta l'attesa", "circa il 40% in meno"],
+    made: "i cassetti sono un disegno. il 40% no",
+  },
+  same: {
+    line: { before: "Sette negozi,", wrong: "sette yogurt.", right: "un solo yogurt." },
+    found: "lo stesso, in 7 negozi",
+    name: "Yogurt greco",
+    made: "etichette inventate da me. i negozi fanno da soli",
+  },
+  week: {
+    line: { before: "Te ne dimenticherai.", wrong: "Anche lui.", right: "Lui no." },
+    ask: "Ricordami di chiamare la mamma domenica",
+    board: ["VEN1620", "SAB0941", "DOM1800"],
+    days: ["Venerdì: lo chiedi.", "Sabato: te lo dimentichi.", "Domenica: lui no."],
+    notice: "Chiama la mamma.",
+    once: "una volta sola. un robot che insiste non piace a nessuno",
+  },
+  layers: {
+    line: { before: "Tu vedi una chat.", wrong: "È tutto qui.", right: "Il resto lo faccio io." },
+    reply: "Certo.",
+    tries: ["18:00 niente rete", "18:01 ancora niente rete", "18:03 inviato"],
+    meant: [
+      ["chiamare la mamma", "che cosa"],
+      ["domenica", "quando"],
+    ],
+    names: [
+      "quello che vedi",
+      "quello che capisce che cosa intendevi",
+      "quello che se ne ricorda fino a domenica",
+      "quello che riprova quando il wifi muore",
+      "quello che regge tutto il resto",
+    ],
+  },
+  films: {
+    remindrai: {
+      line: { before: "Chiedi una volta.", wrong: "E speri.", right: "E arriva." },
+      steps: [
+        "Lo chiedi una volta, in una chat.",
+        "Arriva il giorno. Il wifi no.",
+        "Ci riprova. Non se la prende.",
+        "Arriva a destinazione. Una volta sola, non tre.",
+      ],
+    },
+    "self-correcting-rag": {
+      line: { before: "Non lo sa,", wrong: "quindi se lo inventa.", right: "quindi va a cercarlo." },
+      steps: [
+        "Fai una domanda sui tuoi documenti.",
+        "Li sfoglia tutti, così non devi farlo tu.",
+        "Tiene i pochi che ne parlano.",
+        "Risponde con quelli, poi si corregge i compiti da solo.",
+      ],
+    },
+    "llm-as-judge": {
+      line: { before: "Ogni giudice ha un preferito,", wrong: "tranne il mio.", right: "quindi scambio i posti." },
+      steps: [
+        "Due risposte. Il giudice AI ne preferisce una.",
+        "Le due si scambiano di posto, e il giudice ricomincia.",
+        "Vince la stessa? Allora vale.",
+        "Vince l'altra? Allora al giudice piace solo chi arriva primo.",
+      ],
+    },
+    "fastapi-niche-assistant": {
+      line: { before: "Stesso elefante,", wrong: "zoo più grande.", right: "scatola più piccola." },
+      steps: [
+        "Questo è un piccolo modello linguistico. Piccolo, per un elefante.",
+        "Gli ho insegnato una sola materia.",
+        "Poi ho arrotondato i suoi numeri finché non è entrato in 1 GB.",
+        "Ora gira senza scheda grafica.",
+      ],
+    },
+    "ai-workflow-assistant": {
+      line: { before: "Entra un pasticcio,", wrong: "esce un pasticcio.", right: "esce una risposta." },
+      steps: [
+        "Porti un foglio di calcolo e una domanda.",
+        "L'AI decide quali conti servono.",
+        "I conti li fa codice testato. All'AI è vietato.",
+        "Ogni numero nelle conclusioni viene controllato prima che tu lo legga.",
+      ],
+    },
+    "multi-agent-research-team": {
+      line: { before: "Tre AI, un lavoro,", wrong: "nove riunioni.", right: "nessuna riunione." },
+      steps: [
+        "La prima cerca sul web.",
+        "La seconda scrive gli esempi.",
+        "La terza mette insieme il report.",
+        "Ogni link viene confrontato con quello che la ricerca ha trovato.",
+      ],
+    },
+    dominoes: {
+      line: { before: "Una piccola modifica.", wrong: "È solo una riga.", right: "Indovina che cosa è andato storto." },
+      steps: ["Cambio una piccola cosa.", "Cade il login. Poi il negozio. Poi il venerdì sera di tutti.", "Quella colorata è un test. Si ferma lì."],
+    },
+    duck: {
+      line: { before: "Quando sono bloccato, chiedo", wrong: "a un'AI.", right: "a una papera." },
+      steps: ["Le spiego il problema, ad alta voce.", "A metà strada mi accorgo da solo dell'errore.", "Non si prende mai il merito. Da vera senior."],
+    },
+    pisa: {
+      line: { before: "Non è un bug.", wrong: "Non è mai successo.", right: "È una funzionalità." },
+      steps: [
+        "Ha cominciato a pendere mentre la costruivano ancora.",
+        "Tra una pausa e l'altra, la correzione ha richiesto 800 anni.",
+        "Ora si fa la fila per vedere il bug.",
+      ],
+    },
+  },
+  homework: {
+    line: { before: "Fidati.", wrong: "Sono un'AI.", right: "Fammi vedere dove." },
+    question: "Quanto dura la garanzia?",
+    answers: [
+      ["Due anni.", "pagina 4"],
+      ["Copre l'acqua.", "pagina 9"],
+      ["Copre i vulcani.", ""],
+      ["Dei vulcani non parla.", "meglio"],
+    ],
+    who: "chi lo dice?",
+    passed: "nei miei test il primo tentativo è sempre passato. controllo lo stesso",
+  },
+  longer: {
+    line: { before: "Vince la risposta più lunga.", wrong: "Ne sa di più.", right: "È solo più lunga." },
+    question: "L'acqua è bagnata?",
+    short: "Sì.",
+    long: [
+      "Che bella domanda.",
+      "L'acqua affascina le persone da migliaia di anni.",
+      "Si può guardare la cosa in molti modi, e ognuno ha i suoi meriti.",
+      "È importante notare che dipende.",
+      "In conclusione: sì.",
+    ],
+    flag: "più lunga. migliore?",
+    steps: [
+      "Due risposte che dicono la stessa cosa.",
+      "Un giudice AI può dare più punti a quella che non finisce mai.",
+      "La mia libreria alza una bandierina: questa va guardata due volte.",
+    ],
+  },
+  rounded: {
+    line: { before: "Pi greco è 3,14.", wrong: "Chiedi a un matematico.", right: "Più o meno." },
+    point: ",",
+    steps: [
+      "Un modello linguistico è una lista lunghissima di numeri.",
+      "Di ognuno ho tenuto l'inizio e ho buttato il resto.",
+      "Un quarto delle cifre, e i miei test non sono riusciti a misurare la differenza.",
+    ],
+    caveat: "4 bit al posto di 16, su domande messe insieme da me. nessun umano ha corretto le risposte",
+  },
+  checked: {
+    line: { before: "Suona giusto.", wrong: "Quindi è giusto.", right: "Io rifaccio i conti." },
+    report: "Che cosa ha scritto l'AI",
+    said: [
+      ["A maggio le vendite sono cresciute del", "12%", ".", ""],
+      ["Roma ha venduto di più:", "4.120", ".", ""],
+      ["I resi sono calati del", "90%", ".", "9%"],
+    ],
+    receipt: "Che cosa è stato contato",
+    sums: [
+      ["Maggio", "+12%"],
+      ["Roma", "4.120"],
+      ["Resi", "-9%"],
+    ],
+    caveat: "il negozio è inventato. il controllo legge i numeri, non le parole intorno",
+  },
+  traced: {
+    line: { before: "Cita la fonte.", wrong: "A me sembra vera.", right: "Io vado a vedere." },
+    report: "Il report rimanda a",
+    links: ["wiki.example/locks", "docs.example/queues", "blog.example/retries", "docs.example/exactly-what-you-need"],
+    found: "La ricerca ha trovato",
+    pages: ["docs.example/queues", "blog.example/retries", "wiki.example/locks", "news.example/outage"],
+    flag: "mai trovato",
+    steps: [
+      "La ricerca annota ogni indirizzo che trova.",
+      "Ogni link del report deve essere uno di quelli.",
+      "Se non lo è, è inventato, per quanto sembri perfetto. Viene segnalato.",
+    ],
+    caveat: "indirizzi inventati. questo controllo non legge che cosa dice la pagina",
+  },
+  captcha: {
+    line: { before: "Dimostra di essere umano.", wrong: "Bip.", right: "Buona fortuna." },
+    ask: "Seleziona tutti i riquadri con",
+    what: "semafori",
+    steps: ["Questi quattro, senza dubbio.", "Ma il palo. Il palo conta?", "Nessuno lo sa. I robot passano lo stesso."],
+    fail: "lavoro con l'ai, e questi li sbaglio",
+  },
   turn: { before: "Basta parlare di me.", wrong: "Tocca a me.", right: "Tocca a te." },
   brief: {
     line: { before: "Troppo lungo?", wrong: "Non l'ho letto.", right: "Eccolo in una pagina." },
@@ -250,7 +494,7 @@ const words: Content["words"] = {
     },
     small: { big: "un grande modello di AI", small: "lo stesso modello, rimpicciolito", runs: "gira su un normale computer" },
     sheet: {
-      ask: "quale mese ha venduto di più?",
+      ask: "in che mese si è venduto di più?",
       months: ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set"],
       answer: "risposta: agosto",
     },
@@ -264,7 +508,7 @@ const words: Content["words"] = {
     education: "Formazione",
     skills: "Competenze",
     skillsIntro:
-      "Tutto quello che c'è qui è usato in un progetto o in un lavoro di questo sito, tranne l'ultimo gruppo. Quelle le conosco dai corsi universitari o dal traineeship, e qui non c'è niente che le mostri.",
+      "Tutto quello che c'è qui è usato in un progetto o in un lavoro di questo sito, tranne l'ultimo gruppo: quelle competenze le conosco dai corsi universitari o dal traineeship, e qui non c'è niente che le mostri.",
     familiar: "Conosciute, non mostrate qui",
   },
   contact: {
@@ -280,7 +524,7 @@ const words: Content["words"] = {
     count: (typed, max) => `${group(typed)} / ${group(max)} caratteri`,
     submit: "Invia il messaggio",
     sending: "Invio in corso...",
-    slow: "L'invio è ancora in corso...",
+    slow: "L'invio è ancora in corso. Il server se la prende comoda.",
     sent: "Grazie, il messaggio è partito. Risponderò per email.",
     interaction: "Completa il controllo sopra il pulsante, poi invia di nuovo.",
     pending: "Il controllo contro i bot non è ancora finito. Riprova tra un momento.",
@@ -310,21 +554,37 @@ const words: Content["words"] = {
     delete: "Per far cancellare un messaggio, scrivi a",
     close: "Ho capito",
   },
-  footer: { reviewed: "Contenuti rivisti il", source: "Codice", ofSite: "di questo sito", dates: "it-IT" },
+  footer: { source: "il codice di questo sito", email: "con un'email" },
   study: {
-    back: "Tutti i progetti",
     pipeline: (title) => `Come funziona ${title}, in ordine`,
     role: "Il mio ruolo",
     stack: "Stack",
     links: "Link",
-    contents: "In questa pagina",
     glance: "In breve",
-    others: "Altri casi di studio",
-    previous: "Caso di studio precedente",
-    next: "Caso di studio successivo",
-    play: "Guarda la registrazione",
+    parts: { problem: "Il problema", does: "Che cosa fa", result: "Com'è andata", catch: "Il rovescio della medaglia" },
+    use: "Come si usa",
+    how: "Come funziona",
+    results: "Funziona davvero?",
+    limits: "Che cosa non sa fare",
+    asides: {
+      glance: "tl;dr, per chi ha una vita",
+      use: "il manuale che nessuno legge, ma in film",
+      how: "niente magia. ho controllato",
+      results: "in teoria sì. ecco la pratica",
+      limits: "problemi noti, ovvero i miei fine settimana",
+    },
+    fold: "Sotto il cofano",
+    foldAside: "per chi queste cose le costruisce. serve un caffè",
+    film: (title) => `Come si usa ${title}, un breve film senza audio`,
+    play: "Guarda il film",
+    rest: {
+      public: "Questa era la versione breve. Quella lunga, con ogni decisione e ogni test, è su GitHub:",
+      private: "Questa era la versione breve. Il codice è di MemorAIz e resta privato, ma ne parlo volentieri:",
+      ask: "chiedimi",
+    },
   },
   missing: {
+    wall: { before: "404:", word: "non trovata." },
     title: "Questa pagina non esiste.",
     before: "L'indirizzo potrebbe essere sbagliato, o la pagina potrebbe essere stata spostata. Prova la",
     home: "pagina iniziale",

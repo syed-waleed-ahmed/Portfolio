@@ -6,7 +6,7 @@ export interface Stub {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface DurableObjectNamespaceLike {
+interface DurableObjectNamespaceLike {
   idFromName(name: string): unknown;
   get(id: unknown): Stub;
 }

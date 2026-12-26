@@ -30,7 +30,7 @@ export default function Contact() {
   const { sections, words } = useContent();
   const { intro, email, linkedin, github } = words.contact;
   return (
-    <Section id="contact" title={sections[3]!.label} intro={intro}>
+    <Section id="contact" title={sections[3]!.label} aside={words.asides.contact} intro={intro}>
       <div className="contact">
         <ContactForm />
 

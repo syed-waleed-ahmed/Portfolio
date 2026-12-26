@@ -6,36 +6,53 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [5.0.0] - 2026-12-26
 
-A new design, and the whole site in Italian.
+A new design, the whole site in Italian too, and a film of every project in use.
 
 ### Added
 
-- The site is in Italian as well as English, every case study and the contact form included, at the same addresses under `/it/`. It opens in the language the visitor's browser asks for, and a switch leads to the other and is remembered. Search engines are told of both.
-- The home page opens with a short film: "Hello, world." is set in the code that draws it, and its last word is rewritten: production, on a Friday. It plays on the first visit and on every reload, for about five seconds, and the page does not scroll until it is over. Escape ends it. It does not play for a visitor who asks for less motion or less data, follows a link to a section, or comes back from a case study.
-- The portrait is drawn as a diffusion model would draw it, out of noise, in the words of the projects. Pointing at a part of the claim lights the words that are evidence for it, and the pointer uncovers the photo.
-- After the hero, the caret of the greeting leaves its line and writes how I work, in three sentences as large as the window, at the pace of the scroll. It takes back a word it guessed wrong, tries again, sets a block for each of 92 test cases and lands on the timeline of the experience. Scrolling back unwrites it. Between the sections it has a line to say, and waits at its end.
+- **Italian.** Every page exists in Italian as well as English, case studies and contact form included, at the same address under `/it/`. The site opens in the language the visitor's browser asks for, and a switch leads to the other and is remembered. Search engines are told of both.
+- **An opening film.** The caret comes down on an empty window and writes "It works on my machine. The coffee machine." while a cup fills with espresso, letter by letter; then it wipes both away and opens into the page. It plays on the first visit and on every reload, for less than five seconds, and the page waits until it is over. Escape ends it. It does not play for a visitor who asks for less motion or less data, follows a link to a section, or comes back from a case study.
+- **A portrait in words.** It is set in the words of the projects: the letters come down like rain and pile up into the picture. Pointing at a part of the claim lights the words that are evidence for it, and the pointer uncovers the photo.
+- **Scenes the scroll plays.** Between two sections, and under each job, one scene explains a thing of the trade as a thing everyone knows: how a language model guesses the next word, what a badly asked database does, whether the pole of a traffic light counts. Each goes at the pace of the scroll and goes back with it.
+- **Plaster films.** A row of dominoes, a rubber duck and the tower of Pisa stand between the sections, and one figure for each project on its case study. They are drawn in the letters of the text beside them, and the scroll plays them, forwards and backwards.
+- **One caret.** It comes down from above on each part of the page as the visitor gets to it, also on the way back up, and writes the line over each scene, with a word it takes back first.
+- **A demo film for all six projects**, in English and in Italian: half a minute without sound that shows how to use the project, step by step, then three figures with their caveats and what it is built with. Five are recordings of the real project from December 2026. RemindrAI's is a drawing and says so, because the product is private.
+- **A cup of coffee** beside About, as full as what is left to read.
+- **An end to the home page.** "Goodbye, world." falls into place letter by letter, and the caret tries to leave.
 - The resume in Italian beside the English one, two sheets of paper that slide out with the scroll. Both open from Google Drive.
-- A programmer's comment under each section's title, on the 404 page and at the foot of every page.
 - A switch for the light and the dark theme, a small world in the bar at the foot of the window. The site still opens in the theme of the visitor's system, and remembers another choice.
 - Each project on the home page shows what it does in a small scene made of characters, beside one plain sentence, for a reader who does not write code. Each job starts with such a sentence too.
-- Behind every page, code types itself out. It keeps clear of the text and rests within five seconds, until the visitor moves. On the home page the portrait comes out of it, and its lines run into the portrait.
-- From one page to another the old one fades and the new one comes up, in browsers that can do it.
+- A programmer's comment under the titles of the sections, the jobs and the projects, on the 404 page, at the foot of every page and in the console.
+- Behind every page, code types itself out. It keeps clear of the text and rests within five seconds, until the visitor moves. On the home page it is read into the portrait.
+- The letters of a message that has been sent leave the form and fly into the envelope beside it.
+- The scroll bar and the pointer are drawn in the colours of the theme, in browsers that allow it.
+- A case study slides in over the page the visitor comes from, and so does the next one; on the way back it slides off again. This is for browsers that can do it.
 
 ### Changed
 
-- A glass bar at the foot of the window, with the sections by name and the switches for theme and language, takes the place of the header and its phone menu. A lens in it goes with the page from section to section, shows how much of one has been read, and can be drawn along the bar to go somewhere.
-- The home page shows the experience first, then the projects, then About and Contact. The first screen is the greeting, the claim and the portrait; availability, place, work authorisation, languages and the resume stand together after the projects. The gaps between the sections are smaller, and all of one size.
+- **New case studies.** All six have the same parts in the same order: the project in short, how to use it, how it works, whether it works, and what it cannot do. Each part is plain first. The architecture, the decisions, the tables and the method are folded under it, for whoever builds such things. `#demo` leads to the film.
+- **A glass bar at the foot of the window** takes the place of the header and its phone menu. On the home page it holds the sections; on a case study the way back to all the work, the film, how it works, the results and the next project. A lens in it goes with the page from part to part, shows how much of one has been read, goes at once to what is pressed, and can be drawn along the bar to go somewhere. While the page is read the names fold away and leave icons, and they are back as soon as a pointer rests on one; on a phone there are icons only, with the name over the finger. What is under the pointer comes up, with a light in the glass. Beside it are the switches for theme and language, and a way back to the top.
+- **New colours.** The dark theme is coral on near-black and wine, the light theme raspberry on near-white and coral, so each is the other turned round and what can be pressed stands out. The page goes from one of a theme's two grounds to the other as it is scrolled, and the next colour spreads through the code behind it. The social cards are redrawn in the new colours.
+- The home page shows the experience first, then the projects, then About and Contact. The first screen is the greeting, the claim and the portrait; availability, place, work authorisation, languages and the resume stand together after the projects.
+- The wheel of a mouse goes at most one and a half windows a second, slower through a scene and slower still while the caret writes a line, so that a flick does not skip them. The keys, the scroll bar, a finger and the links are as they were.
 - The contact section has the form first, with email, LinkedIn and GitHub as large panels beside it. Cloudflare's check for bots shows itself only when it asks the visitor for something.
-- The link to a case study is a button on the home page.
 - An error in the contact form is a word or two on the line of the field's name, so the form keeps its size and the button its place.
-- New colours. The dark theme is coral on near-black and wine, the light theme raspberry on near-white and coral, so each is the other turned round and what can be pressed stands out. The sections take a theme's two grounds in turns, and the next colour spreads through the code behind the page as it is scrolled. The social cards are redrawn in the new colours.
-- The text of the whole site is plainer and shorter. The facts and the figures are the same.
+- The link to a case study is a button on the home page.
+- The text of the whole site is plainer and shorter.
+- A link to a part far down the page is there in a moment, instead of scrolling past everything in between.
+- The 404 page says what it has to say in a wall of code.
 - A page left open in a tab, or brought back by the Back button, is replaced by the current version once the site has changed, never while a message is being typed.
 - The home page gives the level of Italian as "A2, verso B1" (A2, moving towards B1) instead of "elementary", as the CVs state it.
 - The link to the resume leads to a new file on Google Drive.
 - The home page counts 55 pull requests by others reviewed instead of 54.
 - The privacy note says that the browser remembers a chosen language and theme, and that the choice is not sent anywhere.
 - A deploy that fails its checks on the live site is taken back by itself.
+
+### Removed
+
+- The header, the phone menu, and on the case studies the list of contents, the path at the top and the links to the previous and the next one. The bar at the foot of the window takes their place.
+- The three silent recordings on the Self-Correcting RAG, LLM-as-Judge and AI Workflow Assistant case studies, and the screenshots on all six. The new films take their place.
+- The date of the last review, the copyright line and the word "Source" at the foot of every page. One line of code takes their place, and `git blame waleed` leads to the source.
 
 ### Fixed
 

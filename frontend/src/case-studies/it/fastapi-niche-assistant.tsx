@@ -1,7 +1,8 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
+import Rounded from "@/components/case-study/Rounded";
 import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Screenshot } from "@/components/case-study/Figure";
+import Figure from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, MODEL_CARD.md, docs/architecture
@@ -71,82 +72,69 @@ export default function FastApiNicheAssistantCaseStudy() {
     <CaseStudy
       project={project}
       role="Unico autore della pipeline di training, della valutazione e del servizio, e curatore dei dati di training."
-      glance={[
-        {
-          label: "Effetto del fine-tuning",
-          value:
-            "+0,096 su un punteggio composito rispetto al modello base senza fine-tuning, intervallo al 95% da 0,051 a 0,141, meglio su 81 dei 108 esempi held-out; +0,114 con lo scorer del run di training.",
-        },
-        {
-          label: "Che cos'è il punteggio",
-          value:
-            "Un composito lessicale: parole chiave richieste presenti, blocchi Python che superano il parsing e ROUGE-L rispetto a un riferimento. Nessuna persona ha valutato le risposte.",
-        },
-        {
-          label: "Serving",
-          value: "Un modello Q4_K_M da 1 GB su CPU in Cloud Run, a circa 7,6 token al secondo; due risposte in produzione hanno richiesto 14 e 26 secondi.",
-        },
-        {
-          label: "Gestione dei rilasci",
-          value:
-            "Due gate di valutazione, un modello con versione fissata e checksum, alert Prometheus e rollback con il revert della pull request di rilascio.",
-        },
+      glance={{
+        problem:
+          "I modelli di AI più bravi con il codice sono grandi, e quelli grandi vogliono macchine costose. Volevo capire fin dove arriva un modello piccolo, se deve conoscere una materia sola.",
+        does: "Chiedi come si fa una cosa in FastAPI, uno strumento per costruire servizi web, e lui scrive una risposta breve con il codice. Lo ha imparato da 502 domande con le loro risposte.",
+        result:
+          "Su 81 di 108 domande che non aveva mai visto ha fatto meglio dello stesso modello senza lezioni. I voti li ha dati un programma, e nessuna persona ha valutato le risposte.",
+        catch: "È lento, e può sbagliare con l'aria di chi è sicuro. Prendi la risposta come una bozza, per chi il codice lo sa leggere.",
+      }}
+      steps={[
+        "Chiedi come fare qualcosa in FastAPI. Qui la domanda è come ricavare un numero intero da un indirizzo web.",
+        "Un modello piccolo scrive la risposta parola per parola, su un normale processore, senza scheda grafica.",
+        "La risposta arriva con il codice, e un pulsante lo copia.",
+        "Sotto c'è scritto quanto è costata: 8,7 secondi per leggere 68 token, che sono pezzi di parole, e per scriverne 75, al ritmo di 10,4 al secondo.",
       ]}
-      sections={[
-        {
-          id: "problem",
-          title: "Problema",
-          content: (
-            <>
-              <p>
-                Un modello piccolo, con un fine-tuning sulla documentazione di un solo framework, può rispondere in modo utile alle domande su quel framework? E
-                può funzionare come un servizio vero sui piani gratuiti, senza GPU? Ho scelto FastAPI, un modello per il codice da 1,5 miliardi di parametri e
-                un deploy solo su CPU. Ogni risposta è pensata come una bozza per uno sviluppatore che sa leggere Python.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "architecture",
-          title: "Dai dati all'endpoint in produzione",
-          content: (
-            <>
-              <Figure caption="Training e rilascio (in alto) e serving (in basso). Un modello arriva in produzione solo superando entrambi i gate e passando per una pull request di rilascio.">
-                <Diagram
-                  spec={pipeline}
-                  title="Pipeline di FastAPI Niche Assistant"
-                  description="502 coppie di domande e risposte servono per un fine-tuning LoRA su una T4 di Kaggle. Il Gate 1 richiede che il risultato superi il suo modello base; il modello viene poi unito, quantizzato in un GGUF Q4_K_M da 1 GB e caricato sull'Hugging Face Hub, con versione fissata e checksum. Il Gate 2 richiede che il candidato ottenga un punteggio entro 0,02 da quello del modello in produzione, e una pull request di rilascio ne fa il deploy. In fase di serving un client chiama un'API compatibile con OpenAI attraverso un Cloudflare Worker che si occupa di rate limit, cache e failover, e il Worker chiama un origin su Cloud Run che esegue FastAPI e llama.cpp su CPU, scarica i pesi all'avvio da una copia in una release GitHub, o dall'Hub se quella copia non funziona, e in entrambi i casi ne verifica lo SHA-256."
-                />
-              </Figure>
-              <ul>
-                <li>
-                  <strong>Training.</strong> LoRA di rango 16, alpha 32, su tutte le proiezioni di attention e MLP di Qwen2.5-Coder-1.5B-Instruct: 18,5 milioni
-                  di parametri addestrabili, l&apos;1,2% del modello. Tre epoche con loss calcolata solo sulla risposta (completion-only) su una T4 gratuita di
-                  Kaggle, circa 28 minuti. Un solo run, un solo seed.
-                </li>
-                <li>
-                  <strong>Serving.</strong> Il modello unito viene quantizzato in Q4_K_M e servito da llama.cpp dietro FastAPI su Cloud Run (2 vCPU, 4 GiB, con
-                  scaling a zero). L&apos;admission control conta i token prima di accettare una richiesta, quindi un prompt troppo lungo riceve un 400 e non
-                  provoca un crash, e quando la coda è piena la risposta è un 429 con Retry-After.
-                </li>
-                <li>
-                  <strong>Edge.</strong> Un Cloudflare Worker ammette solo le route di una allow-list, limita i body a 64 KiB, applica un rate limit per chiave,
-                  mette in cache le risposte per le chiavi verificate ed è l&apos;unico chiamante che l&apos;origin accetta.
-                </li>
-              </ul>
-              <Figure caption="L'interfaccia web, servita dallo stesso Worker, con la versione del modello con fine-tuning indicata come pronta.">
-                <Screenshot
-                  image="fastapi-assistant"
-                  alt="L'interfaccia web dell'assistente: un invito a chiedere qualsiasi cosa su FastAPI, la versione del modello con fine-tuning indicata come pronta, una nota secondo cui la demo pubblica non richiede una chiave, tre domande di esempio e, accanto, il pannello delle impostazioni."
-                />
-              </Figure>
-            </>
-          ),
-        },
-        {
-          id: "decisions",
-          title: "Decisioni e compromessi",
-          content: (
+      shows="Una registrazione della demo online, con il modello che risponde dal vivo. L'attesa scorre circa 1,7 volte più veloce di com'era. Questa risposta è giusta, ma è una sola: mostra come si usa l'assistente, non quante volte ha ragione."
+      scene={<Rounded />}
+      how={{
+        plain: (
+          <>
+            <p>
+              Non ho costruito un modello da zero. Ne ho preso uno piccolo che sapeva già scrivere codice e gli ho dato lezioni di FastAPI. È così che chi guida
+              diventa tassista: guidare sa già, gli resta da imparare una città. Le lezioni sono durate circa 28 minuti, su una scheda grafica che Kaggle presta
+              gratis. Per rispondere non ne serve nessuna.
+            </p>
+            <p>
+              Prima di andare online, ogni nuova versione fa due esami. Nel primo deve battere il modello da cui è nata, altrimenti le lezioni non sono servite
+              a niente. Nel secondo incontra la versione che è online adesso, e può prendere al massimo 0,02 in meno, su una scala da 0 a 1.
+            </p>
+            <p>
+              Un normale processore costa poco e non ha fretta, quindi c&apos;è una coda. Una domanda troppo lunga viene respinta prima che faccia danni, e
+              quando la coda è piena ti viene detto quando ripassare.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <Figure caption="Training e rilascio (in alto) e serving (in basso). Un modello arriva in produzione solo superando entrambi i gate e passando per una pull request di rilascio.">
+              <Diagram
+                spec={pipeline}
+                title="Pipeline di FastAPI Niche Assistant"
+                description="502 coppie di domande e risposte servono per un fine-tuning LoRA su una T4 di Kaggle. Il Gate 1 richiede che il risultato superi il suo modello base; il modello viene poi unito, quantizzato in un GGUF Q4_K_M da 1 GB e caricato sull'Hugging Face Hub, con versione fissata e checksum. Il Gate 2 richiede che il candidato ottenga un punteggio entro 0,02 da quello del modello in produzione, e una pull request di rilascio ne fa il deploy. In fase di serving un client chiama un'API compatibile con OpenAI attraverso un Cloudflare Worker che si occupa di rate limit, cache e failover, e il Worker chiama un origin su Cloud Run che esegue FastAPI e llama.cpp su CPU, scarica i pesi all'avvio da una copia in una release GitHub, o dall'Hub se quella copia non funziona, e in entrambi i casi ne verifica lo SHA-256."
+              />
+            </Figure>
+            <ul>
+              <li>
+                <strong>Training.</strong> LoRA di rango 16, alpha 32, su tutte le proiezioni di attention e MLP: 18,5 milioni di parametri addestrabili,
+                l&apos;1,2% del modello. Tre epoche con loss calcolata solo sulla risposta (completion-only).
+              </li>
+              <li>
+                <strong>Gate.</strong> Il Gate 1 gira su Kaggle e richiede che il modello con fine-tuning superi il proprio modello base di almeno 0,005. Il
+                Gate 2 gira in CI, con il punteggio del modello in produzione ricalcolato sullo stesso runner. Una release può essere leggermente peggiore di
+                quella che sostituisce: il gate ferma solo le regressioni più grandi.
+              </li>
+              <li>
+                <strong>Serving.</strong> 2 vCPU e 4 GiB, con scaling a zero. L&apos;admission control conta i token prima di accettare una richiesta, quindi un
+                prompt troppo lungo riceve un 400 e non provoca un crash, e quando la coda è piena la risposta è un 429 con Retry-After.
+              </li>
+              <li>
+                <strong>Edge.</strong> Il Worker ammette solo le route di una allow-list, limita i body a 64 KiB, applica un rate limit per chiave, mette in
+                cache le risposte per le chiavi verificate ed è l&apos;unico chiamante che l&apos;origin accetta.
+              </li>
+            </ul>
+            <h3>Decisioni e compromessi</h3>
             <ul>
               <li>
                 <strong>CPU e un modello a 4 bit invece di una GPU.</strong> Così il servizio non costa nulla da tenere attivo ma è lento a rispondere. Circa
@@ -171,138 +159,139 @@ export default function FastApiNicheAssistantCaseStudy() {
                 limiti per istanza, quindi le richieste restano limitate.
               </li>
             </ul>
-          ),
-        },
-        {
-          id: "evaluation",
-          title: "Valutazione",
-          content: (
-            <>
-              <h3>I dati e la metrica</h3>
-              <p>
-                Ci sono 502 coppie di training e 108 esempi di valutazione held-out, distribuiti su 41 argomenti; 104 di questi esempi hanno codice nella
-                risposta di riferimento. Le coppie sono in parte scritte a mano e in parte generate in bozza da agenti AI a partire dalla documentazione di
-                FastAPI, e il set di valutazione viene dallo stesso processo; i file non registrano quali righe sono nate come bozze degli agenti. La
-                sovrapposizione è stata controllata a livello lessicale, e il controllo ha eliminato quattro quasi-duplicati, ma il leakage semantico non è
-                stato controllato.
-              </p>
-              <p>
-                Ogni risposta riceve un punteggio per la quota di parole chiave richieste che contiene, per la quota dei suoi blocchi Python che superano il
-                parsing e per ROUGE-L rispetto al riferimento, e il composito è la loro media. Premia le risposte che somigliano al riferimento. Non esegue il
-                codice e non giudica se il consiglio è giusto.
-              </p>
-
-              <h3>Risultati</h3>
-              <DataTable caption="Punteggio composito sui 108 esempi held-out, con intervalli da bootstrap appaiato (10.000 ricampionamenti)">
-                <thead>
-                  <tr>
-                    <th scope="col">Confronto</th>
-                    <th scope="col">Backend</th>
-                    <th scope="col" className="num">
-                      Primo
-                    </th>
-                    <th scope="col" className="num">
-                      Secondo
-                    </th>
-                    <th scope="col" className="num">
-                      Differenza (IC 95%)
-                    </th>
-                    <th scope="col">Esempi</th>
+          </>
+        ),
+      }}
+      results={{
+        plain: (
+          <>
+            <p>
+              Ho tenuto 108 domande fuori dalle lezioni e le ho fatte a tutti e due i modelli, quello con le lezioni e quello da cui è partito. Su una scala da
+              0 a 1 il primo ha preso in media 0,096 in più, e con così poche domande il guadagno vero può stare ovunque tra 0,051 e 0,141.
+            </p>
+            <p>
+              I voti li dà un programma. Cerca le parole che devono esserci, controlla che il codice sia scritto correttamente e confronta la risposta con una
+              risposta modello. Il codice non lo esegue, e non distingue un buon consiglio da uno che suona bene. In questo è in linea con gran parte di
+              internet.
+            </p>
+            <p>
+              L&apos;esame, poi, l&apos;ha preparato la scuola. Le domande nascono dallo stesso processo delle lezioni, in parte come bozze di agenti AI, quindi
+              quelle di uno sconosciuto potrebbero essere più difficili.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <p>
+              Le 502 coppie di training e i 108 esempi held-out coprono 41 argomenti, e 104 degli esempi held-out hanno codice nella risposta di riferimento. Le
+              coppie sono in parte scritte a mano e in parte nate come bozze dalla documentazione di FastAPI; i file non registrano quali righe sono nate così.
+              La sovrapposizione è stata controllata a livello lessicale, e il controllo ha eliminato quattro quasi-duplicati, ma il leakage semantico non è
+              stato controllato.
+            </p>
+            <p>
+              Ogni risposta riceve un punteggio per la quota di parole chiave richieste che contiene, per la quota dei suoi blocchi Python che superano il
+              parsing e per ROUGE-L rispetto al riferimento, e il composito è la loro media. Premia le risposte che somigliano al riferimento.
+            </p>
+            <h3>Le misure</h3>
+            <DataTable caption="Punteggio composito sui 108 esempi held-out, con intervalli da bootstrap appaiato (10.000 ricampionamenti)">
+              <thead>
+                <tr>
+                  <th scope="col">Confronto</th>
+                  <th scope="col">Backend</th>
+                  <th scope="col" className="num">
+                    Primo
+                  </th>
+                  <th scope="col" className="num">
+                    Secondo
+                  </th>
+                  <th scope="col" className="num">
+                    Differenza (IC 95%)
+                  </th>
+                  <th scope="col">Esempi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISONS.map((row) => (
+                  <tr key={row.what}>
+                    <th scope="row">{row.what}</th>
+                    <td>{row.backend}</td>
+                    <td className="num">{row.a}</td>
+                    <td className="num">{row.b}</td>
+                    <td className="num">
+                      {row.delta} ({row.ci})
+                    </td>
+                    <td>{row.items}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {COMPARISONS.map((row) => (
-                    <tr key={row.what}>
-                      <th scope="row">{row.what}</th>
-                      <td>{row.backend}</td>
-                      <td className="num">{row.a}</td>
-                      <td className="num">{row.b}</td>
-                      <td className="num">
-                        {row.delta} ({row.ci})
-                      </td>
-                      <td>{row.items}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <p>
-                La prima riga dice se il fine-tuning è servito, perché il modello base, il backend e gli esempi sono gli stessi. La seconda è il confronto su
-                cui sono state giudicate le release in produzione, e mescola tre modifiche insieme (un modello base più forte, 151 righe di training in più e
-                LoRA sui layer MLP), quindi il merito non si può attribuire a nessuna delle tre in particolare. La terza è un risultato negativo: aggiungere il
-                retrieval a TinyLlama base non ha prodotto differenze misurabili.
-              </p>
-              <DataTable caption="Il modello con fine-tuning e il suo modello base, per componente (transformers fp16)">
-                <thead>
-                  <tr>
-                    <th scope="col">Componente</th>
-                    <th scope="col" className="num">
-                      Fine-tuning
-                    </th>
-                    <th scope="col" className="num">
-                      Base
-                    </th>
-                    <th scope="col" className="num">
-                      Differenza (IC 95%)
-                    </th>
+                ))}
+              </tbody>
+            </DataTable>
+            <p>
+              La prima riga dice se il fine-tuning è servito, perché il modello base, il backend e gli esempi sono gli stessi. La seconda è il confronto su cui
+              sono state giudicate le release in produzione, e mescola tre modifiche insieme (un modello base più forte, 151 righe di training in più e LoRA sui
+              layer MLP), quindi il merito non si può attribuire a nessuna delle tre in particolare. La terza è un risultato negativo: aggiungere il retrieval a
+              TinyLlama base non ha prodotto differenze misurabili.
+            </p>
+            <DataTable caption="Il modello con fine-tuning e il suo modello base, per componente (transformers fp16)">
+              <thead>
+                <tr>
+                  <th scope="col">Componente</th>
+                  <th scope="col" className="num">
+                    Fine-tuning
+                  </th>
+                  <th scope="col" className="num">
+                    Base
+                  </th>
+                  <th scope="col" className="num">
+                    Differenza (IC 95%)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPONENTS.map((row) => (
+                  <tr key={row.metric}>
+                    <th scope="row">{row.metric}</th>
+                    <td className="num">{row.ft}</td>
+                    <td className="num">{row.base}</td>
+                    <td className="num">{row.ci}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {COMPONENTS.map((row) => (
-                    <tr key={row.metric}>
-                      <th scope="row">{row.metric}</th>
-                      <td className="num">{row.ft}</td>
-                      <td className="num">{row.base}</td>
-                      <td className="num">{row.ci}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <p>
-                Entrambe le tabelle usano lo scorer con cui è stato valutato ciascun run. Lo scorer attuale accoppia i delimitatori dei blocchi di codice e
-                legge il codice dentro gli elenchi numerati, e questo alza la validità del codice del modello base su queste risposte. Con i punteggi
-                ricalcolati in questo modo, il modello con fine-tuning supera il suo modello base di 0,096 (da 0,051 a 0,141; 81 esempi migliori, 27 peggiori),
-                il retrieval cambia il composito di -0,007, e il guadagno sulla validità del codice è di 0,077 con un intervallo da -0,019 a 0,173, quindi quel
-                singolo guadagno, preso da solo, non è più netto.
-              </p>
-              <p>
-                La quantizzazione non ha avuto alcun costo misurabile: il modello a 4 bit su llama.cpp ha ottenuto 0,005 in meno del modello fp16, con un
-                intervallo da -0,046 a +0,035, anche se i due hanno girato su hardware diverso. Gli intervalli coprono solo il campionamento dei 108 esempi; il
-                run di training è stato uno solo, quindi la variabilità tra seed non è nota.
-              </p>
-
-              <h3>Come funzionano davvero i gate</h3>
-              <p>
-                Il Gate 1 gira su Kaggle e richiede che il modello con fine-tuning superi il proprio modello base di almeno 0,005. Il Gate 2 gira in CI e lascia
-                passare un candidato se il suo punteggio non è inferiore di oltre 0,02 a quello del modello in produzione, ricalcolato sullo stesso runner. Una
-                release può quindi essere leggermente peggiore di quella che sostituisce. Il gate ferma solo le regressioni superiori a 0,02.
-              </p>
-
-              <h3>Dove sbaglia</h3>
-              <p>
-                In produzione ha descritto un header come un query parameter e ha complicato troppo una risposta 201. Le release precedenti inventavano
-                parametri che non esistono, e alcune risposte usano ancora l&apos;evento startup, ormai deprecato. Gli argomenti più deboli sono logging, deploy
-                e rate limiting; i guadagni maggiori rispetto alla release precedente sono stati su sicurezza e websocket.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "limitations",
-          title: "Limiti e prossimi passi",
-          content: (
-            <ul>
-              <li>Le risposte sbagliate ma sicure di sé restano comuni in un modello di queste dimensioni, e il README dice di controllarle.</li>
-              <li>Una metrica lessicale, un set di valutazione nato dallo stesso processo di stesura dei dati di training e nessuna valutazione umana.</li>
-              <li>Un solo run di training con un solo seed.</li>
-              <li>Gli origin di failover sono configurati, ma non ne è mai stato fatto il deploy.</li>
-              <li>
-                Prossimi passi: valutare a mano un campione di risposte, eseguire il codice contenuto nelle risposte e verificare se il guadagno regge con un
-                secondo seed.
-              </li>
-            </ul>
-          ),
-        },
-      ]}
+                ))}
+              </tbody>
+            </DataTable>
+            <p>
+              Entrambe le tabelle usano lo scorer con cui è stato valutato ciascun run. Lo scorer attuale accoppia i delimitatori dei blocchi di codice e legge
+              il codice dentro gli elenchi numerati, e questo alza la validità del codice del modello base su queste risposte. Con i punteggi ricalcolati in
+              questo modo, il modello con fine-tuning supera il suo modello base dello 0,096 indicato sopra (81 esempi migliori, 27 peggiori), il retrieval
+              cambia il composito di -0,007, e il guadagno sulla validità del codice è di 0,077 con un intervallo da -0,019 a 0,173, quindi quel singolo
+              guadagno, preso da solo, non è più netto.
+            </p>
+            <p>
+              La quantizzazione non ha avuto alcun costo misurabile: il modello a 4 bit su llama.cpp ha ottenuto 0,005 in meno del modello fp16, con un
+              intervallo da -0,046 a +0,035, anche se i due hanno girato su hardware diverso. Gli intervalli coprono solo il campionamento dei 108 esempi; il
+              run di training è stato uno solo, quindi la variabilità tra seed non è nota.
+            </p>
+            <h3>Dove sbaglia</h3>
+            <p>
+              In produzione ha descritto un header come un query parameter e ha complicato troppo una risposta 201. Le release precedenti inventavano parametri
+              che non esistono, e alcune risposte usano ancora l&apos;evento startup, ormai deprecato. Gli argomenti più deboli sono logging, deploy e rate
+              limiting; i guadagni maggiori rispetto alla release precedente sono stati su sicurezza e websocket.
+            </p>
+          </>
+        ),
+      }}
+      limits={
+        <ul>
+          <li>Le risposte sbagliate ma sicure di sé restano comuni in un modello così piccolo. Il README dice di controllarle, e lo dico anch&apos;io.</li>
+          <li>Se la prende comoda. Oltre alla risposta del film ne ho cronometrate altre due sul servizio online: 14 e 26 secondi.</li>
+          <li>
+            È stato addestrato una volta sola. Nell&apos;addestramento c&apos;è anche un po&apos; di fortuna, e non ho misurato quanta parte del guadagno sia
+            quella.
+          </li>
+          <li>I server di riserva sono pronti nella configurazione, ma non sono mai stati messi online. Per ora, quando è giù, è giù.</li>
+          <li>
+            Prossimi passi: valutare a mano un campione di risposte, eseguirne il codice e rifare le lezioni una seconda volta, per vedere se il guadagno resta.
+          </li>
+        </ul>
+      }
     />
   );
 }

@@ -11,7 +11,7 @@ export const contentIn = (locale: Locale): Content => (locale === "it" ? it : en
 // A case study's project, in the page's language.
 export const projectIn = ({ project, locale }: Extract<Route, { kind: "case-study" }>) => contentIn(locale).projects.find(({ slug }) => slug === project.slug)!;
 
-export interface PageMeta {
+interface PageMeta {
   title: string;
   description: string;
   path: string;

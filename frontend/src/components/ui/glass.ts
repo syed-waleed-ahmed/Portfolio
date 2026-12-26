@@ -1,3 +1,5 @@
+import { clamp } from "@/components/ui/ease.ts";
+
 // The rim of a pane of glass bends what passes under it: near the edge it shows
 // the page from further in, stretched, with the colours a little apart; the
 // middle is only frosted. The browser is told by a picture of the pane, in
@@ -7,6 +9,8 @@
 
 const BEND = 0.7; // how far in the rim looks, in heights of the pane
 const RIM = 12; // how wide the rim is, at most
+const SETTLED = 90; // milliseconds without a change
+const KEPT = 2; // sizes of each pane, the folded and the open one
 const SPREAD = [1, 1.07, 1.14]; // how far red, green and blue are bent
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -30,7 +34,7 @@ function picture(width: number, height: number, radius: number) {
       const corner = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
       const deep = radius - corner - Math.min(Math.max(qx, qy), 0);
       const [nx, ny] = corner > 0 ? [Math.max(qx, 0) / corner, Math.max(qy, 0) / corner] : qx > qy ? [1, 0] : [0, 1];
-      const t = Math.min(1, Math.max(0, deep / rim));
+      const t = clamp(deep / rim);
       const bend = (1 - t) ** 2.4;
       const at = (y * width + x) * 4;
       image.data[at] = 128 - 127 * nx * Math.sign(px) * bend;
@@ -43,7 +47,9 @@ function picture(width: number, height: number, radius: number) {
   return canvas.toDataURL();
 }
 
-const only = (channel: number) => [0, 1, 2].map((row) => (row === channel ? [0, 0, 0, 0, 0].with(row, 1) : [0, 0, 0, 0, 0]).join(" ")).join(" ") + " 0 0 0 1 0";
+// The colour matrix that lets one of the three channels through, and the alpha.
+const only = (channel: number) =>
+  [0, 1, 2, 3].flatMap((row) => [0, 1, 2, 3, 4].map((column) => Number(row === column && (row === channel || row === 3)))).join(" ");
 
 function filterOf(id: string, width: number, height: number, radius: number) {
   const part = (name: string, attributes: Record<string, string | number>, ...children: Element[]) => {
@@ -72,8 +78,9 @@ function filterOf(id: string, width: number, height: number, radius: number) {
   );
 }
 
-// Makes glass of the panes, again whenever one changes its size, until the
-// function it returns is called.
+// Makes glass of the panes, again whenever one has changed its size, until the
+// function it returns is called. While it grows or shrinks (layout/fold.ts) it is
+// only frosted: to cut a pane for every frame would take longer than the frame.
 export function glaze(panes: HTMLElement[]) {
   if (!("userAgentData" in navigator) || matchMedia("(prefers-reduced-transparency: reduce)").matches) return () => {};
   const filters = document.createElementNS(SVG, "svg");
@@ -84,19 +91,28 @@ export function glaze(panes: HTMLElement[]) {
     const { offsetWidth: width, offsetHeight: height } = pane;
     if (!width) return;
     const id = `glass-${index}-${width}-${height}`;
-    if (document.getElementById(id)) return;
-    const radius = Math.min(height / 2, parseFloat(getComputedStyle(pane).borderRadius) || 0);
-    const old = [...filters.children].filter(({ id }) => id.startsWith(`glass-${index}-`));
-    filters.append(filterOf(id, width, height, radius));
+    if (!document.getElementById(id)) {
+      const radius = Math.min(height / 2, parseFloat(getComputedStyle(pane).borderRadius) || 0);
+      const old = [...filters.children].filter((filter) => filter.id.startsWith(`glass-${index}-`));
+      filters.append(filterOf(id, width, height, radius));
+      for (const filter of old.slice(0, 1 - KEPT)) filter.remove();
+    }
     pane.style.backdropFilter = `url("#${id}")`;
-    for (const filter of old) filter.remove();
   };
+  const waiting: number[] = [];
   const watcher = new ResizeObserver((entries) => {
-    for (const { target } of entries) cut(target as HTMLElement, panes.indexOf(target as HTMLElement));
+    for (const { target } of entries) {
+      const pane = target as HTMLElement;
+      const index = panes.indexOf(pane);
+      pane.style.backdropFilter = "";
+      clearTimeout(waiting[index]);
+      waiting[index] = window.setTimeout(() => cut(pane, index), SETTLED);
+    }
   });
   for (const pane of panes) watcher.observe(pane);
   return () => {
     watcher.disconnect();
+    waiting.forEach(clearTimeout);
     filters.remove();
     for (const pane of panes) pane.style.backdropFilter = "";
   };

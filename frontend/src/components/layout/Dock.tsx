@@ -1,29 +1,59 @@
 import { useEffect, useRef } from "react";
 import type { IconType } from "react-icons";
-import { LuBriefcase, LuLayers, LuMail, LuUser } from "react-icons/lu";
-import { later } from "@/later.ts";
-import { homePath, inOtherLanguage, pathFor, type Route } from "@/routes.ts";
+import { LuArrowRight, LuArrowUp, LuBriefcase, LuChartColumn, LuCog, LuLayers, LuMail, LuPlay, LuUser } from "react-icons/lu";
+import { whenMoved } from "@/components/ui/moved.ts";
+import { later, lessMotion } from "@/later.ts";
+import { caseStudyPath, homePath, inOtherLanguage, pathFor, type Route } from "@/routes.ts";
 import { useContent } from "@/useContent.ts";
+
+const AWAY = 0.5; // windows down the page, where the way back to its top appears
 
 const ICONS: Record<string, IconType> = { experience: LuBriefcase, work: LuLayers, about: LuUser, contact: LuMail };
 
+interface Way {
+  href: string;
+  name: string;
+  // What the name goes on with for a screen reader and a pointer that waits: in
+  // the bar it would be longer than all the others together.
+  more?: string;
+  rel?: "next";
+  Icon: IconType;
+}
+
 // The way round the site: panes of glass at the foot of the window, where a
-// thumb reaches them. One holds every section by name, in the page's order,
-// with a lens on the section being read, which on a case study is the work
-// (lens.ts). The other holds what the visitor sets: a small world to turn from day to night
-// (turn.ts), and the page in the other language.
+// thumb reaches them. One holds the parts of the page in their order, by name at
+// the top of the page and under a pointer, by icon while it is read (fold.ts) and
+// on a phone, and with a lens on the one being read (lens.ts). On a case study they are the
+// parts of that project, between the way back to all of them and the way on to
+// the next, so a reader can go through every one from here. The other pane holds
+// what the visitor sets: a small world to turn from day to night (turn.ts), and
+// the page in the other language. The third is the way back to the top of the
+// page, there once the reader has left it.
 //
 // The links are plain links and work without the script. Both choices are kept,
 // and public/before.js reads them on the next visit.
 export default function Dock({ route }: { route: Route }) {
-  const { sections, words } = useContent();
+  const { projects, sections, words } = useContent();
+  const up = useRef<HTMLAnchorElement>(null);
   const bar = useRef<HTMLElement>(null);
   const lens = useRef<HTMLSpanElement>(null);
   const world = useRef<SVGSVGElement>(null);
   const early = useRef(false); // the switch, pressed before there was anything to press
-  const onHome = route.kind === "home";
   const home = homePath(route.locale);
   const other = inOtherLanguage(route);
+  const ways = (): Way[] => {
+    if (route.kind !== "case-study")
+      return sections.map(({ id, label }) => ({ href: route.kind === "home" ? `#${id}` : `${home}#${id}`, name: label, Icon: ICONS[id]! }));
+    const { all, demo, how, results, next } = words.ways;
+    const after = projects[(projects.findIndex(({ slug }) => slug === route.project.slug) + 1) % projects.length]!;
+    return [
+      { href: `${home}#work`, name: all, Icon: LuLayers },
+      { href: "#demo", name: demo, Icon: LuPlay },
+      { href: "#how", name: how, Icon: LuCog },
+      { href: "#results", name: results, Icon: LuChartColumn },
+      { href: caseStudyPath(after.slug, route.locale), name: next, more: `: ${after.title}`, rel: "next", Icon: LuArrowRight },
+    ];
+  };
   const remember = () => {
     try {
       localStorage.setItem("lang", other.locale);
@@ -34,12 +64,30 @@ export default function Dock({ route }: { route: Route }) {
 
   useEffect(
     () =>
+      whenMoved(() => {
+        const away = scrollY > innerHeight * AWAY;
+        return () => up.current!.toggleAttribute("data-away", away);
+      }),
+    []
+  );
+  useEffect(
+    () =>
       later(async () => {
         const { glaze } = await import("@/components/ui/glass.ts");
-        return () => glaze([bar.current!, bar.current!.nextElementSibling as HTMLElement]);
+        return () => glaze([up.current!, bar.current!, bar.current!.nextElementSibling as HTMLElement]);
       }), // without it the glass is only frosted
     []
   );
+  useEffect(() => {
+    if (lessMotion()) return;
+    return later(async () => {
+      const [{ near }, { fold }] = await Promise.all([import("@/components/layout/near.ts"), import("@/components/layout/fold.ts")]);
+      return () => {
+        const stops = [near, fold].map((start) => start(bar.current!.parentElement!));
+        return () => stops.forEach((stop) => stop());
+      };
+    });
+  }, []);
   useEffect(
     () =>
       later(async () => {
@@ -52,24 +100,24 @@ export default function Dock({ route }: { route: Route }) {
     () =>
       later(async () => {
         const { follow } = await import("@/components/layout/lens.ts");
-        return () => follow(bar.current!, lens.current!, route.kind);
+        return () => follow(bar.current!, lens.current!);
       }),
-    [route]
+    []
   );
 
   return (
     <header className="dock">
+      <a ref={up} className="dock__up glass" href="#top" aria-label={words.up} title={words.up}>
+        <LuArrowUp aria-hidden="true" />
+      </a>
       <nav ref={bar} className="dock__bar glass" aria-label={words.nav}>
         <span ref={lens} className="dock__lens" aria-hidden="true" />
-        {sections.map(({ id, label }) => {
-          const Icon = ICONS[id]!;
-          return (
-            <a key={id} href={onHome ? `#${id}` : `${home}#${id}`}>
-              <Icon className="dock__icon" aria-hidden="true" />
-              <span className="dock__name">{label}</span>
-            </a>
-          );
-        })}
+        {ways().map(({ href, name, more, rel, Icon }) => (
+          <a key={href} href={href} rel={rel} aria-label={more && name + more} title={more && name + more}>
+            <Icon className="dock__icon" aria-hidden="true" />
+            <span className="dock__name">{name}</span>
+          </a>
+        ))}
       </nav>
       <div className="dock__own glass">
         <button type="button" aria-label={words.theme} title={words.theme} onClick={() => (early.current = true)}>
@@ -85,6 +133,7 @@ export default function Dock({ route }: { route: Route }) {
           aria-label={`${other.locale.toUpperCase()}, ${words.switchTo}`}
           title={words.switchTo}
           onClick={remember}
+          onAuxClick={({ button }) => button === 1 && remember()}
         >
           {other.locale.toUpperCase()}
         </a>

@@ -6,8 +6,8 @@
 export const SITE = {
   url: "https://www.syedwaleedahmed.me",
   repository: "https://github.com/syed-waleed-ahmed/Portfolio",
-  // The day the content was last reviewed. The sitemap, the ProfilePage
-  // structured data and the footer show it.
+  // The day the content was last reviewed. No page shows it: the sitemap and
+  // the ProfilePage structured data tell it to search engines.
   updated: "2026-12-26",
 } as const;
 

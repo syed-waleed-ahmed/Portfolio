@@ -21,18 +21,36 @@
       background: none !important;
     }
 
-    /* What the caret wrote, all of it, one page or less. */
-    .act {
-      height: auto;
-    }
-
-    .act__stage {
+    /* A scene as it ends, with its words and without its picture. */
+    .stage,
+    .stage__view {
       position: static;
-      min-height: 0;
-      font-size: 1.5rem;
+      height: auto;
+      padding: 0;
     }
 
-    .act__letter {
+    .film,
+    .labels,
+    .captcha,
+    .guess__rounds,
+    .drawers,
+    .goodbye,
+    .cup,
+    .layers__pile,
+    .wall > canvas {
+      display: none;
+    }
+
+    .wall {
+      min-height: 0;
+    }
+
+    .wall > .container,
+    .layers__names > li {
+      opacity: 1 !important;
+    }
+
+    .line__letter {
       visibility: visible;
     }
 
@@ -64,10 +82,8 @@
       font-size: 1rem;
     }
 
-    .act__guess,
+    .line__guess,
     .sheet__print,
-    .act__blocks,
-    .act__caret,
     .way__icon {
       display: none;
     }
@@ -78,19 +94,15 @@
 
     .flow,
     .dock,
-    .site-footer__links,
+    .site-footer,
     .skip-link,
     .contact-form,
-    .case__toc,
-    .case__jump,
     .demo,
-    .hero__caret,
+    .caret,
     .opening {
       display: none;
     }
 
-    .section,
-    .case__section,
     .project,
     .role {
       break-inside: avoid-page;
@@ -105,6 +117,41 @@
 
     .section__head {
       position: static;
+    }
+
+    .section__head,
+    h2,
+    h3,
+    summary {
+      break-after: avoid-page;
+    }
+
+    /* A browser leaves its ground out, and light words on white are gone. */
+    .button {
+      color: var(--color-ink-strong);
+    }
+
+    /* On paper there is nothing to press: what is folded lies open. */
+    .deep {
+      border: 0;
+
+      &::details-content {
+        display: block;
+        block-size: auto;
+        content-visibility: visible;
+      }
+
+      & > summary {
+        display: block;
+
+        & > .aside {
+          display: none;
+        }
+
+        &::after {
+          content: none;
+        }
+      }
     }
   }
 }

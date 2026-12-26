@@ -61,7 +61,9 @@ if (!demo) throw new Error("could not find a demo video in dist/assets");
 const video = `/assets/${demo}`;
 // Every script and stylesheet of the build. A page cannot run without its own,
 // and the entry can be in place at a location before the rest are.
-const code = readdirSync(path.join(DIST, "assets")).filter((name) => /\.(js|css)$/.test(name)).map((name) => `/assets/${name}`);
+const code = readdirSync(path.join(DIST, "assets"))
+  .filter((name) => /\.(js|css)$/.test(name))
+  .map((name) => `/assets/${name}`);
 const everywhere = rules.find((rule) => rule.pattern === "/*")?.headers ?? [];
 const title = readFileSync(path.join(DIST, "404.html"), "utf8").match(/<title>([^<]+)<\/title>/)?.[1];
 const { protocol, host } = new URL(origin);
@@ -152,7 +154,8 @@ async function checkApi() {
   const body = health.ok ? await health.json().catch(() => null) : null;
   if (body?.status !== "ok") problems.push(`/api/health answered ${health.status}, expected 200 with status ok`);
   else {
-    if (body.mailer !== "configured") problems.push("/api/health reports the mail secrets missing: run `wrangler secret put` for RESEND_API_KEY, EMAIL_FROM and EMAIL_TO");
+    if (body.mailer !== "configured")
+      problems.push("/api/health reports the mail secrets missing: run `wrangler secret put` for RESEND_API_KEY, EMAIL_FROM and EMAIL_TO");
     if (body.turnstile !== "configured") problems.push("/api/health reports the Turnstile secret missing: run `wrangler secret put TURNSTILE_SECRET_KEY`");
   }
   // _headers does not reach what the Worker answers, so the API has to state

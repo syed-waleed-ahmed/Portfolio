@@ -7,8 +7,8 @@ Cloudflare Worker. See the [root README](../README.md) and [docs/](../docs/) for
 frontend/
 ├── src/
 │   ├── content/        Facts as typed data: person, projects, experience, skills; en.ts and it.ts, all the words
-│   ├── case-studies/   One page per project, prose and diagrams; the Italian ones in it/
-│   ├── assets/         Case study screenshots, AVIF and WebP at four widths, the demo videos and the home page's films
+│   ├── case-studies/   One page per project, prose, figures and diagrams; the Italian ones in it/
+│   ├── assets/         demos/, the demo films in both languages; films/, what the scroll plays
 │   ├── components/     home/, case-study/, layout/, ui/
 │   ├── pages/          Home, 404; the Italian home page in it/
 │   ├── shared/         The contact form's rules, imported by the page and the Worker
@@ -25,7 +25,8 @@ frontend/
 ├── worker/             The contact API, its Turnstile check and rate limiter, and byte ranges for the videos, with tests
 ├── public/             Copied as is: font, images, favicons, _headers, robots.txt, sw.js, the IndexNow key, and the
 │                       two scripts that run before a page is drawn: before.js and opening.js
-├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs, host-files.mjs, indexnow.ts
+├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs, host-files.mjs, indexnow.ts;
+│                       gen-demos.mjs and demos/ make the demo films
 ├── test/               Content, translation and logic tests
 ├── e2e/                Playwright and axe suite, and the server that applies the real headers
 ├── wrangler.jsonc      The Worker, its assets, its Durable Object and its domains

@@ -9,7 +9,7 @@
 
 import type { Env } from "./env.ts";
 
-export interface Rule {
+interface Rule {
   limit: number;
   windowMs: number;
 }

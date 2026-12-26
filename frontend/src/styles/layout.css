@@ -7,7 +7,7 @@
   }
 
   /* ===== Sections =====
-     A report layout: on a desktop each section's number, title and summary
+     A report layout: on a desktop each section's title and summary
      sit in a column of their own on the left, sticky while the section
      scrolls, and the content takes the rest of the width. Lines stay short
      because the content column is split again inside, never stretched. */
@@ -80,10 +80,9 @@
   }
 
   /* ===== The dock =====
-     Two panes of glass (components.css). On a phone each section is an icon
-     over its name, from 48rem its name alone, and where the names would not
-     fit in one line, on the narrowest phones or with very large text, the icon
-     alone: a name is never broken in two. */
+     Panes of glass (components.css). On a phone, held either way, each section
+     is an icon; where there is room, and with text of the usual size, its name.
+     A name is never broken in two. */
   .dock {
     position: fixed;
     inset-inline: 0;
@@ -98,6 +97,7 @@
     font-weight: var(--weight-semibold);
     line-height: 1;
     white-space: nowrap;
+    contain: layout;
 
     & a,
     & button {
@@ -112,6 +112,21 @@
       &:focus-visible {
         outline-offset: -3px;
       }
+
+      /* Under the pointer it comes up (near.ts), and under a press goes in. */
+      & > * {
+        scale: calc(1 + var(--grows, 0) * var(--near, 0));
+        translate: 0 calc(-0.125rem * var(--near, 0));
+      }
+
+      &:active > * {
+        scale: 0.88;
+      }
+    }
+
+    /* A light in the glass goes with the pointer. */
+    &[data-near] > * {
+      background-image: radial-gradient(circle 4.5rem at var(--at, 50%) 50%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent);
     }
   }
 
@@ -124,8 +139,7 @@
 
     & a {
       gap: 0.3rem;
-      min-width: 3rem;
-      padding-inline: clamp(0.15rem, 12.5vw - 2.85rem, 1.25rem);
+      padding-inline: clamp(1rem, 2.2vw, 1.25rem);
 
       &:hover {
         background-color: var(--glass-lens);
@@ -145,7 +159,6 @@
       font-family: var(--font-mono);
       background: none;
       border: 0;
-      cursor: pointer;
 
       &:hover {
         background-color: var(--glass-lens);
@@ -168,11 +181,6 @@
 
     :root[data-theme="light"] & {
       rotate: 180deg;
-    }
-
-    :hover > & {
-      scale: 1.12;
-      transition: scale var(--duration);
     }
   }
 
@@ -215,40 +223,80 @@
     }
   }
 
-  @media (min-width: 48rem), (max-height: 30rem) {
-    .dock__icon {
-      display: none;
-    }
-
+  @media (min-width: 48rem) and (min-height: 30.01rem) {
     .dock {
       font-size: var(--text-sm);
     }
-  }
 
-  /* Between a small phone and a usual one the names just fit. */
-  @media (max-width: 24.3rem) {
-    .dock {
-      gap: var(--space-1);
-      letter-spacing: -0.02em;
+    .dock__icon {
+      display: none;
     }
   }
 
-  @media (max-width: 22.49rem) {
+  /* While the page is read the names fold away from both sides and the icons
+     come in their place: fold.ts takes --open from 1 to 0 and back. */
+  .dock[data-folds] .dock__bar a {
+    --folded: 3.5rem;
+
+    width: calc(var(--folded) + var(--open) * (var(--wide) - var(--folded)));
+    padding: 0;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    & > .dock__icon {
+      display: block;
+      opacity: calc(1 - 2 * var(--open));
+    }
+
+    & > .dock__name {
+      clip-path: inset(-0.5rem calc(50% * (1 - var(--open))));
+      opacity: calc(2 * var(--open) - 1);
+    }
+  }
+
+  @media (max-width: 47.99rem), (max-height: 30rem) {
     .dock__bar a {
-      min-width: var(--tap-target);
+      position: relative;
+      width: clamp(var(--tap-target), (100vw - 8.5rem) / 5, 3.75rem);
       padding: 0;
     }
 
-    .dock__icon {
-      display: block;
-    }
-
+    /* The name of what is touched, over the finger. */
     .dock__name {
       position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+      inset: auto auto calc(100% + var(--space-2)) 50%;
+      padding: var(--space-2) var(--space-3);
+      color: var(--color-bg);
+      background-color: var(--color-ink-strong);
+      border-radius: var(--radius-md);
+      transform: translateX(-50%);
+      pointer-events: none;
+
+      /* The first stays in the window. */
+      a:first-of-type > & {
+        inset-inline: 0 auto;
+        transform: none;
+      }
+
+      a:not(:active, :focus-visible, :hover) > & {
+        opacity: 0;
+      }
+
+      /* A finger that is gone still hovers. */
+      @media (hover: none) {
+        a:not(:active, :focus-visible) > & {
+          opacity: 0;
+        }
+      }
+    }
+  }
+
+  /* Five do not fit; this one comes straight after the demo. */
+  @media (max-width: 22.49rem) {
+    .dock__bar a[href="#how"] {
+      display: none;
     }
   }
 
@@ -257,7 +305,6 @@
     .dock__bar a,
     .dock__own > * {
       width: 2.5rem;
-      min-width: 0;
     }
   }
 
@@ -273,35 +320,37 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     pointer-events: none;
+
+    &:not([data-live]) {
+      visibility: hidden;
+    }
   }
 
   /* ===== Footer ===== */
   .site-footer {
     /* The last of it stands clear of the dock. */
     padding-block: 0 calc(var(--dock) + var(--space-6));
-    font-size: var(--text-sm);
-    color: var(--color-ink-muted);
   }
 
-  .site-footer__inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-8);
-    align-items: center;
-    justify-content: space-between;
-
-    & > .aside {
-      flex-basis: 100%;
-      max-width: none;
-      margin: 0;
-    }
-  }
-
-  .site-footer__links {
+  .site-footer__line {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-6);
-    list-style: none;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    text-align: center;
+
+    & .aside {
+      max-width: none;
+      margin: 0;
+
+      /* The commands stay together. */
+      @media (max-width: 63.99rem) {
+        flex-basis: 100%;
+      }
+    }
 
     & a {
       display: inline-flex;

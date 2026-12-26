@@ -1,9 +1,9 @@
 // The theme, reduced motion, print, and a stylesheet that arrives late.
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { en } from "../src/content/en.ts";
 import { PERSON } from "../src/content/site.ts";
-import { expect, hydrated, test, violations } from "./support.ts";
+import { expect, hydrated, LANGUAGES, pixels, test, unfold, violations } from "./support.ts";
 
 // Inside a size container, Chromium takes a stylesheet that arrives after
 // the page for a change of style: a transition declared on a link at rest
@@ -34,49 +34,125 @@ test("a stylesheet that arrives late does not fade colours in", async ({ page })
   expect(await seen()).toHaveLength(1);
 });
 
+// A colour as the browser computes it, whether it is a token or written out.
+const computed = (page: Page, colour: string) =>
+  page.evaluate((colour) => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = colour;
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, colour);
+
+// The scripts read a token's colour back from an element (components/ui/gl.ts).
+// With a transition on it, however short, they get the colour from before, and
+// the page's ground is then the other theme's.
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`the ground a script gives the page is its theme's own, with motion set to ${reducedMotion}`, async ({ page }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion });
+      for (const path of ["/", "/work/remindrai/"]) {
+        await page.goto(path);
+        const given = () => page.evaluate(() => document.documentElement.style.backgroundColor);
+        await expect.poll(given, `${path}, ${colorScheme}`).not.toBe("");
+        expect(await computed(page, await given()), `${path}, ${colorScheme}`).toBe(await computed(page, "var(--color-bg)"));
+      }
+    }
+  });
+}
+
+// What draws behind the page needs a graphics card, which a test browser does
+// not have. A canvas that is there all the same, and not drawn, would cover the
+// ground, and neither a computed colour nor axe would tell.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the window shows the ground of the ${colorScheme} theme behind the page, with a graphics card or without`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/work/llm-as-judge/");
+    await hydrated(page);
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByType("resource").some(({ name }) => /\/flow-/.test(name)))).toBe(true);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const seen = (await pixels(page, { x: 0, y: 0, width: 12, height: 400 })).flat();
+    const count = seen.reduce((count, colour) => count.set(colour, (count.get(colour) ?? 0) + 1), new Map<string, number>());
+    // The code is faint and thin: most of what is there is the ground.
+    const [most] = [...count].toSorted((a, b) => b[1] - a[1])[0]!;
+    expect(most).toBe(await computed(page, "var(--color-bg)"));
+  });
+}
+
 test("reduced motion stops the caret", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const duration = await page.locator(".hero__caret").evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
+  const duration = await page.locator(".hero .caret").evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
   expect(duration).toBeLessThan(0.001);
 });
 
-test("print hides the dock and the form and spells out links", async ({ page }) => {
+test("print hides what paper cannot do, and spells out the links and the lines", async ({ page }) => {
   await page.goto("/");
+  await hydrated(page);
+  await expect(page.locator(".caret--writes").last()).toBeAttached();
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".dock")).toBeHidden();
-  await expect(page.locator(".contact-form")).toBeHidden();
-  // What the caret writes is on paper whole, wherever the page was.
-  await expect(page.locator(".act__letter:not(.act__blocks *)").last()).toBeVisible();
+  for (const hidden of [".dock", ".contact-form", ".cup", ".goodbye", ".flow", ".caret", ".film", ".captcha", ".labels"]) {
+    await expect(page.locator(hidden).filter({ visible: true }), hidden).toHaveCount(0);
+  }
+  // What the caret writes is on paper whole, wherever the page was, and once.
+  const { line } = en.words.captcha;
+  for (const letter of await page.locator(".stage--captcha .line__meant .line__letter").all()) await expect(letter).toBeVisible();
+  await expect(page.locator(".stage--captcha .line__meant")).toHaveText(line.right);
+  await expect(page.locator(".line__guess").filter({ visible: true })).toHaveCount(0);
+  // And what the scenes say, though they were not played.
+  for (const step of en.words.captcha.steps) await expect(page.locator(".steps").getByText(step, { exact: true })).toBeVisible();
   for (const sheet of await page.locator(".sheet").all()) await expect(sheet).toHaveCSS("opacity", "1");
   const profile = page.locator(`main a[href="${PERSON.links.github}"]`);
   expect(await profile.evaluate((link) => getComputedStyle(link, "::after").content)).toContain("(");
 });
 
+test("a case study prints without its film, and with what is folded away", async ({ page }) => {
+  for (const { root } of LANGUAGES) {
+    await page.goto(`${root}work/llm-as-judge/`);
+    await hydrated(page);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".demo")).toBeHidden();
+    await expect(page.locator("details[open]")).toHaveCount(0);
+    for (const part of ["how", "results"]) await expect(page.locator(`#${part} .deep > .told > p`).first(), part).toBeVisible();
+    await expect(page.locator("#how svg.diagram")).toBeVisible();
+    await expect(page.locator("#results table")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+  }
+});
+
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
-// Every section has the other of its theme's two grounds than the one before,
-// and none is ever in the other theme.
-for (const scheme of ["light", "dark"] as const) {
-  test(`the sections take the two grounds of the ${scheme} theme in turns, and all text is 7:1 on both`, async ({ page }) => {
+// The page goes from one of its theme's two grounds to the other at every element
+// that says so, and is never in the other theme.
+for (const [scheme, path] of (["light", "dark"] as const).flatMap(
+  (scheme) =>
+    [
+      [scheme, "/"],
+      [scheme, "/work/remindrai/"],
+    ] as const
+)) {
+  test(`${path} goes through the two grounds of the ${scheme} theme in turns, and all text is 7:1 on both`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    const to = (part: Locator) => part.evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" }));
+    await page.goto(path);
     await hydrated(page);
-    const seen = [await ground(page)];
-    for (const id of ["experience", "work", "about", "contact"]) {
-      await page.evaluate((id) => document.getElementById(id)!.scrollIntoView({ behavior: "instant" }), id);
-      const before = seen.at(-1)!;
-      // Two of them are two parts on: the caret's scene and the resume lie between.
-      if (id === "experience" || id === "about") await expect.poll(() => ground(page)).toBe(before);
-      else await expect.poll(() => ground(page)).not.toBe(before);
-      await page.waitForTimeout(150);
-      seen.push(await ground(page));
+    const grounds = [await computed(page, "var(--color-bg)"), await computed(page, "var(--color-bg-turned)")];
+    expect(new Set(grounds).size).toBe(2);
+    await expect.poll(() => ground(page)).toBe(grounds[0]);
+    const turns = await page.locator("[data-turn]").all();
+    expect(turns.length).toBeGreaterThan(4);
+    for (const [i, part] of turns.entries()) {
+      await to(part);
+      await expect.poll(() => ground(page), `${path}, turn ${i + 1}`).toBe(grounds[(i + 1) % 2]);
       expect(await theme(page)).toBe(scheme);
     }
-    expect(new Set(seen).size).toBe(2);
-    await page.evaluate(() => document.querySelector(".flow")!.remove());
-    expect(violations(await new AxeBuilder({ page }).withRules(["color-contrast-enhanced"]).analyze())).toEqual([]);
+    // pages.spec.ts holds the text to the first ground; this is the other.
+    await to(turns.findLast((_, i) => i % 2 === 0)!);
+    await expect.poll(() => ground(page)).toBe(grounds[1]);
+    await unfold(page);
+    await page.evaluate(() => document.querySelector(".flow")?.remove());
+    expect(violations(await new AxeBuilder({ page }).withRules(["color-contrast-enhanced"]).analyze()), path).toEqual([]);
   });
 }
 

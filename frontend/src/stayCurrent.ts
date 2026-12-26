@@ -21,7 +21,11 @@ async function compare() {
   const live = versionOf(new DOMParser().parseFromString(await answer.text(), "text/html"));
   if (live && live !== versionOf(document) && !writing()) {
     // The visitor goes on reading: no opening film (public/opening.js).
-    sessionStorage.setItem("updated", "");
+    try {
+      sessionStorage.setItem("updated", "");
+    } catch {
+      // Storage is off: then the film plays.
+    }
     location.reload();
   }
 }

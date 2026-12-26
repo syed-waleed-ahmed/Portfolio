@@ -8,7 +8,7 @@ interface Props {
   children?: ReactNode;
 }
 
-// A line as large as those after the hero, in the room between two sections.
+// A line as large as the window takes, in the room between two sections.
 // The caret writes it as the page is scrolled (caret.ts); without the script,
 // or with reduced motion, it stands.
 export default function Line({ text, children }: Props) {
@@ -24,7 +24,7 @@ export default function Line({ text, children }: Props) {
 
   return (
     <div ref={root} className={children ? "line line--brief container" : "line container"} data-turn={children ? "" : undefined}>
-      <p className="act__line">
+      <p className="line__text">
         {text.before} <span data-slip={text.wrong}>{text.right}</span>
       </p>
       {children}

@@ -1,10 +1,12 @@
 @layer components {
-  /* The jobs stand on a line that fills with the accent as the page scrolls,
-     where the browser can tie the one to the other. */
+  /* The jobs stand on a line that fills with the accent as the page scrolls. */
+  .career {
+    position: relative;
+  }
+
   .roles {
     --rail: 1.5rem;
 
-    position: relative;
     display: grid;
     gap: var(--space-16);
     padding-inline-start: var(--rail);
@@ -13,36 +15,33 @@
     @container (min-width: 48rem) {
       --rail: 2.5rem;
     }
-
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0.6rem auto 0 0;
-      width: 1px;
-      background-color: var(--color-rule-strong);
-    }
-
-    &::after {
-      display: none;
-      width: 2px;
-      background-color: var(--color-accent);
-      transform-origin: 0 0;
-
-      @supports (animation-timeline: view()) {
-        @media (prefers-reduced-motion: no-preference) {
-          display: block;
-          animation: roles-read linear both;
-          animation-timeline: view();
-          animation-range: cover 45vh cover calc(100% - 45vh);
-        }
-      }
-    }
   }
 
-  @keyframes roles-read {
-    from {
-      scale: 1 0;
+  .career::before,
+  .career__read {
+    content: "";
+    position: absolute;
+    inset: 0.6rem auto 0 0;
+    width: 1px;
+    background-color: var(--color-rule-strong);
+  }
+
+  /* As high as the window and hung over the line, its foot stays where the
+     reader is: it stands in the window while the line goes by. Tied to the
+     scroll by an animation it came a frame late, and shook. */
+  .career__read {
+    width: 2px;
+    overflow: clip;
+    background: none;
+
+    &::after {
+      content: "";
+      position: sticky;
+      inset-block-start: calc(45vh - 100vh);
+      display: block;
+      height: 100vh;
+      margin-block-start: -100vh;
+      background-color: var(--color-accent);
     }
   }
 
@@ -57,17 +56,28 @@
     background-color: var(--color-accent);
   }
 
-  /* The caret is on its way here (caret.ts). */
-  .role[data-awaits]::before {
-    visibility: hidden;
-  }
-
   .role {
     display: grid;
     gap: var(--space-4) var(--space-10);
 
     @container (min-width: 48rem) {
       grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    }
+  }
+
+  /* A scene of the job, as wide as both columns. */
+  .role > .stage {
+    grid-column: 1 / -1;
+
+    /* The column is narrower than the page. */
+    @media (min-width: 48rem) {
+      & .labels {
+        padding-inline: 5cqw;
+      }
+
+      & .label {
+        width: min(34cqw, 15rem);
+      }
     }
   }
 

@@ -21,6 +21,11 @@ test-results/
 # lychee's cookie jar (cookie_jar in lychee.toml), written by a local link check
 .lychee-cookies.json
 
+# === Recordings ===
+# What the demo films are cut from (frontend/scripts/gen-demos.mjs): 200 MB of
+# pictures, kept beside the repository's files and not in them.
+/demo-takes/
+
 # === Secrets ===
 # No slash, so these match at any depth.
 .env

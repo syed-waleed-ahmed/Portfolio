@@ -57,7 +57,13 @@ for (const page of pages) {
   const file = new URL(fileFor(page.path), DIST);
   await mkdir(dirname(fileURLToPath(file)), { recursive: true });
   // Function replacements, so a "$" in the markup is inserted as written.
-  await writeFile(file, template.replace(LANG, `<html lang="${page.locale}">`).replace(HEAD, () => page.head + preloadsFor(page.modules)).replace(ROOT, () => page.html));
+  await writeFile(
+    file,
+    template
+      .replace(LANG, `<html lang="${page.locale}">`)
+      .replace(HEAD, () => page.head + preloadsFor(page.modules))
+      .replace(ROOT, () => page.html)
+  );
 }
 
 // A directory page asked for without its trailing slash gets a permanent
@@ -78,7 +84,10 @@ await writeFile(new URL("_redirects", DIST), `${redirects.join("\n")}\n`);
 // than all of them.
 const urls = pages
   .filter((page) => page.indexable)
-  .map((page) => `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n${page.alternates.map(({ locale, path }) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${SITE.url}${path}" />\n`).join("")}  </url>`);
+  .map(
+    (page) =>
+      `  <url>\n    <loc>${SITE.url}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n${page.alternates.map(({ locale, path }) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${SITE.url}${path}" />\n`).join("")}  </url>`
+  );
 await writeFile(
   new URL("sitemap.xml", DIST),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`

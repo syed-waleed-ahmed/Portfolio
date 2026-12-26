@@ -1,4 +1,7 @@
-import { colourOf } from "@/components/ui/gl.ts";
+import { smooth } from "@/components/ui/ease.ts";
+import { colourOf, type Colour } from "@/components/ui/gl.ts";
+import { whenMoved } from "@/components/ui/moved.ts";
+import { lessMotion } from "@/later.ts";
 
 // Each theme has two grounds, both dark or both light, and the page goes from
 // the one to the other as it is scrolled: once at every element that has
@@ -10,8 +13,6 @@ import { colourOf } from "@/components/ui/gl.ts";
 // The visitor can change the theme itself by the small world in the dock: the
 // other one spreads from there over the window.
 
-type Colour = [number, number, number];
-
 const THEMES = ["dark", "light"] as const;
 const FROM = 0.95; // of the window's height: where an element is as the change begins
 const TO = 0.35; // and where it is when it is done
@@ -21,8 +22,6 @@ const STEPS = 48; // round that edge
 
 // Where the page is between two grounds at this moment.
 export const ground = { from: [0, 0, 0] as Colour, to: [0, 0, 0] as Colour, part: 0 };
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 // How far the page has gone over to an element, from 0 to 1. Neither anything
 // before the first scroll nor anything left at the last one.
@@ -50,14 +49,13 @@ function round(x: number, y: number, radius: number) {
 
 export function turn(world: SVGElement, pressed: boolean) {
   const root = document.documentElement;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = lessMotion();
   const system = matchMedia("(prefers-color-scheme: dark)");
   const parts = [...document.querySelectorAll<HTMLElement>("[data-turn]")];
   const metas = [...document.querySelectorAll<HTMLMetaElement>("meta[name='theme-color']")];
   const button = world.closest("button")!;
   let grounds: Colour[] = [];
   let shown = "";
-  let frame = 0;
   let spreading = false;
 
   const read = () => {
@@ -65,28 +63,30 @@ export function turn(world: SVGElement, pressed: boolean) {
     shown = "";
   };
 
-  const draw = () => {
-    frame = 0;
+  const look = () => {
     const turns = parts.reduce((sum, part) => sum + (still ? Math.round(passage(part)) : passage(part)), 0);
     const under = Math.floor(turns);
     ground.part = smooth(turns - under);
     ground.from = grounds[under % 2]!;
     ground.to = grounds[(under + 1) % 2]!;
     const colour = `rgb(${ground.from.map((from, i) => Math.round((from + (ground.to[i]! - from) * ground.part) * 255)).join(" ")})`;
-    if (colour === shown) return;
-    shown = colour;
-    root.style.backgroundColor = colour;
-    if (!ground.part) for (const meta of metas) meta.content = colour;
-    dispatchEvent(new Event("turned"));
-  };
-  const wake = () => {
-    frame ||= requestAnimationFrame(draw);
+    // The last steps to a ground are too small to see, and it has to arrive all the same.
+    const state = `${colour} ${ground.part ? "on the way" : "there"}`;
+    if (state === shown) return;
+    return () => {
+      shown = state;
+      root.style.backgroundColor = colour;
+      if (!ground.part) for (const meta of metas) meta.content = colour;
+      dispatchEvent(new Event("turned"));
+    };
   };
 
   const show = (theme: string) => {
     root.dataset.theme = theme;
     read();
-    draw();
+    look()?.();
+    // Between two grounds as well: the browser's bar is not left in the other theme.
+    for (const meta of metas) meta.content = root.style.backgroundColor;
   };
   const spread = (theme: string) => {
     // Pressed again before the window is full, it changes at once.
@@ -132,21 +132,15 @@ export function turn(world: SVGElement, pressed: boolean) {
     }
   };
 
-  const grown = new ResizeObserver(wake);
-  grown.observe(document.body);
-  addEventListener("scroll", wake, { passive: true });
-  addEventListener("resize", wake);
   addEventListener("storage", follow); // changed in another tab
   system.addEventListener("change", follow);
   button.addEventListener("click", press);
   follow(); // the system may have changed while this was loading
+  const stop = whenMoved(look);
   if (pressed) press();
 
   return () => {
-    cancelAnimationFrame(frame);
-    grown.disconnect();
-    removeEventListener("scroll", wake);
-    removeEventListener("resize", wake);
+    stop();
     removeEventListener("storage", follow);
     system.removeEventListener("change", follow);
     button.removeEventListener("click", press);

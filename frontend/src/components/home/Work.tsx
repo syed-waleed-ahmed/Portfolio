@@ -55,14 +55,15 @@ function ProjectLinks({ project }: { project: Project }) {
 export default function Work() {
   const { projects, words } = useContent();
   return (
-    <Section id="work" title={words.work.title} intro={words.work.intro}>
+    <Section id="work" title={words.work.title} aside={words.asides.work} intro={words.work.intro}>
       <ol className="projects">
-        {projects.map((project) => (
+        {projects.map((project, i) => (
           <li key={project.slug} className="project">
             <div className="project__text">
               <div className="project__head">
                 <h3 className="project__title">{project.title}</h3>
                 <p className="project__plain">{project.plain}</p>
+                <p className="aside">{words.asides.projects[i]}</p>
                 <ProjectLinks project={project} />
               </div>
               <p className="project__body">{project.evidence}</p>

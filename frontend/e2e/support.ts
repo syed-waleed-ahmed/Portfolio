@@ -2,12 +2,20 @@
 // leaves this computer, and the checks more than one file makes.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
+import { en } from "../src/content/en.ts";
+import { it } from "../src/content/it.ts";
 import { projects } from "../src/content/projects.ts";
 
 export { expect };
 
 export const ENGLISH = ["/", ...projects.map((project) => `/work/${project.slug}/`)];
 export const PAGES = [...ENGLISH, ...ENGLISH.map((path) => `/it${path}`)];
+// Where each language's pages begin, and what they say.
+export const LANGUAGES = [
+  { root: "/", content: en },
+  { root: "/it/", content: it },
+] as const;
+export const pagesOf = (root: string) => PAGES.filter((path) => path.startsWith("/it/") === (root === "/it/"));
 
 // The analytics beacon (head.ts) is answered here with an empty module, so a
 // run loads it under the real CSP but never reports a page view.
@@ -52,6 +60,23 @@ export const test = base.extend<{ firstVisit: boolean }>({
   },
 });
 
+// The pixels of a part of the window, row by row, each as a colour the browser would write.
+export async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const picture = await page.screenshot({ clip });
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const pen = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+    pen.drawImage(image, 0, 0);
+    const { data: bytes } = pen.getImageData(0, 0, width, height);
+    return Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x) => `rgb(${bytes.slice((y * width + x) * 4, (y * width + x) * 4 + 3).join(", ")})`)
+    );
+  }, picture.toString("base64"));
+}
+
 // Console errors (a hydration mismatch is reported there), uncaught
 // exceptions and CSP violations, collected from before the first script.
 export async function watch(page: Page) {
@@ -76,6 +101,9 @@ export async function watch(page: Page) {
 // React has hydrated once the root carries a React fiber key.
 export const hydrated = (page: Page) =>
   expect.poll(() => page.evaluate(() => Object.keys(document.getElementById("root")?.firstElementChild ?? {}).some((key) => key.startsWith("__react")))).toBe(true);
+
+// What a case study folds away (components/case-study/CaseStudy.tsx), all of it open.
+export const unfold = (page: Page) => page.locator("details").evaluateAll((folds) => folds.forEach((fold) => ((fold as HTMLDetailsElement).open = true)));
 
 export const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]);
 export const violations = (results: Awaited<ReturnType<AxeBuilder["analyze"]>>) =>

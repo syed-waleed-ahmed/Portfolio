@@ -12,10 +12,7 @@ import { SITE } from "./content/site.ts";
 export type Locale = "en" | "it";
 export const LOCALES: Locale[] = ["en", "it"];
 
-export type Route =
-  | { kind: "home"; locale: Locale }
-  | { kind: "case-study"; locale: Locale; project: Project }
-  | { kind: "not-found"; locale: Locale };
+export type Route = { kind: "home"; locale: Locale } | { kind: "case-study"; locale: Locale; project: Project } | { kind: "not-found"; locale: Locale };
 
 export const homePath = (locale: Locale) => (locale === "it" ? "/it/" : "/");
 export const caseStudyPath = (slug: string, locale: Locale) => `${homePath(locale)}work/${slug}/`;

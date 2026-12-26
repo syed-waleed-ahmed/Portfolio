@@ -1,7 +1,8 @@
 import CaseStudy from "@/components/case-study/CaseStudy";
+import Homework from "@/components/case-study/Homework";
 import DataTable from "@/components/case-study/DataTable";
 import Diagram, { type DiagramSpec } from "@/components/case-study/Diagram";
-import Figure, { Demo, Screenshot } from "@/components/case-study/Figure";
+import Figure from "@/components/case-study/Figure";
 import { projectBySlug } from "@/content/projects.ts";
 
 // Sources: the repository's README, docs/evaluation.md, docs/load-testing.md,
@@ -60,267 +61,249 @@ export default function SelfCorrectingRagCaseStudy() {
     <CaseStudy
       project={project}
       role="Unico autore: progettazione, implementazione, valutazione e deploy."
-      glance={[
-        {
-          label: "Retrieval",
-          value:
-            "Nel recall la ricerca ibrida non è mai peggiore di quella densa sul set di 60 domande, ed è migliore in due domande. Un bootstrap appaiato non distingue le due.",
-        },
-        {
-          label: "Autocorrezione",
-          value:
-            "Nelle risposte valutate il primo tentativo è sempre passato, quindi la correzione non ha cambiato alcun esito, pur costando circa 2,6 volte i token.",
-        },
-        {
-          label: "Sotto carico",
-          value:
-            "Nessun errore con 300 utenti simulati e uno stub al posto del modello; limitare ONNX a un solo thread ha portato la ricerca, su un runner da 0,1 CPU, da 990 ms a 7 ms di mediana.",
-        },
-        {
-          label: "Gestione operativa",
-          value:
-            "Token bucket per client, un budget giornaliero, metriche Prometheus, OpenTelemetry opzionale e un threat model STRIDE, su hosting con piano gratuito.",
-        },
+      glance={{
+        problem: "Se chiedi a un'AI qualcosa sui tuoi documenti, a volte non trova la pagina con la risposta. Risponde lo stesso, con la stessa scioltezza.",
+        does: "Cerca due volte, una per parola e una per significato, e scarta i passaggi fuori tema. Poi dà un voto alla propria risposta confrontandola con quelli rimasti, e se il voto è basso ha un altro tentativo.",
+        result:
+          "Su 60 domande scritte da me, la ricerca ha trovato ogni volta un documento con la risposta. Il secondo tentativo non ha mai fatto la differenza: nelle otto risposte che ho misurato la prima è sempre passata, e con i controlli una risposta richiede circa 2,6 volte il tempo.",
+        catch: "L'AI che dà il voto è la stessa che ha scritto la risposta. Quindi il voto è un indizio, non una garanzia.",
+      }}
+      steps={[
+        'Fai una domanda ai documenti: qui è "When does the pipeline correct its own answer?", cioè quando il sistema corregge la propria risposta, rivolta ai documenti di esempio della demo.',
+        "Trova i passaggi che servono: 5 in 6 ms, e il filtro che scarta quelli fuori tema li tiene tutti e 5.",
+        "Scrive una risposta in 357 ms, poi si corregge il compito da solo: 1,00, cioè il voto massimo, quindi è promossa.",
+        "Hai la risposta con il suo voto e il motivo, dopo 3 chiamate al modello e 1,0 s in tutto.",
       ]}
-      sections={[
-        {
-          id: "problem",
-          title: "Problema",
-          content: (
-            <>
-              <p>
-                La forma più semplice di retrieval-augmented generation mette in un prompt i chunk più vicini e spera che la risposta si basi su quelli. A volte
-                il retriever non trova il passaggio che contiene la risposta, e il modello risponde lo stesso, con la stessa scioltezza.
-              </p>
-              <p>
-                Questo progetto aggiunge una fase di feedback su ciascun lato della generazione: un filtro di pertinenza che scarta i chunk fuori tema prima che
-                il modello li veda, e un valutatore che confronta la risposta con le sue fonti e chiede una sola correzione quando il punteggio è basso. Dalla
-                valutazione volevo sapere se queste fasi valgono quello che costano.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "architecture",
-          title: "Architettura",
-          content: (
-            <>
-              <Figure caption="Il percorso della query. Le tre fasi con LLM chiamano tutte lo stesso modello su Groq; Postgres è opzionale e contiene solo dati per sessione.">
-                <Diagram
-                  spec={system}
-                  title="Architettura di Self-Correcting RAG"
-                  description="Una web UI o una CLI invia una domanda a un servizio FastAPI, che può usare un Postgres opzionale con pgvector per sessioni e upload. Il servizio passa la query a un retriever ibrido che combina BM25 con la ricerca densa su un indice vettoriale NumPy e fonde i risultati in base al reciproco del rango. I primi cinque chunk vanno a un filtro di pertinenza, i chunk tenuti a un generatore e la bozza di risposta a una verifica sulle fonti, che può rimandare una critica al generatore per un solo retry."
-                />
-              </Figure>
-              <ul>
-                <li>
-                  <strong>Retrieval.</strong> La ricerca densa per similarità del coseno e un&apos;implementazione di BM25 scritta da zero restituiscono
-                  ciascuna i propri primi 20 risultati; la reciprocal rank fusion li unisce e ne tiene cinque.
-                </li>
-                <li>
-                  <strong>Filtro di pertinenza.</strong> Una sola chiamata LLM in batch dà un punteggio a ogni chunk e tiene quelli da 0,3 in su. È fail-open: i
-                  chunk rimasti senza punteggio vengono tenuti e, se il filtro li scarta tutti, si usa il risultato grezzo del retrieval.
-                </li>
-                <li>
-                  <strong>Generazione e valutazione.</strong> Il valutatore dà un punteggio alla bozza: da 0,7 in su viene restituita, altrimenti il generatore
-                  riceve la sua risposta precedente e la critica per un altro tentativo, e viene restituita la migliore delle due.
-                </li>
-                <li>
-                  <strong>Modalità agente.</strong> Un planner con tool (ricerca, una calcolatrice, SQL in sola lettura, un fetch web con allow-list e una
-                  reindicizzazione soggetta ad approvazione) per le domande a cui il solo retrieval non può rispondere.
-                </li>
-              </ul>
-              <Figure caption="La scheda Ask della demo, con la modalità di risposta e l'ambito di ricerca che chi la visita può scegliere.">
-                <Screenshot
-                  image="self-correcting-rag"
-                  alt="La scheda Ask della demo: una domanda su che cosa fa scattare l'autocorrezione, la modalità di risposta e l'ambito di ricerca, alcune domande di esempio e lo stato dell'API con le esecuzioni dal vivo rimaste per oggi."
-                />
-              </Figure>
-              <Figure caption="Una registrazione senza audio della demo online. Una domanda di esempio viene eseguita dal vivo: vengono recuperati cinque chunk, il guardrail li tiene tutti e cinque e il valutatore, a sua volta un LLM, dà 1,00 alla prima risposta, quindi non serve alcuna correzione. La scheda Agent risponde poi a una domanda sul catalogo dei documenti con una query SQL in sola lettura e mostra la query che ha eseguito.">
-                <Demo name="self-correcting-rag" label="Registrazione di una domanda dal vivo e di un'attività dell'agente nella demo di Self-Correcting RAG" />
-              </Figure>
-            </>
-          ),
-        },
-        {
-          id: "decisions",
-          title: "Decisioni e compromessi",
-          content: (
-            <>
-              <p>Il repository documenta undici decisioni di architettura. Queste sono quelle che ho misurato o che determinano come gira il servizio:</p>
-              <ul>
-                <li>
-                  <strong>Embedding con ONNX invece di torch.</strong> Lo stesso modello MiniLM, usato tramite fastembed, ha avuto un picco di memoria di 211 MB
-                  invece di 428 MB e ha risposto in 3,0 ms invece di 12,3 ms per query, con vettori identici. In CI l&apos;immagine messa in produzione, da 296
-                  MB, ha un picco di 210 MB, entro i 512 MB del piano gratuito.
-                </li>
-                <li>
-                  <strong>Una scansione esatta per sessione invece di un indice HNSW.</strong> Un indice approssimato può restituire meno di k risultati, senza
-                  segnalarlo, quando un filtro elimina la maggior parte dei candidati; con upload per sessione così piccoli, la ricerca esatta è sia corretta
-                  sia abbastanza veloce.
-                </li>
-                <li>
-                  <strong>Streaming dell&apos;avanzamento per fase, non dei token della risposta.</strong> La risposta viene valutata prima di essere mostrata,
-                  quindi lo streaming dei token farebbe vedere un testo che potrebbe essere sostituito. L&apos;interfaccia trasmette invece in streaming quale
-                  fase è in corso.
-                </li>
-                <li>
-                  <strong>Niente Redis.</strong> Rate limit e budget vivono nel processo, e in Postgres quando è configurato, perché una cache in hosting su un
-                  piano gratuito è un rischio di costi. Il prezzo da pagare è che i limiti si azzerano al riavvio.
-                </li>
-              </ul>
-            </>
-          ),
-        },
-        {
-          id: "evaluation",
-          title: "Valutazione",
-          content: (
-            <>
-              <h3>Retrieval</h3>
-              <p>
-                Il golden set è composto da 60 domande su 16 documenti (29 chunk), 25 lessicali e 35 semantiche, con la pertinenza etichettata per documento. I
-                documenti e le domande sono stati scritti per questo progetto dallo stesso autore, cosa che il repository dichiara come limite principale: i
-                valori assoluti sono ottimistici.
-              </p>
-              <DataTable caption="Una sola esecuzione deterministica; ripetuta il 25/11/2026, ha riprodotto ogni valore">
-                <thead>
-                  <tr>
-                    <th scope="col">k</th>
-                    <th scope="col">Modalità</th>
-                    <th scope="col" className="num">
-                      Recall
-                    </th>
-                    <th scope="col" className="num">
-                      Hit rate
-                    </th>
-                    <th scope="col" className="num">
-                      MRR
-                    </th>
-                    <th scope="col" className="num">
-                      nDCG
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {RETRIEVAL.map((row) => (
-                    <tr key={row.k + row.mode}>
-                      <td>{row.k}</td>
-                      <td>{row.mode}</td>
-                      <td className="num">{row.recall}</td>
-                      <td className="num">{row.hit}</td>
-                      <td className="num">{row.mrr}</td>
-                      <td className="num">{row.ndcg}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <p>
-                In media la ricerca ibrida vince a k=5. Domanda per domanda, il guadagno è più piccolo. Un bootstrap appaiato sulle 60 domande (10.000
-                ricampionamenti) dà queste differenze, ibrida meno densa:
-              </p>
-              <DataTable caption="Ibrida meno densa, con intervalli bootstrap al 95%">
-                <thead>
-                  <tr>
-                    <th scope="col">Metrica</th>
-                    <th scope="col" className="num">
-                      Differenza
-                    </th>
-                    <th scope="col" className="num">
-                      Intervallo al 95%
-                    </th>
-                    <th scope="col">Domande</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {BOOTSTRAP.map((row) => (
-                    <tr key={row.metric}>
-                      <th scope="row">{row.metric}</th>
-                      <td className="num">{row.delta}</td>
-                      <td className="num">{row.ci}</td>
-                      <td>{row.split}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <p className="callout">
-                Ogni stima è a favore della ricerca ibrida, ma nessun intervallo esclude lo zero e il guadagno di recall è di due domande; su MRR e nDCG
-                l&apos;ibrida è stata peggiore in due domande, oltre che migliore in altre. Le etichette sono per documento, e questo avvantaggia la ricerca
-                densa in una domanda: a k=5 le viene accreditato un chunk del documento giusto che non contiene la risposta. Quello che posso dire è che
-                l&apos;ibrida non ha mai fatto peggio nel recall e ha aiutato nelle domande lessicali. Il set è troppo piccolo per dire di più.
-              </p>
-
-              <h3>Risposte e autocorrezione</h3>
-              <p>
-                Otto domande a cui i documenti permettono di rispondere sono state eseguite in ogni modalità con k=3. Ogni modalità le ha superate tutte e otto,
-                con un punteggio del giudice di 1,00 e una copertura completa delle parole chiave, quindi il confronto si riduce al costo:
-              </p>
-              <DataTable caption="Media per risposta, otto domande, Groq">
-                <thead>
-                  <tr>
-                    <th scope="col">Modalità</th>
-                    <th scope="col" className="num">
-                      Token
-                    </th>
-                    <th scope="col" className="num">
-                      Latenza (ms)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ANSWERS.map((row) => (
-                    <tr key={row.mode}>
-                      <th scope="row">{row.mode}</th>
-                      <td className="num">{row.tokens}</td>
-                      <td className="num">{row.latency}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-              <ul>
-                <li>
-                  L&apos;autocorrezione non ha mai cambiato un esito, perché il primo tentativo è sempre passato. Ha aggiunto solo una verifica sulle fonti, a
-                  circa 2,6 volte i token e la latenza.
-                </li>
-                <li>
-                  In un piccolo set di domande difficili, le due a cui si poteva rispondere sono fallite a k=3 in entrambe le modalità provate (baseline densa e
-                  con autocorrezione) e sono passate con il retrieval ibrido a k=5. Il collo di bottiglia era il retrieval. A tutte e quattro le domande senza
-                  risposta nei documenti il sistema ha rifiutato di rispondere.
-                </li>
-                <li>
-                  Il giudice ha dato 1,00 a ogni risposta, compresi i rifiuti a domande a cui si poteva rispondere. Misura la fedeltà e non dice niente sulla
-                  completezza. È anche lo stesso modello del generatore, il che fa apparire entrambi migliori.
-                </li>
-              </ul>
-
-              <h3>Sotto carico</h3>
-              <p>
-                I test di carico con Locust sostituiscono il modello con uno stub da 300 ms, quindi misurano il servizio, non Groq. In locale non ci sono stati
-                errori con 20, 100 o 300 utenti (rispettivamente 9,6; 47,1 e 135,6 richieste al secondo), con il ginocchio della curva tra 100 e 300 utenti. Su
-                un runner di CI limitato a 0,1 CPU, le latenze di ricerca di due esecuzioni differivano di un fattore 50; limitare ONNX Runtime a un solo thread
-                ha risolto il problema, portando la mediana da 990 ms a 7 ms. Ridurre il batch di embedding da 32 a 8 ha ridotto la memoria aggiuntiva
-                dell&apos;ingest da 232 MiB a 70 MiB.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "limitations",
-          title: "Limiti e prossimi passi",
-          content: (
+      shows="Una registrazione della demo online, con il modello che risponde dal vivo. In questa prova non è servita nessuna correzione, quindi non la vedi. Il voto lo dà un modello, e l'app stessa lo chiama un indizio e non una verifica."
+      scene={<Homework />}
+      how={{
+        plain: (
+          <>
+            <p>
+              Pensa a un esame a libro aperto. Chi risponde a memoria sembra sicuro quanto chi ha trovato la pagina. Qui invece bisogna prima trovare la pagina,
+              e il voto si dà confrontando la risposta con quella.
+            </p>
+            <p>
+              Cerca due volte: una le parole che hai usato e una il loro significato, perché la pagina che ti serve può dire &quot;prezzo&quot; dove tu hai
+              detto &quot;costo&quot;. Vanno avanti i cinque passaggi che nelle due ricerche se la cavano meglio.
+            </p>
+            <p>
+              Da lì in poi un solo modello di AI fa tre lavori. Butta via i passaggi fuori tema, scrive una risposta con gli altri, poi la rilegge accanto alle
+              sue fonti e le dà un voto. Se il voto è basso, riceve indietro la risposta con le osservazioni e la riscrive. Una volta. Dopo, starebbe solo
+              litigando con sé stesso.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <Figure caption="Il percorso della query. Le tre fasi con LLM chiamano tutte lo stesso modello su Groq; Postgres è opzionale e contiene solo dati per sessione.">
+              <Diagram
+                spec={system}
+                title="Architettura di Self-Correcting RAG"
+                description="Una web UI o una CLI invia una domanda a un servizio FastAPI, che può usare un Postgres opzionale con pgvector per sessioni e upload. Il servizio passa la query a un retriever ibrido che combina BM25 con la ricerca densa su un indice vettoriale NumPy e fonde i risultati in base al reciproco del rango. I primi cinque chunk vanno a un filtro di pertinenza, i chunk tenuti a un generatore e la bozza di risposta a una verifica sulle fonti, che può rimandare una critica al generatore per un solo retry."
+              />
+            </Figure>
             <ul>
-              <li>Un golden set piccolo, scritto da me su documenti scritti da me, etichettato per documento e non per chunk.</li>
-              <li>Il filtro di pertinenza non è mai stato valutato da solo: la modalità con autocorrezione lo unisce al ciclo di correzione.</li>
-              <li>Il giudice è lo stesso modello del generatore, e non l&apos;ho confrontato con valutazioni umane.</li>
-              <li>C&apos;è un solo provider LLM, quindi Groq è un single point of failure. I rate limit nel processo si azzerano al riavvio.</li>
               <li>
-                Prossimi passi: etichette a livello di chunk, un set di domande scritto separatamente dal corpus, una configurazione con il solo filtro, un
-                giudice di un&apos;altra famiglia di modelli e report per singola domanda salvati nel repository a ogni esecuzione.
+                <strong>Retrieval.</strong> La ricerca densa per similarità del coseno e un&apos;implementazione di BM25 scritta da zero restituiscono ciascuna
+                i propri primi 20 risultati; la reciprocal rank fusion li unisce e ne tiene cinque.
+              </li>
+              <li>
+                <strong>Filtro di pertinenza.</strong> Una sola chiamata LLM in batch dà un punteggio a ogni chunk e tiene quelli da 0,3 in su. È fail-open: i
+                chunk rimasti senza punteggio vengono tenuti e, se il filtro li scarta tutti, si usa il risultato grezzo del retrieval.
+              </li>
+              <li>
+                <strong>Generazione e valutazione.</strong> Il valutatore dà un punteggio alla bozza. Da 0,7 in su viene restituita; altrimenti il generatore
+                riceve la sua risposta precedente e la critica per un altro tentativo, e viene restituita la migliore delle due.
+              </li>
+              <li>
+                <strong>Modalità agente.</strong> Un planner con tool (ricerca, una calcolatrice, SQL in sola lettura, un fetch web con allow-list e una
+                reindicizzazione soggetta ad approvazione) per le domande a cui il solo retrieval non può rispondere.
               </li>
             </ul>
-          ),
-        },
-      ]}
+            <h3>Decisioni e compromessi</h3>
+            <ul>
+              <li>
+                <strong>Embedding con ONNX invece di torch.</strong> Lo stesso modello MiniLM, usato tramite fastembed, ha avuto un picco di memoria di 211 MB
+                invece di 428 MB e ha risposto in 3,0 ms invece di 12,3 ms per query, con vettori identici. In CI l&apos;immagine messa in produzione, da 296
+                MB, ha un picco di 210 MB, entro i 512 MB del piano gratuito.
+              </li>
+              <li>
+                <strong>Una scansione esatta per sessione invece di un indice HNSW.</strong> Un indice approssimato può restituire meno di k risultati, senza
+                segnalarlo, quando un filtro elimina la maggior parte dei candidati; con upload per sessione così piccoli, la ricerca esatta è sia corretta sia
+                abbastanza veloce.
+              </li>
+              <li>
+                <strong>Streaming dell&apos;avanzamento per fase, non dei token della risposta.</strong> La risposta viene valutata prima di essere mostrata,
+                quindi lo streaming dei token farebbe vedere un testo che potrebbe essere sostituito. L&apos;interfaccia trasmette invece in streaming quale
+                fase è in corso.
+              </li>
+              <li>
+                <strong>Niente Redis.</strong> Rate limit e budget vivono nel processo, e in Postgres quando è configurato, perché una cache in hosting su un
+                piano gratuito è un rischio di costi. Il prezzo da pagare è che i limiti si azzerano al riavvio.
+              </li>
+            </ul>
+            <p>
+              Sullo stesso hosting gratuito ha anche token bucket per client, un budget giornaliero, metriche Prometheus, OpenTelemetry opzionale e un threat
+              model STRIDE.
+            </p>
+          </>
+        ),
+      }}
+      results={{
+        plain: (
+          <>
+            <p>
+              Ho scritto 60 domande su 16 documenti, scritti anche quelli da me. La ricerca per parola e per significato insieme non ha mai trovato meno di
+              quella solo per significato, e in due domande ha trovato di più. Due sono una piccola vittoria, per giunta su domande scelte da me.
+            </p>
+            <p>
+              Poi c&apos;è la parte che dà il nome al progetto. Nelle otto risposte che ho misurato la prima è sempre passata, quindi il secondo tentativo non
+              ha mai cambiato niente, e con tutti i controlli una risposta richiede circa 2,6 volte il tempo. È una ruota di scorta. Per ora non ho mai forato.
+            </p>
+            <p>
+              A servire davvero è stato leggere di più. Le due domande più difficili sono fallite con tre passaggi da leggere, e sono passate con cinque e con
+              entrambe le ricerche. E quando ho chiesto quattro cose che nei documenti non ci sono, l&apos;ha ammesso quattro volte su quattro. Non è da tutti.
+            </p>
+          </>
+        ),
+        deep: (
+          <>
+            <h3>Retrieval</h3>
+            <p>
+              Il golden set ha 25 domande lessicali e 35 semantiche su 29 chunk, con la pertinenza etichettata per documento. I documenti e le domande hanno lo
+              stesso autore, quindi i valori assoluti sono ottimistici.
+            </p>
+            <DataTable caption="Una sola esecuzione deterministica; ripetuta il 25/11/2026, ha riprodotto ogni valore">
+              <thead>
+                <tr>
+                  <th scope="col">k</th>
+                  <th scope="col">Modalità</th>
+                  <th scope="col" className="num">
+                    Recall
+                  </th>
+                  <th scope="col" className="num">
+                    Hit rate
+                  </th>
+                  <th scope="col" className="num">
+                    MRR
+                  </th>
+                  <th scope="col" className="num">
+                    nDCG
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {RETRIEVAL.map((row) => (
+                  <tr key={row.k + row.mode}>
+                    <td>{row.k}</td>
+                    <td>{row.mode}</td>
+                    <td className="num">{row.recall}</td>
+                    <td className="num">{row.hit}</td>
+                    <td className="num">{row.mrr}</td>
+                    <td className="num">{row.ndcg}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <p>
+              In media la ricerca ibrida vince a k=5. Domanda per domanda, il guadagno è più piccolo. Un bootstrap appaiato sulle 60 domande (10.000
+              ricampionamenti) dà queste differenze, ibrida meno densa:
+            </p>
+            <DataTable caption="Ibrida meno densa, con intervalli bootstrap al 95%">
+              <thead>
+                <tr>
+                  <th scope="col">Metrica</th>
+                  <th scope="col" className="num">
+                    Differenza
+                  </th>
+                  <th scope="col" className="num">
+                    Intervallo al 95%
+                  </th>
+                  <th scope="col" className="num">
+                    Domande
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {BOOTSTRAP.map((row) => (
+                  <tr key={row.metric}>
+                    <th scope="row">{row.metric}</th>
+                    <td className="num">{row.delta}</td>
+                    <td className="num">{row.ci}</td>
+                    <td className="num">{row.split}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <p className="callout">
+              Ogni stima è a favore della ricerca ibrida, ma nessun intervallo esclude lo zero e il guadagno di recall è di due domande; su MRR e nDCG
+              l&apos;ibrida è stata peggiore in due domande, oltre che migliore in altre. Le etichette sono per documento, e questo avvantaggia la ricerca densa
+              in una domanda: a k=5 le viene accreditato un chunk del documento giusto che non contiene la risposta. Quello che posso dire è che l&apos;ibrida
+              non ha mai fatto peggio nel recall e ha aiutato nelle domande lessicali. Il set è troppo piccolo per dire di più.
+            </p>
+            <h3>Risposte e autocorrezione</h3>
+            <p>
+              Otto domande a cui i documenti permettono di rispondere sono state eseguite in ogni modalità con k=3. Ogni modalità le ha superate tutte e otto,
+              con un punteggio del giudice di 1,00 e una copertura completa delle parole chiave, quindi il confronto si riduce al costo:
+            </p>
+            <DataTable caption="Media per risposta, otto domande, Groq">
+              <thead>
+                <tr>
+                  <th scope="col">Modalità</th>
+                  <th scope="col" className="num">
+                    Token
+                  </th>
+                  <th scope="col" className="num">
+                    Latenza (ms)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ANSWERS.map((row) => (
+                  <tr key={row.mode}>
+                    <th scope="row">{row.mode}</th>
+                    <td className="num">{row.tokens}</td>
+                    <td className="num">{row.latency}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <p>Qui l&apos;autocorrezione ha aggiunto solo una verifica sulle fonti, a circa 2,6 volte i token e la latenza.</p>
+            <ul>
+              <li>
+                In un piccolo set di domande difficili, le due a cui si poteva rispondere sono fallite a k=3 in entrambe le modalità provate (baseline densa e
+                con autocorrezione) e sono passate con il retrieval ibrido a k=5. Il collo di bottiglia era il retrieval. A tutte e quattro le domande senza
+                risposta nei documenti il sistema ha rifiutato di rispondere.
+              </li>
+              <li>
+                Il giudice ha dato 1,00 a ogni risposta, compresi i rifiuti a domande a cui si poteva rispondere. Misura la fedeltà e non dice niente sulla
+                completezza. È anche lo stesso modello del generatore, il che fa apparire entrambi migliori.
+              </li>
+            </ul>
+            <h3>Sotto carico</h3>
+            <p>
+              I test di carico con Locust sostituiscono il modello con uno stub da 300 ms, quindi misurano il servizio, non Groq. In locale non ci sono stati
+              errori con 20, 100 o 300 utenti (rispettivamente 9,6; 47,1 e 135,6 richieste al secondo), con il ginocchio della curva tra 100 e 300 utenti. Su un
+              runner di CI limitato a 0,1 CPU, le latenze di ricerca di due esecuzioni differivano di un fattore 50; limitare ONNX Runtime a un solo thread ha
+              risolto il problema, portando la mediana da 990 ms a 7 ms. Ridurre il batch di embedding da 32 a 8 ha ridotto la memoria aggiuntiva
+              dell&apos;ingest da 232 MiB a 70 MiB.
+            </p>
+          </>
+        ),
+      }}
+      limits={
+        <ul>
+          <li>I miei documenti di esempio sono ordinati. Che cosa fa con documenti confusi che si contraddicono, non l&apos;ho provato.</li>
+          <li>Il voto dice se la risposta segue dai passaggi, non se è completa. E non l&apos;ho confrontato con voti dati da persone.</li>
+          <li>Il filtro che scarta i passaggi fuori tema non è mai stato provato da solo, quindi non so quanto valga.</li>
+          <li>Dietro c&apos;è un solo provider di AI. Quando Groq non risponde, le risposte non le scrive nessuno.</li>
+          <li>
+            Prossimi passi: etichette sui passaggi invece che su documenti interi, domande scritte separatamente dai documenti, il filtro provato da solo e un
+            giudice di un&apos;altra famiglia di modelli, così lo studente smette di darsi i voti.
+          </li>
+        </ul>
+      }
     />
   );
 }

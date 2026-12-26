@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Cup from "@/components/home/Cup";
 import Section from "@/components/ui/Section";
 import { useContent } from "@/useContent.ts";
 
@@ -6,7 +7,7 @@ import { useContent } from "@/useContent.ts";
 export default function About({ story }: { story: ReactNode }) {
   const { education, shownSkills, familiarSkills, sections, words } = useContent();
   return (
-    <Section id="about" title={sections[2]!.label}>
+    <Section id="about" title={sections[2]!.label} aside={words.asides.about} beside={<Cup />}>
       <div className="about">
         <div className="prose">{story}</div>
 
@@ -59,6 +60,7 @@ export default function About({ story }: { story: ReactNode }) {
                   <li key={skill}>{skill}</li>
                 ))}
               </ul>
+              <p className="aside">{words.asides.familiar}</p>
             </dd>
           </div>
         </dl>

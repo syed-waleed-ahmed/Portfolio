@@ -29,6 +29,9 @@ function loaderFor(route: Route): Load | undefined {
 const route = matchRoute(window.location.pathname);
 const [body, content] = await Promise.all([loaderFor(route)?.(), route.locale === "it" ? import("@/content/it.ts").then(({ it }) => it) : en]).catch(startOver);
 
+// For whoever looks here.
+console.info(`// ${content.words.asides.console}`);
+
 const container = document.getElementById("root")!;
 const app = (
   <StrictMode>
