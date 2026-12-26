@@ -80,18 +80,21 @@ test("a link to a part far away brings the page near it at once, and glides only
   await page.evaluate(() => {
     const far: number[] = [];
     Object.assign(window, { far });
+    const note = () => far.push(document.getElementById("about")!.getBoundingClientRect().top / innerHeight);
     const look = () => {
-      if (scrollY) far.push(document.getElementById("about")!.getBoundingClientRect().top / innerHeight);
+      if (scrollY) note();
       requestAnimationFrame(look);
     };
     look();
+    // As the click has been answered: a slow browser may draw nothing on the way.
+    addEventListener("click", note);
   });
   await link(page, "About").click();
   await expect(page.locator("#about")).toBeFocused();
   await expect.poll(() => topOf(page, "about")).toBeLessThan(20);
   const far = await page.evaluate(() => (window as unknown as { far: number[] }).far);
   expect(Math.max(...far)).toBeLessThan(1.5);
-  // It was away from it, and came. How often a slow browser draws on the way is its own affair.
+  // It was away from it, and came.
   expect(far.some((at) => at > 0.03)).toBe(true);
 });
 
@@ -188,46 +191,48 @@ for (const { root, content } of LANGUAGES) {
       ] as const) {
         await page.setViewportSize({ width, height });
         const at = `${path} at ${width} by ${height}`;
-        const dock = await page.locator(".dock").evaluate((bar) => {
-          const inside = [bar, ...bar.querySelectorAll(".glass")].every((pane) => {
-            const { left, right } = pane.getBoundingClientRect();
-            return left >= 0 && right <= innerWidth;
-          });
-          const seen = [...bar.querySelectorAll<HTMLElement>("nav a, .dock__own > *")].filter((link) => link.offsetWidth);
-          const names = seen
-            .filter((link) => link.closest("nav"))
-            .map((link) => {
-              const name = link.querySelector(".dock__name")!;
-              const box = link.getBoundingClientRect();
-              // What is next goes on, for a screen reader, with the project's title.
-              const said = name.firstChild!;
-              const text = document.createRange();
-              text.selectNodeContents(said);
-              const lines = new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
-              const around = text.getBoundingClientRect();
-              // A phone shows the icons, and a name over the one that is touched.
-              const { position, opacity } = getComputedStyle(name);
-              const label = name.getBoundingClientRect();
-              const { display, opacity: strength } = getComputedStyle(link.querySelector("svg")!);
-              const icon = display !== "none" && Number(strength) > 0;
-              return {
-                says: said.textContent,
-                lines,
-                whole:
-                  position === "absolute"
-                    ? icon && opacity === "0" && label.left >= 0 && label.right <= innerWidth && label.bottom <= box.top
-                    : !icon && around.left >= box.left && around.right <= box.right,
-              };
+        const look = () =>
+          page.locator(".dock").evaluate((bar) => {
+            const inside = [bar, ...bar.querySelectorAll(".glass")].every((pane) => {
+              const { left, right } = pane.getBoundingClientRect();
+              return left >= 0 && right <= innerWidth;
             });
-          return { inside, names, smallest: Math.min(...seen.flatMap(({ offsetWidth, offsetHeight }) => [offsetWidth, offsetHeight])) };
-        });
+            const seen = [...bar.querySelectorAll<HTMLElement>("nav a, .dock__own > *")].filter((link) => link.offsetWidth);
+            const names = seen
+              .filter((link) => link.closest("nav"))
+              .map((link) => {
+                const name = link.querySelector(".dock__name")!;
+                const box = link.getBoundingClientRect();
+                // What is next goes on, for a screen reader, with the project's title.
+                const said = name.firstChild!;
+                const text = document.createRange();
+                text.selectNodeContents(said);
+                const lines = new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
+                const around = text.getBoundingClientRect();
+                // A phone shows the icons, and a name over the one that is touched.
+                const { position, opacity } = getComputedStyle(name);
+                const label = name.getBoundingClientRect();
+                const { display, opacity: strength } = getComputedStyle(link.querySelector("svg")!);
+                const icon = display !== "none" && Number(strength) > 0;
+                return {
+                  says: said.textContent,
+                  lines,
+                  whole:
+                    position === "absolute"
+                      ? icon && opacity === "0" && label.left >= 0 && label.right <= innerWidth && label.bottom <= box.top
+                      : !icon && around.left >= box.left && around.right <= box.right,
+                };
+              });
+            return { inside, names, smallest: Math.min(...seen.flatMap(({ offsetWidth, offsetHeight }) => [offsetWidth, offsetHeight])) };
+          });
         // Five do not fit on the narrowest: how it works comes straight after the demo.
         // (A browser whose scroll bar takes room counts what is left.)
         const narrow = await page.evaluate(() => matchMedia("(width < 22.5rem)").matches);
         const ways = waysOf(path, content).filter((_, i) => !narrow || !path.includes("/work/") || i !== 2);
-        expect(dock, at).toMatchObject({ inside: true, names: ways.map((says) => ({ says, lines: 1, whole: true })) });
+        // It may take a moment to come to its new size.
+        await expect.poll(look, at).toMatchObject({ inside: true, names: ways.map((says) => ({ says, lines: 1, whole: true })) });
         // Six of them in the width of a folded phone are a little closer.
-        expect(dock.smallest, at).toBeGreaterThanOrEqual(width < 320 ? 40 : 44);
+        expect((await look()).smallest, at).toBeGreaterThanOrEqual(width < 320 ? 40 : 44);
       }
     }
   });

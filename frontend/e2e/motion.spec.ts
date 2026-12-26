@@ -369,31 +369,34 @@ test("the browser's bar has the colour of the ground the page has come to", asyn
   expect((await bars())[0]).not.toBe(first);
 });
 
-// Windows a second, over the time in which what is asked for holds.
+// Windows a second, over the time in which what is asked for holds. On a slow
+// machine the page goes slower and leaves no picture out (components/layout/pace.ts),
+// so the time is counted as the page counts it.
 async function paceOf(page: Page, selector: string, at: number, while_: string) {
   await put(page, selector, at);
   await page.mouse.move(400, 300);
   await page.evaluate((while_) => {
-    const taken: [number, number][] = [];
-    Object.assign(window, { taken });
+    let [time, way, held, before, at] = [0, 0, 0, 0, 0];
     const look = (now: number) => {
-      if (document.querySelector(while_)) taken.push([now, scrollY / innerHeight]);
-      if (!taken.length || now - taken[0]![0] < 1300) requestAnimationFrame(look);
-      else Object.assign(window, { over: true });
+      const holds = document.querySelector(while_) !== null;
+      const passed = before && holds ? Math.min(1 / 45, (now - before) / 1000) : 0;
+      held += passed;
+      // It takes a moment to come to another pace.
+      if (held > 0.5) {
+        time += passed;
+        way += passed && scrollY - at;
+      }
+      [before, at] = [holds ? now : 0, scrollY];
+      if (time < 0.8) requestAnimationFrame(look);
+      else Object.assign(window, { pace: way / innerHeight / time });
     };
-    Object.assign(window, { over: false });
+    Object.assign(window, { pace: undefined });
     requestAnimationFrame(look);
   }, while_);
   // The page goes no further than half a window after the hand.
-  while (!(await page.evaluate(() => (window as unknown as { over: boolean }).over))) await page.mouse.wheel(0, 300);
-  return page.evaluate(() => {
-    const { taken } = window as unknown as { taken: [number, number][] };
-    // It takes a moment to come to another pace.
-    const from = taken.findIndex(([time]) => time - taken[0]![0] > 500);
-    // On a slow machine it goes slower and leaves no picture out.
-    const time = taken.slice(from + 1).reduce((sum, [now], i) => sum + Math.min(1000 / 45, now - taken[from + i]![0]), 0);
-    return (taken.at(-1)![1] - taken[from]![1]) / (time / 1000);
-  });
+  const pace = () => page.evaluate(() => (window as unknown as { pace?: number }).pace);
+  while ((await pace()) === undefined) await page.mouse.wheel(0, 300);
+  return (await pace())!;
 }
 
 test("the wheel takes the page along slowly while a line is written", async ({ page }) => {

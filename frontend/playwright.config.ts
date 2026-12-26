@@ -27,8 +27,10 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // CI runs all three. WebKit needs E2E_NO_UPGRADE=1 (see e2e/serve.mjs).
+    // There it draws without a graphics card, a few pictures a second, and what
+    // plays with the scroll takes as many pictures as anywhere.
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, ...(process.env.CI && { timeout: 120_000, expect: { timeout: 20_000 } }) },
   ],
   webServer: REMOTE
     ? undefined
