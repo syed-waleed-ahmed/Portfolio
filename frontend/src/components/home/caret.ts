@@ -1,6 +1,7 @@
 import { clamp, smooth } from "@/components/ui/ease.ts";
-import { END, whenMoved } from "@/components/ui/moved.ts";
+import { END, way, whenMoved } from "@/components/ui/moved.ts";
 import { travel } from "@/components/ui/travel.ts";
+import { byFinger } from "@/later.ts";
 
 // The caret writes a line in the room between two sections, at the pace of the
 // scroll, and waits behind its full stop until there is somewhere else to go
@@ -10,14 +11,16 @@ import { travel } from "@/components/ui/travel.ts";
 // Each position of the page is one state of the writing, so it stands still when
 // the visitor does. But nobody reads as fast as a finger throws a page: it goes
 // to that state at the speed of a hand on the keys, and the wheel waits for it
-// (layout/pace.ts).
+// (layout/pace.ts). A finger does not wait: there a line is written to its end
+// once it is in the window, wherever the page goes meanwhile.
 
 const LOW = 0.95; // of the window's height: where a line is as it is begun
 const HIGH = 0.5; // and as it is finished
 const LEAST = 0.2; // windows from the one to the other
+const EDGE = 24; // pixels at the head of the window in which nobody reads a line any more
 const DOUBT = 7; // keystrokes before it takes back what it wrote
 const HAND = 50; // keystrokes a second, at most
-const BACK = 4; // times as fast as that it is all unwritten again
+const BACK = 4; // times as fast as that it is all unwritten again, or finished where the caret has gone on
 
 const make = (name: string, text = "") => {
   const span = document.createElement("span");
@@ -29,7 +32,7 @@ const make = (name: string, text = "") => {
 // Takes a line apart into letters, and shows as many keystrokes of it as it is
 // asked to. For a screen reader the line stays whole.
 function writing(line: HTMLElement) {
-  const keys: { at: number; letter: HTMLElement; on: boolean }[] = [];
+  const keys: { at: number; letter: HTMLElement; on: boolean; place?: string }[] = [];
   const original = [...line.childNodes];
   const drawn = make("line__drawn");
   drawn.ariaHidden = "true";
@@ -65,21 +68,31 @@ function writing(line: HTMLElement) {
   }
   line.replaceChildren(make("visually-hidden", line.textContent!), drawn);
 
+  const first = keys[0]!.letter;
+  let begins = "";
+  const stand = (caret: HTMLElement) => (caret.style.translate = keys[written - 1]?.place ?? begins);
+
   return {
     length: count + 7,
 
-    // The caret stands beside the last letter, where that stands and not where it
-    // is falling from.
+    // Where the caret stands beside each letter, asked once and not at every
+    // stroke: where the letter stands, that is, and not where it is falling from.
+    measure(caret: HTMLElement) {
+      const beside = ({ offsetLeft, offsetTop, offsetWidth, offsetHeight }: HTMLElement, on: boolean) =>
+        `${offsetLeft + (on ? Math.round(offsetWidth * 1.06) : 0)}px ${Math.round(offsetTop + offsetHeight * 0.12)}px`;
+      begins = beside(first, false);
+      for (const key of keys) key.place = beside(key.letter, key.on);
+      const high = first.offsetHeight;
+      caret.style.width = `${high * 0.42}px`;
+      caret.style.height = `${high * 0.76}px`;
+      stand(caret);
+    },
+
     show(here: number, caret: HTMLElement) {
       const next = keys.findIndex(({ at }) => at > here);
       const upTo = next < 0 ? keys.length : next;
+      if (upTo === written) return;
       const few = Math.abs(upTo - written) < 14;
-      const last = keys[upTo - 1];
-      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = (last ?? keys[0]!).letter;
-      caret.style.left = `${offsetLeft + (last?.on ? offsetWidth * 1.06 : 0)}px`;
-      caret.style.top = `${offsetTop + offsetHeight * 0.12}px`;
-      caret.style.width = `${offsetHeight * 0.42}px`;
-      caret.style.height = `${offsetHeight * 0.76}px`;
       while (written < upTo) {
         const { letter, on } = keys[written++]!;
         letter.toggleAttribute("data-on", on);
@@ -89,6 +102,7 @@ function writing(line: HTMLElement) {
         const { letter, on } = keys[--written]!;
         letter.toggleAttribute("data-on", !on);
       }
+      stand(caret);
     },
 
     undo: () => line.replaceChildren(...original),
@@ -101,12 +115,11 @@ export function say(root: HTMLElement) {
   const caret = root.appendChild(make("caret caret--writes"));
   const sheets = [...root.querySelectorAll<HTMLElement>("[data-rises]")];
 
-  const leave = travel(caret, root, LOW);
+  const finger = byFinger();
   let aim = 0; // keystrokes it should be at, where the page is
   let at: number | undefined; // and is at
   let last = 0;
   let frame = 0;
-  let wide = 0; // the line, when its caret was last put in its place
 
   const draw = () => {
     const here = at! / text.length;
@@ -124,16 +137,34 @@ export function say(root: HTMLElement) {
   const step = (now: number) => {
     const passed = Math.min(0.05, (now - last) / 1000);
     last = now;
-    // Nothing is written before the caret has come down to write it.
-    const waits = aim > at! && !("here" in caret.dataset) && document.querySelector(".caret--falls");
-    if (!waits) at = Math.min(at! + HAND * passed, Math.max(at! - HAND * BACK * passed, aim));
+    frame = 0;
+    // Nothing is written before the caret has come down to write it (begin).
+    const waits = aim > at! && trip.passed() < 0;
+    if (!waits) at = Math.min(at! + HAND * (trip.passed() > 0 ? BACK : 1) * passed, Math.max(at! - HAND * BACK * passed, aim));
     draw();
-    frame = at === aim ? 0 : requestAnimationFrame(step);
+    if (at === aim) trip.finished();
+    else if (!waits) frame = requestAnimationFrame(step);
   };
 
+  const begin = () => {
+    if (at === undefined || at === aim || frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(step);
+  };
+  const trip = travel(caret, root, LOW, { unfinished: () => at !== undefined && aim > at, begin });
+
+  // It breaks elsewhere once the window is turned, and its letters are as wide as
+  // they stay once the font is there.
+  const measure = () => text.measure(caret);
+  const resized = new ResizeObserver(measure);
+  resized.observe(root);
+  document.fonts.ready.then(measure);
+
   const stop = whenMoved(() => {
+    // The page leaves it out on its way to somewhere else (layout/glide.ts).
+    if (way.far !== null) return;
     const high = innerHeight;
-    const { top, bottom, height, width } = root.getBoundingClientRect();
+    const { top, bottom, height } = root.getBoundingClientRect();
     // The page may end before the line is as high as it should be, and not every
     // browser scrolls to the last pixel of it.
     const rest = Math.max(0, document.documentElement.scrollHeight - high - scrollY - END);
@@ -141,24 +172,26 @@ export function say(root: HTMLElement) {
     // until somebody scrolls.
     const low = Math.min(high * LOW, top + scrollY);
     const up = Math.max(Math.min(high * HIGH - height / 2, low - high * LEAST), top - rest);
-    aim = clamp((low - top) / Math.max(1, low - up)) * text.length;
+    if (!finger) aim = clamp((low - top) / Math.max(1, low - up)) * text.length;
+    else if (top > high || !scrollY) aim = 0;
+    else if (top < high * LOW || !rest) aim = text.length;
     // It is not caught in the act where nobody sees it, nor as the page opens.
-    if (at === undefined || top > high || bottom < 0) {
-      if (at === aim && wide === width) return;
-      [at, wide] = [aim, width];
+    if (at === undefined || top > high || bottom < EDGE) {
+      if (at === aim) return;
+      at = aim;
       return draw;
     }
-    if (frame || (at === aim && wide === width)) return;
-    wide = width;
+    if (frame || at === aim) return;
     last = performance.now() - 16;
     return () => step(last + 16);
   });
 
   return () => {
     stop();
+    resized.disconnect();
     cancelAnimationFrame(frame);
     root.removeAttribute("data-writes");
-    leave();
+    trip.leave();
     for (const sheet of sheets) sheet.removeAttribute("style");
     caret.remove();
     text.undo();

@@ -10,7 +10,7 @@ Browser ──> Cloudflare (static assets from frontend/dist, with _headers)
    │
    ├── POST /api/contact ──> Worker (frontend/worker) ──> Resend ──> inbox
    │                           ├── Turnstile siteverify (is the token a person's?)
-   │                           └── ContactLimiter (Durable Object, one per client)
+   │                           └── ContactLimiter (Durable Object, one per client and one for all)
    │
    ├── GET /assets/*.webm ──> Worker ──> static assets (the part the player asked for)
    │
@@ -46,7 +46,7 @@ frontend/
   e2e/             Browser tests (Playwright and axe) and the test server
 deploy/            Wrangler's manifest and lockfile, and nothing else
 test/              Repository invariants
-scripts/           The social cards' generator and the release-notes formatter
+scripts/           The social cards' generator, the picture GitHub shows, and the release-notes formatter
 docs/              This file, development, deployment, design
 ```
 
@@ -136,7 +136,7 @@ What moves is listed in [design](design.md#motion). In code:
   the page is up, with a dynamic import, and stops it when it unmounts
   (`src/later.ts`). None of it is in the scripts a page waits for, and a page where
   the import fails is the page without the movement. In `components/home/` these
-  are `brew.ts`, `tokenPortrait.ts`, `caret.ts`, `follow.ts`, `land.ts` and
+  are `brew.ts`, `tokenPortrait.ts`, `caret.ts`, `follow.ts`, `respect.ts` and
   `depart.ts`; in `components/ui/` `wall.ts`, `discover.ts`, `travel.ts`,
   `play.ts`, `reel.ts` and `glass.ts`; in `components/layout/` `flow.ts`,
   `turn.ts`, `lens.ts`, `near.ts`, `fold.ts`, `pace.ts` and `pointer.ts`. The small ones, the
@@ -147,23 +147,62 @@ What moves is listed in [design](design.md#motion). In code:
   each frame all of it first looks where things are and only then draws: a look
   between two drawings makes the browser lay the page out again, and with a dozen
   scenes on a page that was most of the time a frame has. A look that finds nothing
-  new draws nothing, and nothing keeps a loop running at rest.
+  new draws nothing, and nothing keeps a loop running at rest. What moves something the
+  others look for goes before them (`first`): that is the scene coming to its place.
 - The same module turns the browser's scroll anchoring off from the first scroll
-  on, until the window changes its size: Safari and Firefox hold on to what moves
-  with the scroll, and pushed the page about by as much.
+  on, until the window changes its width: Safari and Firefox hold on to what moves
+  with the scroll, and pushed the page about by as much. A change of its height
+  alone does not count, for a phone's browser takes its bars away and brings them
+  back as the page moves.
+- Under a finger (`byFinger` in `src/later.ts`) none of it follows the scroll,
+  because a phone scrolls the page on a thread of its own and a script comes after
+  it. One loop in `follow.ts` moves a scene, whether it plays by the clock, is wound back
+  or follows the finger, and tells its film with a `goes` event; two
+  IntersectionObservers begin it and set it back. `play.ts` fetches the films of the
+  page one after another from the first scroll on, and prepares them in steps while
+  nothing moves, or after 100 ms a step if the film is wanted by then (`data-soon` is
+  what a scene waits for, `data-live` says that the film is drawn).
+  `caret.ts` writes a line to its end, `travel.ts` lets the caret of the stop itself
+  fall, which moves with the page, `turn.ts` shows the second ground as a sheet
+  behind the page instead of colouring the root element, `flow.ts` is away as soon as
+  the page has left its top, and `pace.ts` is not loaded. The stylesheet asks the
+  same question, `(pointer: coarse)`, before it pins a scene, so the page has its
+  length before any script runs there too.
 - A scene is a `Stage`. `follow.ts` measures how far the scroll has brought it and
-  writes that on it as `--go`, and its stylesheet does the rest. The height it is
+  writes that as `--go` on `.stage__scene`, not on the line over it, whose letters would
+  be styled again in every frame; its stylesheet does the rest. The height it is
   pinned for is in `Stage.css` alone, so the page has its length before any script
-  runs; the script takes the pin away again where the scene does not fit.
+  runs; the script takes the pin away again where the scene does not fit. A pin holds
+  from one moment to the next, so `follow.ts` lays the scene a little lower as it comes
+  and a little higher as it goes (`drifts`), by the way of something that slows down to
+  a stand and speeds up again.
+- A link of the dock is gone to by `components/layout/glide.ts`, which is part of the
+  page's own scripts, so that the first press is not waited for. It says in `way`
+  (`moved.ts`) that the page is on its way, and how far it still has to go: what
+  follows the scroll leaves out the scenes between, the ground goes straight from the
+  one it was on to the one it comes to, and what is heavy, such as the making of a
+  film, waits (`free` in `moved.ts`).
+- What a browser draws for the first time it may have to prepare a program for on the
+  graphics card, and the page stands still for as long. The dock is therefore drawn
+  with plain colours and shadows, what is turned in a scene has bars and no gradient,
+  a demo film's picture is clipped round and not given a radius, and `gl.ts` has its programs compiled beside the
+  page where the browser can do that (`KHR_parallel_shader_compile`).
 - A scene's film is an image and not a video, because no browser is good at going
   to any picture of a video at once, forwards and backwards. `reel.ts` hands the whole
-  strip to the graphics card and draws the picture the scroll asks for, in letters.
-- There is one caret on a page (`travel.ts`): each stop registers itself, and the
-  last one the reader has passed is where it goes. The time of a fall is settled as
-  it begins, and its end is the stop, wherever the page has taken that by then.
+  strip to the graphics card, in slices and as one channel, and draws the picture the
+  scroll asks for, in letters.
+- There is one caret on a page (`travel.ts`): each stop registers itself with a caret
+  of its own, and the last one the reader has passed is where it goes. The whole fall is
+  one animation told to the browser as it begins (`data-comes` until it lands), so it
+  needs no script on the way and is the same at any number of pictures a second. What
+  comes loose from it lies in a strip of its own (`.air`), which clips at the sides, so
+  it never widens the page. While `way` says that the page leaves out what is between,
+  it waits, and sets out when the part is nearly there.
 - A line has two places: the one the scroll asks for and the one the caret has
   written it to (`caret.ts`). While they differ the line is marked `data-writes`, by
-  which the wheel knows to go slower.
+  which the wheel knows to go slower. It asks once where the caret stands beside each
+  letter, and again when the window is turned or the font has come; a line waits until
+  the caret has landed.
 - The WebGL2 ones share `components/ui/gl.ts`: the program, the sheet of glyphs
   and a colour read from the tokens, so both themes work without a colour in the
   code.
@@ -179,6 +218,13 @@ What moves is listed in [design](design.md#motion). In code:
   the opening from the time alone. It says when it is about to open onto the page, or that it was cut
   short (`leaving` in `components/home/handover.ts`), and the portrait and the
   background wait for it. A page without the film waits for nothing.
+- The portrait and the background are two canvases with one clock. The portrait keeps
+  it (`rush` in `components/ui/rush.ts`), and both shaders work out from it, with the
+  same function, how far each line of code still is from its place in the picture. A
+  `rushes` event wakes the background, which may be at rest by then.
+- The dock's glass is a `backdrop-filter`, which sees the page only as long as nothing
+  between the two makes a picture of its own. A `view-transition-name` does, so the
+  dock has one only while a page is changing (`data-turns`, `public/before.js`).
 - The wheel is the one input the site takes over (`pace.ts`), and only that: it
   leaves alone a wheel that zooms, goes sideways or is over something that scrolls
   itself, and lets go as soon as anything else moves the page.
@@ -189,7 +235,12 @@ What moves is listed in [design](design.md#motion). In code:
 - One page gives way to the next with the browser's own cross-document view
   transition (`styles/base.css`). Which way it goes is known only as the new page is
   about to be shown, so `public/before.js` listens for `pagereveal`, compares the two
-  addresses and marks the root element with `data-goes`.
+  addresses and marks the root element with `data-goes`. Which project comes before
+  which it reads from the page's own `<link rel="prev">` and `<link rel="next">`, which
+  `src/head.ts` writes in the order of `content/projects.ts`. The same file makes a promise,
+  `settled`, that is kept once the slide is over, and `main.tsx` waits for it before it
+  makes the page live: done during the slide, that work took frames out of it. Going
+  back, most browsers bring the page back as it was left, script and all.
 
 ## Search engines
 
@@ -428,12 +479,14 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 | Two prerendered languages, chosen by a script in the head | A redirect by `Accept-Language` in the Worker; one page that swaps its words | Every address stays a file that says one thing, for a reader, a cache and a search engine, and the pages stay outside the Worker's quota. The cost is one small script the browser waits for, twice as many pages, and a translation to keep: the types and a test hold the words and the figures together, not the wording. |
 | Motion written in WebGL2, CSS and the Web Animations API | An animation library | A drawing can be made of the page's own words, follows the theme and the pointer, and costs 1 to 6 kB, loaded after the page. The cost is shader code to maintain, and pictures that only a browser with WebGL2 shows. |
 | A film that covers the home page for five seconds | A page that is there at once | It is the first thing a visitor remembers, and it introduces the caret that leads through the page. The cost is five seconds before the text, on a first visit and on a reload; Escape ends it, and it does not play for a visitor who follows a link to a section, comes back, saves data or asks for less motion. |
-| Scenes pinned to the window and played by the scroll | Scenes that play by themselves when they come into view | The visitor sets the pace, can stop at any moment and go back, and nothing runs longer than five seconds by itself. The cost is a longer page: a scene takes 2.7 windows of scroll. A window too low for a scene, reduced motion and no JavaScript get it unpinned. |
+| Scenes pinned to the window and played by the scroll | Scenes that play by themselves when they come into view | The visitor sets the pace, can stop at any moment and go back, and nothing runs longer than five seconds by itself. The cost is a longer page: a scene takes two windows of scroll. A window too low for a scene, reduced motion and no JavaScript get it unpinned. |
+| Under a finger, scenes that play by themselves | The same pinned scenes on a phone | A phone scrolls without waiting for a script, and a finger throws the page: pinned scenes shook, and were passed before they had been seen. The page is also a third shorter there. The cost is that every scene is made for both. |
 | A pace for the wheel | The browser's own scrolling | A flick would take the page past a whole scene, or past a line before it was written. The cost is a wheel that does less than on other sites, so only the wheel has it, never the keys, the scroll bar or a finger, and nobody who asks for less motion. |
 | The scroll's films as one image of 112 pictures | A video whose time the scroll sets | Any picture is there at once in both directions, in every browser, and the shader can recolour it for the theme. The cost is 140 to 330 kB for each film, loaded only when its scene is near. |
 | One page for each project, plain first, the depth folded into it | A short page for recruiters and a long one for engineers | Nobody has to know which of the two they are, and the two cannot drift apart. The cost is that an engineer opens two folds, and that every part is written twice. |
 | Demo films on this origin, their ranges served by the Worker | An embedded YouTube or Vimeo player | A player from another host brings its scripts and cookies, and the CSP and the privacy note would have to allow them. The cost is one Worker request for each range, about 29 MB in the repository, and WebM alone: a browser that cannot play VP9 leaves its reader the steps under the film. |
 | Demo films drawn by a script from a recording | A screen recording, or an editor | The words and the figures are text in one file, in both languages over one recording, so a correction is a new run and not a new cut. The cost is a script to maintain, and about 200 MB of recordings kept outside the repository. |
-| A dock at the foot of the window, with names | A header with a menu | Every section is one tap away at every width, where a thumb reaches it, and the top of the page is free. An earlier version had a dock of icons alone, and a sticky header replaced it because labels say where they lead; this one has the labels too. The cost is a strip of the window, which the page leaves free at its end and under a focused element. |
+| A dock at the foot of the window, with names | A header with a menu | Every section is a tap away where a thumb reaches it, two on a phone while its bar is small, and the top of the page is free. An earlier version had a dock of icons alone, and a sticky header replaced it because labels say where they lead; this one has the labels where there is room, and on a phone the icon of the part being read is marked and each has its name for a screen reader. The cost is a strip of the window, which the page leaves free at its end and under a focused element. |
+| All ways round the site in the dock | Buttons and links where each is needed | There is one place to look, and it is always there. A project's own name stays a link, for a reader without JavaScript and for a search engine. |
 | Diagrams as data, drawn as SVG | Exported images | Themable, sharp at any size, real text for screen readers, and each a few lines to change. |
 | Remove the globe, the contribution graph and the first reveal animation | Keeping them | Decorative, template-derived, and two of them were extra dependencies and a weekly bot commit. What moves now is made for this site, without a dependency. |

@@ -1,4 +1,4 @@
-import { colourOf, fitCanvas, glyphSheet, placesOf, programOf, texturesOf } from "@/components/ui/gl.ts";
+import { colourOf, fitCanvas, glyphSheet, placesOf, programSoon, texturesOf } from "@/components/ui/gl.ts";
 
 // Draws a film (Film.tsx) in the words it is about, as the portrait is drawn in
 // those of the projects: the letters stand still, and light up where something
@@ -65,15 +65,29 @@ void main() {
 // nearer than at first the camera is to it.
 export type View = readonly [x: number, y: number, near: number];
 
-export function reel(canvas: HTMLCanvasElement, strip: ImageBitmap, words: string) {
+// It is made in steps, and `free` says when there is a moment for the next one.
+export async function reel(canvas: HTMLCanvasElement, strip: ImageBitmap, words: string, free: () => Promise<void>) {
+  fitCanvas(null, canvas); // first, or what it is drawn on is made twice
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
   // Not every graphics card takes a picture as wide as the strip.
-  const program = gl && strip.width <= gl.getParameter(gl.MAX_TEXTURE_SIZE) && programOf(gl, FRAGMENT);
+  const program = gl && strip.width <= gl.getParameter(gl.MAX_TEXTURE_SIZE) && (await programSoon(gl, FRAGMENT));
   if (!program) return null;
+  await free();
   const where = placesOf(gl, program, ["size", "grid", "shown", "view", "paper", "ink", "vivid", "night"]);
   const turnTo = texturesOf(gl, program, { strip: gl.LINEAR, text: gl.NEAREST, glyphs: gl.LINEAR });
+  // All of it at once would hold a phone for a tenth of a second. One of its colours
+  // says everything, and takes a quarter of the memory.
   turnTo("strip");
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, strip.width, strip.height);
+  const high = Math.ceil(strip.height / DOWN);
+  for (let y = 0; y < strip.height; y += high) {
+    await free();
+    turnTo("strip");
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, strip.width, Math.min(high, strip.height - y), gl.RED, gl.UNSIGNED_BYTE, strip);
+  }
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+  await free();
 
   // The font has the letters of both languages; the sheet has only ASCII.
   const plain = words.normalize("NFD").replace(/[^\x20-\x7e]/g, "");

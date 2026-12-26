@@ -26,8 +26,17 @@ function loaderFor(route: Route): Load | undefined {
   }
 }
 
+// While the page slides in from the one before, nothing else is done
+// (public/before.js).
+declare global {
+  interface Window {
+    settled?: Promise<void>;
+  }
+}
+
 const route = matchRoute(window.location.pathname);
 const [body, content] = await Promise.all([loaderFor(route)?.(), route.locale === "it" ? import("@/content/it.ts").then(({ it }) => it) : en]).catch(startOver);
+await window.settled;
 
 // For whoever looks here.
 console.info(`// ${content.words.asides.console}`);

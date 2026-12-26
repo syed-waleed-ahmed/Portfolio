@@ -13,7 +13,7 @@ export default function Homework() {
         <ol>
           {answers.map(([text, page]) => (
             <li key={text}>
-              <span>{text}</span> <small>{page || who}</small>
+              <span data-struck={page ? undefined : text}>{text}</span> <small>{page || who}</small>
             </li>
           ))}
         </ol>

@@ -1,6 +1,8 @@
 import { ground } from "@/components/layout/turn.ts";
 import { smooth } from "@/components/ui/ease.ts";
 import { colourOf, glyphSheet, inSoftware, placesOf, programOf } from "@/components/ui/gl.ts";
+import { COMING, REACH, rush, THERE } from "@/components/ui/rush.ts";
+import { byFinger } from "@/later.ts";
 
 // Behind every page, a program types itself out: the listing is this file's
 // own shader, so what draws the background is what the background says. Many
@@ -12,15 +14,21 @@ import { colourOf, glyphSheet, inSoftware, placesOf, programOf } from "@/compone
 // control (WCAG 2.2.2): the opening ends, and after that the pointer, a press
 // and scrolling set the carets going, and they come to rest again.
 //
-// Around the portrait it has a second thing to do: the lines beside it are read
-// into it, word by word from both sides:
-// what he is set in is what the page behind him says.
+// Under a finger, and on a computer too slow for it, it is behind the top of the
+// page only. A phone scrolls without asking a script, so what is drawn here as
+// the page moves would come after it, and shake.
+//
+// Around the portrait it has a second thing to do. As the page opens its lines
+// rush into the picture from both sides and are the picture (ui/rush.ts), and
+// then it writes on. After that the lines beside it are read into it word by
+// word: what he is set in is what the page behind him says.
 
 const OPENING = 0.8; // seconds until it is all there
 const RUN = 2.2; // seconds the opening keeps the carets going
 const TRAIL = 12; // pushes of the pointer that count at once
 const EASE = 1.8; // seconds for a push to wear off
 const COLUMN = 84; // characters to a column of the listing
+const TOP = 16; // pixels from the top of the page at which it is still there
 const MAP = 16; // CSS pixels to a cell of the map of what is written
 
 const FRAGMENT = `#version 300 es
@@ -46,6 +54,8 @@ uniform float change;      // how far it is from one to the other
 uniform vec2 origin;       // where the change spreads from
 uniform vec4 face;         // the portrait: its middle, half its width and height
 uniform float fed;         // how fast the lines beside it are read into it
+uniform float rush;        // seconds since they set out to become it
+uniform vec2 rushed;       // how far they come, and when all of it is there
 uniform vec3 plain;
 uniform vec3 bright;
 out vec4 colour;
@@ -56,6 +66,8 @@ float hash(vec3 p) {
   n = (n ^ (n >> 15)) * 2654435769u;
   return float(n ^ (n >> 13)) / 4294967295.0;
 }
+
+${COMING}
 
 float cloud(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -114,9 +126,23 @@ void main() {
   light = max(light, heat * 0.95);
 
   // Beside the portrait the words of a line run towards it, and in.
-  float ran = 0.0;
+  float ran = 0.0, fast = 0.0;
   if (face.z > 0.0) {
     vec2 off = middle - face.xy;
+
+    // First all of them at once, and what they were is gone from here.
+    float away = far(line, rush);
+    float reach = away * rushed.x * face.z * 2.0;
+    if (abs(off.x) < face.z && abs(off.y) < face.w) {
+      light *= max(smoothstep(0.9, 1.0, away), smoothstep(0.0, 1.0, rush - rushed.y));
+    } else if (away < 1.0 && abs(off.x) > reach) {
+      float moved = sign(off.x) * floor(reach / cell.x);
+      float word = floor((spot.x - moved) / 7.0 + hash(vec3(line, 12.0, 0.0)));
+      fast = smoothstep(0.0, 0.04, away) * step(0.2, hash(vec3(line, word, 13.0)));
+      ran = moved * step(light, fast);
+      light = max(light, fast);
+    }
+
     float shift = -sign(off.x) * floor(time * mix(14.0, 34.0, hash(vec3(line, 9.0, 0.0))));
     float word = floor((spot.x - shift) / 9.0 + hash(vec3(line, 10.0, 0.0)));
     float read = fed * smoothstep(1.2, 0.8, abs(off.y) / face.w)
@@ -146,7 +172,7 @@ void main() {
   float strong = max(mark.g * 0.6, smoothstep(0.55, 1.0, light));
   vec3 tint = mix(plain, bright, strong);
   // Faint: it is the ground, and what the page says stands in front of it.
-  float show = ink * light * mix(0.4, 0.55, heat);
+  float show = ink * light * mix(mix(0.4, 0.55, heat), 0.9, fast);
   float block = caret * step(0.12, inside.y) * step(inside.y, 0.92);
   show = max(show, block * 0.3) * there;
   tint = mix(tint, bright, block);
@@ -179,7 +205,7 @@ type Written = { element: Element; text?: Range; photo?: HTMLImageElement };
 // Everything the flow keeps clear of: each run of text, as wide as its longest
 // line, and each picture, field and scene as a box. A line that is written letter
 // by letter is one run.
-const BOXES = ".plate, .screenshot, .demo, .diagram__scroll, input, textarea, .button, .portrait img, .paper, .label, .layer, .wall > canvas";
+const BOXES = ".plate, .screenshot, .demo, .diagram__scroll, input, textarea, .button, .portrait img, .paper, .label, .layer, .wall > canvas, .dock > .glass";
 
 function writtenOn(page: HTMLElement): Written[] {
   const found: Written[] = [...page.querySelectorAll(BOXES)].map((element) =>
@@ -223,6 +249,8 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     "origin",
     "face",
     "fed",
+    "rush",
+    "rushed",
     "plain",
     "bright",
   ]);
@@ -248,7 +276,8 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   let width = 0;
   let height = 0;
   let finest = 2;
-  let pause = 0; // least milliseconds between two drawings
+  let calm = byFinger(); // it is at the top of the page only
+  let away = false; // and the page is not at its top
   let frame = 0;
   let last = 0;
   let slow = 0;
@@ -258,6 +287,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   let until = 0; // when the carets start to slow down
   let scrolled = scrollY;
   let remap = true;
+  let empty = false; // the portrait's place, when it was last looked at
   const pushes: { x: number; y: number; dx: number; dy: number; since: number }[] = [];
   let press: { x: number; y: number; since: number } | null = null;
   let from: { x: number; y: number } | null = null;
@@ -290,6 +320,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   // Full on the box and just round it, then fading out.
   function map() {
     let face = [0, 0, 0, 0];
+    empty = rush.bare && rush.at < THERE;
     const cols = Math.ceil(width / MAP);
     const rows = Math.ceil(height / MAP);
     const on = new Uint8ClampedArray(cols * rows);
@@ -320,7 +351,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     for (const { element, text, photo } of shown) {
       if (photo) {
         const box = element.getBoundingClientRect();
-        fill(box, 0, box.width * 0.2, outlineOf(photo));
+        if (!empty) fill(box, 0, box.width * 0.2, outlineOf(photo));
         face = [box.left + box.width / 2, box.top + box.height / 2, box.width / 2, box.height / 2];
       } else if (text) fill(text.getBoundingClientRect(), 24, 64);
       else fill(element.getBoundingClientRect(), 20, 48);
@@ -364,21 +395,23 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   function draw(now: number) {
     frame = 0;
     if (gl!.isContextLost()) return;
-    if (last && now - last < pause) return wake();
     const passed = last ? (now - last) / 1000 : 0.016;
     // On a slow computer it takes larger steps, not longer.
     const seconds = Math.min(0.5, passed);
     last = now;
     clock += seconds;
 
-    // Too much for this machine: draw it coarser, then less often.
+    // Too much for this machine: draw it coarser, then only where nothing scrolls.
     slow = passed > 0.034 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 8 && !pause) {
+    if (slow > 8) {
       slow = 0;
       if (finest > 1) {
         finest = 1;
         layout();
-      } else pause = 60;
+      } else {
+        calm = true;
+        if (part()) return;
+      }
     }
 
     const going = animate && (clock < RUN || now < until);
@@ -386,7 +419,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     if (!going && speed < 0.012) speed = 0;
     time += seconds * speed;
 
-    if (remap) {
+    if (remap || (empty && rush.at >= THERE)) {
       map();
       remap = false;
     }
@@ -411,6 +444,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     // Without a pointer, from below, where the next part comes from.
     gl!.uniform2f(at.origin, from?.x ?? width / 2, from?.y ?? height);
     gl!.uniform1f(at.fed, speed * opened);
+    gl!.uniform1f(at.rush, Math.min(60, rush.at));
     gl!.uniform1f(at.turn, Math.floor(time * 11) % 997);
     gl!.uniform1i(at.pushed, pushes.length);
     gl!.uniform4fv(at.pushes, drags);
@@ -418,12 +452,30 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     if (!("live" in canvas.dataset)) canvas.dataset.live = "";
 
-    if (going || speed > 0 || pushes.length || press) wake();
+    const rushes = rush.at >= 0 && rush.at < THERE + 1;
+    if (going || speed > 0 || pushes.length || press || rushes) wake();
     else last = 0;
   }
 
+  // Whether the page has left what is behind its top.
+  const part = () => {
+    const left = calm && scrollY > TOP;
+    if (left === away) return away;
+    away = left;
+    canvas.toggleAttribute("data-away", away);
+    if (away) {
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+      inView.disconnect();
+    } else {
+      collect();
+      recolour();
+      touch();
+    }
+    return away;
+  };
   const wake = () => {
-    if (!gl!.isContextLost()) frame ||= requestAnimationFrame(draw);
+    if (!away && !gl!.isContextLost()) frame ||= requestAnimationFrame(draw);
   };
   const touch = () => {
     remap = true;
@@ -451,6 +503,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     run(0.6);
   };
   const scrolling = () => {
+    if (part()) return;
     scrolled = scrollY;
     touch();
     if (animate) run(0.5);
@@ -472,6 +525,10 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     if (animate) run(1.2);
     else wake();
   };
+  const rushing = () => {
+    touch();
+    if (animate) run(THERE + 0.6);
+  };
   // Told of every step from one ground to the next, not only of a new theme.
   const recolour = () => {
     if (document.documentElement.dataset.theme !== drawnIn) theme();
@@ -485,19 +542,22 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
   const grown = new ResizeObserver(touch);
   // A scene rewrites itself as it plays, inside a box that stays the same.
   const changed = new MutationObserver((records) => {
+    if (away) return;
     const others = records.filter(({ target }) => !target.parentElement?.closest(".plate"));
     if (others.some(({ type }) => type === "childList")) collect();
     else if (others.length) touch();
   });
 
   theme();
+  gl.uniform2f(at.rushed, REACH, THERE);
   layout();
-  collect();
+  if (!part()) collect();
   resized.observe(canvas);
   grown.observe(document.body);
   changed.observe(document.getElementById("main")!, { childList: true, characterData: true, subtree: true });
   addEventListener("scroll", scrolling, { passive: true });
   addEventListener("turned", recolour);
+  addEventListener("rushes", rushing);
   addEventListener("input", typing);
   addEventListener("reset", typing);
   if (animate) {
@@ -514,6 +574,7 @@ export function flow(canvas: HTMLCanvasElement, animate: boolean) {
     changed.disconnect();
     removeEventListener("scroll", scrolling);
     removeEventListener("turned", recolour);
+    removeEventListener("rushes", rushing);
     removeEventListener("input", typing);
     removeEventListener("reset", typing);
     removeEventListener("pointermove", point);

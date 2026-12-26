@@ -4,7 +4,7 @@ import { lessMotion } from "@/later.ts";
 import { useContent } from "@/useContent.ts";
 
 // Under five seconds, so the motion needs no control to stop it.
-const LENGTH = 4200;
+const LENGTH = 3400;
 const FRAMES = 110;
 
 // A project's scene (scenes.ts), as three layers of text in three colours. The
@@ -28,7 +28,7 @@ export default function Plate({ slug }: { slug: string }) {
       shown = index;
       const drawn = frame(slug, index / FRAMES, words);
       LAYERS.forEach((layer, i) => {
-        plate.children[i]!.textContent = drawn[layer];
+        (plate.children[i]!.firstChild as Text).data = drawn[layer];
       });
     };
     const play = () => {

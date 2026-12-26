@@ -1,18 +1,15 @@
 import { words, type Topic } from "@/components/home/tokenText.ts";
 import { colourOf, fitCanvas, glyphSheet, inSoftware, placesOf, programOf, readsTrue, texturesOf } from "@/components/ui/gl.ts";
+import { COMING, REACH, rush, THERE } from "@/components/ui/rush.ts";
 
-// The portrait is built of the words of the projects. They come down into the
-// window as everything on this site does, each letter to its own place, and pile
-// up from the shoulders to the hair. The pointer rubs them away and shows the
-// photo under them.
+// The portrait is built of the words of the projects. They are the code that
+// runs behind the page: line by line it comes in from both sides at full speed,
+// stops, and is the picture, and the page goes on writing (layout/flow.ts). The
+// pointer rubs the words away and shows the photo under them.
 
-const DROP = 0.42; // seconds a letter takes from the top of the picture to its foot
-const PILE = 0.95; // seconds from the first row to the last
-const APART = 0.4; // seconds between the first column and the last
-const DOWN = DROP + PILE + APART;
-const GLOWS = 0.35; // seconds for a letter to cool down once it lies there
-const COVERED = 0.45; // seconds of the opening film before there is anything to see
+const GLOWS = 0.35; // seconds for a letter to cool down once it is there
 const TOUR = 0.6; // seconds on each part of the claim, once the words are there
+const COVERED = 0.45; // seconds of the opening film before there is anything to see
 const FADE = 0.9; // seconds for rubbed-out words to come back
 
 const FRAGMENT = `#version 300 es
@@ -24,8 +21,10 @@ uniform sampler2D glyphs;
 uniform sampler2D photo;
 uniform vec2 size;
 uniform vec2 grid;
-uniform float clock;       // seconds since the first letter fell
-uniform vec4 falls;        // drop, pile, apart, glows
+uniform float clock;       // seconds since the first line set out
+uniform float glows;
+uniform float reach;       // widths of the picture a line comes from
+uniform float beside;      // how much of it is next to the copy
 uniform float before;      // 1 where the photo is there before the words
 uniform vec2 stir;         // how much the pointer stirs the hero, and a beat
 uniform vec4 lit;          // how far each topic is lit; x is their maximum
@@ -41,35 +40,30 @@ float hash(vec3 p) {
   return float(n ^ (n >> 13)) / 4294967295.0;
 }
 
+${COMING}
+
 void main() {
   vec2 uv = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size;
   vec2 cell = floor(uv * grid);
   vec2 inside = fract(uv * grid);
 
-  // A letter lands the later the higher its place is. All of a column fall at one
-  // speed, so which of them is passing here follows from the time.
-  float begins = falls.x + falls.z * hash(vec3(cell.x, 2.0, 9.0));
-  float speed = grid.y / falls.x;
-  float between = falls.y / grid.y;
-  float lies = clock - begins - (grid.y - cell.y) * between; // seconds, once it does
-  float glow = lies < 0.0 ? 1.0 : exp(-5.0 * lies / falls.w);
+  // A line comes from both sides, and its halves meet somewhere in the middle.
+  float away = far(cell.y, clock);
+  float seam = grid.x * mix(0.35, 0.65, hash(vec3(cell.y, 42.0, 0.0)));
+  float side = cell.x < seam ? 1.0 : -1.0;
+  float from = cell.x + side * floor(away * reach * grid.x);
   vec4 real = texture(photo, uv);
-  if (lies < 0.0) {
-    float passes = floor((cell.y + speed * (begins + grid.y * between - clock)) / (1.0 + speed * between) + 0.5);
-    float now = floor(passes - speed * (begins + (grid.y - passes) * between - clock));
-    float tail = now - cell.y;
-    bool here = passes >= 0.0 && passes < grid.y && tail >= 0.0 && tail < 2.0
-             && texelFetch(cells, ivec2(cell.x, passes), 0).a > 0.02;
-    if (!here) {
-      colour = real * before;
-      return;
-    }
-    glow = tail > 0.5 ? 0.45 : 1.0;
-    cell.y = passes;
+  if (away == 1.0 || (from < seam) != (cell.x < seam)) {
+    colour = real * before;
+    return;
   }
+  cell.x = from;
+  float lies = clock - arrives(cell.y); // seconds, once it does
+  float moves = smoothstep(0.0, 0.04, away);
+  float glow = exp(-5.0 * max(0.0, lies) / glows);
   vec4 data = texelFetch(cells, ivec2(cell), 0) * 255.0;
   float tone = data.a / 255.0;
-  float held = step(0.02, tone);
+  float held = max(step(0.02, tone), moves);
 
   float gone = texelFetch(rubbed, ivec2(cell), 0).r;
   float still = hash(vec3(cell, 7.0));
@@ -101,13 +95,14 @@ void main() {
   float mine = topic == 1 ? lit.y : topic == 2 ? lit.z : topic == 3 ? lit.w : 0.0;
   value = mix(value, value * 0.42, lit.x * (1.0 - step(0.01, mine)));
   value = mix(value, max(value, 0.72) * held, mine);
+  value = mix(value, 0.5 + 0.5 * hash(vec3(cell.y, data.b, 5.0)), moves); // on its way it is code, not yet a face
 
   float bright = clamp(max(value, max(jolt * 0.7, glow * 0.75 * held)), 0.0, 1.0);
   float ground = night > 0.5 ? 0.56 * pow(bright, 1.25) : 0.7 * pow(bright, 1.8);
   float letters = night > 0.5 ? 0.1 + 1.15 * pow(bright, 0.8) : 0.04 + 1.2 * pow(bright, 1.15);
-  float cover = clamp(mix(ground, letters, mark) * smoothstep(0.0, 0.06, value + held), 0.0, 1.0) * mix(smoothstep(0.0, 0.2, uv.y), real.a, down); // they come out of the dark, not over an edge
+  float cover = clamp(mix(ground * (1.0 - moves), letters, mark) * smoothstep(0.0, 0.06, value + held), 0.0, 1.0) * mix(real.a, smoothstep(0.0, beside, uv.x), moves);
   vec3 hue = mix(ink, accent, max(max(mine, jolt), glow * step(0.55, hash(vec3(cell, 3.0)))));
-  colour = vec4(hue * cover, cover);
+  colour = vec4(hue * cover, cover) + real * before * moves * (1.0 - cover);
 }`;
 
 interface Options {
@@ -117,8 +112,8 @@ interface Options {
   // The part of the claim now lit, during the opening.
   onTour: (topic: Topic) => void;
   animate: boolean;
-  // The opening film opens onto it, while the first letters fall: the photo was
-  // never seen.
+  // Whether the opening film gives way to it: then there is no photo before the
+  // words, and the first line waits until there is something to see.
   fromFilm: boolean;
 }
 
@@ -128,7 +123,7 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
 
   const program = programOf(gl, FRAGMENT);
   if (!program) return null;
-  const where = placesOf(gl, program, ["size", "grid", "clock", "falls", "before", "stir", "lit", "ink", "accent", "night"]);
+  const where = placesOf(gl, program, ["size", "grid", "clock", "glows", "reach", "beside", "before", "stir", "lit", "ink", "accent", "night"]);
 
   const turnTo = texturesOf(gl, program, { cells: gl.NEAREST, rubbed: gl.NEAREST, glyphs: gl.LINEAR, photo: gl.LINEAR });
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -170,22 +165,27 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
     pen.drawImage(photo, 0, 0, cols, rows);
     const pixels = pen.getImageData(0, 0, cols, rows).data;
     const data = new Uint8Array(cols * rows * 4);
-    let word = 0;
-    let letter = 0;
+    // The picture is read as one text, and so is what is only seen on its way.
+    const reader = () => {
+      let word = 0;
+      let letter = 0;
+      return () => {
+        const { text, topic } = words[word % words.length]!;
+        const code = letter < text.length ? text.charCodeAt(letter) - 32 : 0;
+        const read = [code > 0 && code < 95 ? code : 0, letter < text.length ? topic : 0, (word * 97) % 251];
+        if (++letter > text.length) {
+          letter = 0;
+          word++;
+        }
+        return read;
+      };
+    };
+    const [inside, outside] = [reader(), reader()];
     for (let i = 0; i < cols * rows; i++) {
       const alpha = pixels[i * 4 + 3]! / 255;
       const light = (0.3 * pixels[i * 4]! + 0.59 * pixels[i * 4 + 1]! + 0.11 * pixels[i * 4 + 2]!) / 255;
-      const { text, topic } = words[word % words.length]!;
-      if (alpha < 0.5) continue;
-      const code = letter < text.length ? text.charCodeAt(letter) - 32 : 0;
-      data[i * 4] = code > 0 && code < 95 ? code : 0;
-      data[i * 4 + 1] = letter < text.length ? topic : 0;
-      data[i * 4 + 2] = (word * 97) % 251;
-      data[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0.03, (light - 0.04) / 0.86)));
-      if (++letter > text.length) {
-        letter = 0;
-        word++;
-      }
+      data.set((alpha < 0.5 ? outside : inside)(), i * 4);
+      if (alpha >= 0.5) data[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0.03, (light - 0.04) / 0.86)));
     }
     turnTo("cells");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -202,6 +202,7 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cols, rows, 0, gl.RED, gl.UNSIGNED_BYTE, rubBytes);
     gl.uniform2f(where.size, canvas.width, canvas.height);
     gl.uniform2f(where.grid, cols, rows);
+    gl.uniform1f(where.beside, canvas.getBoundingClientRect().left > 1 ? 0.2 : 0.001);
   };
 
   const lit: [number, number, number, number] = [0, 0, 0, 0];
@@ -209,7 +210,8 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
   // Without a graphics card the opening would take all the computer has, so
   // there the portrait is finished at once.
   let clock = !animate || inSoftware(gl) ? Infinity : fromFilm ? -COVERED : 0;
-  gl.uniform4f(where.falls, DROP, PILE, APART, GLOWS);
+  gl.uniform1f(where.glows, GLOWS);
+  gl.uniform1f(where.reach, REACH);
   gl.uniform1f(where.before, fromFilm ? 0 : 1);
   let last = 0;
   let frame = 0;
@@ -217,7 +219,6 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
   let toured: Topic = 0;
   let pointer: { x: number; y: number } | null = null;
   let stir = 0;
-  let inWindow = true;
   let rubbed = false;
 
   // Rubs away what is under the pointer and lets the rest come back. Says whether
@@ -248,7 +249,8 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
 
     if (!shown) onLive(true);
     shown = true;
-    const touring = clock - DOWN - GLOWS;
+    rush.at = clock;
+    const touring = clock - THERE - GLOWS;
     const stop = touring >= 0 && touring < TOUR * 3 ? ((Math.floor(touring / TOUR) + 1) as Topic) : 0;
     if (stop !== toured) {
       toured = stop;
@@ -297,26 +299,17 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
     wake();
   };
   const stirred = (event: PointerEvent) => {
-    if (!animate || clock < DOWN) return;
+    if (!animate || clock < THERE) return;
     stir = Math.min(1, stir + Math.hypot(event.movementX, event.movementY) / 260);
     wake();
-  };
-  // On a phone nothing points, but the page is scrolled.
-  let from = scrollY;
-  const scrolled = () => {
-    if (animate && inWindow && clock >= DOWN) {
-      stir = Math.min(1, stir + Math.abs(scrollY - from) / 500);
-      wake();
-    }
-    from = scrollY;
   };
   const recolour = () => {
     if (document.documentElement.dataset.theme === drawnIn) return;
     theme();
+    layout();
     wake();
   };
   const hero = canvas.closest<HTMLElement>(".hero");
-  const seen = new IntersectionObserver(([entry]) => (inWindow = entry!.isIntersecting));
   const resized = new ResizeObserver(() => {
     if (canvas.clientWidth === width && canvas.clientHeight === height) return;
     layout();
@@ -324,16 +317,15 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
   });
   const stop = () => {
     cancelAnimationFrame(frame);
+    rush.at = Infinity;
     canvas.removeEventListener("pointermove", point);
     canvas.removeEventListener("pointerdown", point);
     canvas.removeEventListener("pointerleave", leave);
     canvas.removeEventListener("pointercancel", leave);
     canvas.removeEventListener("webglcontextlost", lost);
     hero?.removeEventListener("pointermove", stirred);
-    removeEventListener("scroll", scrolled);
     removeEventListener("turned", recolour);
     resized.disconnect();
-    seen.disconnect();
   };
   const lost = () => {
     stop();
@@ -349,10 +341,10 @@ export function tokenPortrait(canvas: HTMLCanvasElement, photo: HTMLImageElement
   canvas.addEventListener("pointercancel", leave);
   canvas.addEventListener("webglcontextlost", lost);
   hero?.addEventListener("pointermove", stirred);
-  addEventListener("scroll", scrolled, { passive: true });
   addEventListener("turned", recolour);
   resized.observe(canvas);
-  seen.observe(canvas);
+  Object.assign(rush, { at: clock, bare: fromFilm });
+  dispatchEvent(new Event("rushes"));
   wake();
 
   return {

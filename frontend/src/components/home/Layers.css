@@ -11,15 +11,16 @@
     /* Lying, a sheet is this wide and this high on the screen. */
     --wide: calc(var(--sheet) * 1.18);
     --high: calc(var(--sheet) * 0.48);
-    --down: calc(var(--go) * 7 - 1);
-    --tilt: clamp(0, var(--go) * 6, 1);
-    --open: clamp(0, var(--go) * 6 - 0.5, 1);
 
     @media (min-width: 64rem), (min-width: 50rem) and (max-height: 36rem) {
       --sheet: clamp(15rem, 0.41 * var(--view), 34rem);
     }
 
     & .stage__scene {
+      --down: calc(var(--go) * 7 - 1);
+      --tilt: clamp(0, var(--go) * 6, 1);
+      --open: clamp(0, var(--go) * 6 - 0.5, 1);
+
       gap: var(--space-5) 3.5rem;
 
       @media (min-width: 64rem), (min-width: 50rem) and (max-height: 36rem) {
@@ -173,10 +174,18 @@
     inset: auto auto 7% 9%;
     width: 47%;
     aspect-ratio: 1;
-    border: 1px solid var(--color-far);
     border-radius: 50%;
     background-color: var(--color-far);
-    background-image: radial-gradient(circle, var(--color-print) 41%, var(--color-paper) 41.5% 45%, var(--color-far) 45.5% 48%, transparent 48.5%);
+
+    /* What is in it, in the ring of its rim. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 14%;
+      border: calc(var(--sheet) * 0.018) solid var(--color-paper);
+      border-radius: 50%;
+      background-color: var(--color-print);
+    }
 
     /* Its handle. */
     &::after {

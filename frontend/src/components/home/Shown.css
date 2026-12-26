@@ -107,6 +107,7 @@
     /* Its edges are empty, so it may come under the line and to the edge of a
        phone. */
     margin-inline: calc(-0.6 * var(--gutter));
+    overflow: clip;
 
     & > * {
       position: absolute;
@@ -119,9 +120,35 @@
       font-family: var(--font-mono);
     }
 
-    /* The film is there: its last picture was a photograph. */
+    /* Its edges run out into the ground, as those of the film do (reel.ts). */
+    & > img {
+      mask:
+        linear-gradient(90deg, transparent, var(--color-print) 5% 95%, transparent) intersect,
+        linear-gradient(transparent, var(--color-print) 5% 95%, transparent);
+    }
+
+    /* The camera has come up to these by the end (Shown.tsx). */
+    & > img[src*="remindrai"] {
+      transform: scale(2.1);
+      transform-origin: 98% 58%;
+    }
+
+    & > img[src*="fastapi"] {
+      transform: scale(2.6);
+      transform-origin: 92% 93%;
+    }
+
+    /* The film is there: its last picture was a photograph. On a phone it may come
+       while somebody is looking, and then the one gives way to the other. */
     &[data-live] > img {
       visibility: hidden;
+
+      @media (pointer: coarse) {
+        opacity: 0;
+        transition:
+          opacity 0.4s,
+          visibility 0.4s;
+      }
     }
 
     &:not([data-live]) > canvas {
@@ -138,7 +165,7 @@
     }
 
     /* Pinned, it has the height of the window, and the line above it is short. */
-    @media screen and (min-width: 56rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
+    @media screen and (min-width: 56rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) and (not (pointer: coarse)) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
       .stage:not([data-loose]) &:not(.film--wide) {
         margin-block-start: -4rem;
       }

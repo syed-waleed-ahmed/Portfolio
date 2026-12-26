@@ -12,9 +12,9 @@
 
     /* The two cabinets stand at one height, however long what is over them. */
     & > figure {
-      --row: 0.088;
+      --row: 0.1;
       --from: 0.04;
-      --until: 0.48;
+      --until: 0.54;
 
       display: grid;
       grid-row: span 3;
@@ -22,8 +22,8 @@
       row-gap: var(--space-3);
 
       & + figure {
-        --from: 0.54;
-        --until: 0.804;
+        --from: 0.6;
+        --until: 0.9;
       }
     }
 
@@ -59,7 +59,7 @@
       & > i {
         height: 0.75rem;
         background-color: var(--color-vivid);
-        transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.44, 1));
+        transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.5, 1));
         transform-origin: left;
       }
 
@@ -69,7 +69,7 @@
     }
 
     & > figure + figure p > i {
-      transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.44, 0.6));
+      transform: scaleX(clamp(0, (var(--go) - var(--from)) / 0.5, 0.6));
     }
   }
 

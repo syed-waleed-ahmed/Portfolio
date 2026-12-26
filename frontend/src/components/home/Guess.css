@@ -29,11 +29,19 @@
 
     /* A gap, until its word drops into it. */
     & b {
+      position: relative;
       display: inline-block;
       padding-inline: 0.12em;
-      background: linear-gradient(var(--color-vivid), var(--color-vivid)) 0 100% / 100% 0.08em no-repeat;
       font-weight: inherit;
       color: color-mix(in srgb, var(--color-ink-strong) calc(var(--t) * 100%), transparent);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 0.08em;
+        background-color: var(--color-vivid);
+      }
     }
   }
 

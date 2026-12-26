@@ -4,6 +4,53 @@ Notable changes, newest first, in the [Keep a Changelog](https://keepachangelog.
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-26
+
+The page on a phone, a portrait made of the code behind it, a glass bar that holds every way round the site, and a new beginning and end.
+
+### Added
+
+- **A way into the project being read.** While the home page is at a project, the glass bar has a button to its case study, which changes with each project.
+- **A way home of its own.** On a case study and on the 404 page a drop of glass before the bar leads to the home page, and the bar holds only what the page itself has.
+- **A way back to the project before.** A case study has Previous beside Next in the glass bar, as wide as each other. The first has no Previous and the last no Next, where the next one after the last used to be the first again. The page slides in the direction it is gone in.
+- The theme and the language in the bar answer the pointer: a light goes from one to the other, the small world rolls, and the language comes up.
+- **An end to every page.** One line, "EOF. you read all of it. respect.", with a net under it: the caret tries to fall once more, is thrown back, and the line jumps as it lands. Each case study has a line of its own.
+- The 404 page has the glass bar too.
+- A picture of the site in its light theme for the repository on GitHub and the README.
+
+### Changed
+
+- **A new opening.** A cup is filled with every coffee an Italian bar has a name for, until it runs over, and the line under it says "Coffee is never enough." The caret then takes the line to the middle of the window as it wipes it away, and opens into the page from there.
+- **All ways round the site are in the glass bar**, and no longer spread over the page. The buttons that led from one page to another are gone; a project's name is still a link.
+- **The bar is one row in the middle of the window**, on every screen. It makes room for the way back to the top and for the way into a project as they come, and closes up again when they go. Nothing stands over it.
+- **The bar goes by the rules of a phone's own.** On a touch screen it makes itself small while the page goes down, on a phone to the icon of the part being read, and is whole again on the way up or at a press. The lens stretches with the speed of the finger that draws it, and takes the bar along a little past either end; what is pressed gives way and springs back, and the icon in the lens is larger. On the narrowest phones all the icons are still in the one row.
+- **A press in the glass bar is one smooth movement to the part**, near or far, in under a second: what is on the screen gives way, and the part comes in from the side it lies on and settles. A press on another part on the way goes on from there without a stop, and the wheel, a finger or a key ends it at once.
+- **The page on a phone.** Under a finger the scenes no longer hold the page: each plays by itself whenever it comes into the window, from above or from below, in a little over two seconds. A tap plays it again, and a finger drawn across takes it along, while up and down still moves the page. A line is written to its end wherever the page has stopped. The page is a third shorter there, and nothing on it waits for the scroll any more.
+- **The page flows into a scene and out of it.** It used to slow down for the line, speed up again and then stop dead for the scene. Now it slows down once, the scene drifts into its place while it already plays, and is taken along again as it ends.
+- **The caret falls with the page instead of after it.** It no longer shakes, lags or misses its place, on a phone and on a fast screen alike. On the way back up it drops out at the foot of the window and comes in again at its head in one fall. A press in the glass bar brings it down once, on the title of the part it leads to, a line is only written where the caret is, and at the end of a page a finger that draws on sees it try the net again.
+- **The scenes are twice as fast with a wheel**, and the page moves on the moment one has ended.
+- **The portrait is made of the code behind the page.** As the page opens, the lines that type themselves out in the background rush in from both sides, stop and are the picture, and the background goes on writing. The letters no longer fall into place.
+- **From page to page.** A case study slides in and off again evenly from its first moment to its last, and the way back ends where the page was left.
+- There is less empty room between the parts of every page.
+- A name in the bar stays in line with the others under the pointer, instead of growing out of it.
+
+### Removed
+
+- "Goodbye, world." at the end of the home page.
+
+### Fixed
+
+- On a phone the page shook and stuttered at the scenes, most of all in Safari, where the browser's own bars come and go as the page moves.
+- The first press on the glass bar was answered late, and pressing one part right after another now goes to the last at once.
+- The line in the lens that shows how much of a part has been read was partly full as the part had just been opened. It starts empty now, and is full at the end.
+- The icons and names in the bar were a few pixels above its middle.
+- The page stopped for up to a fifth of a second where some scenes, the two resumes and a demo film's picture were drawn for the first time.
+- The icon of the first section could vanish from the bar while the page was read.
+- The other theme began to spread a third of a second after the press. It answers at once now, and fills the window sooner.
+- The glass bar let the text under it through unfrosted, so that words ran across its icons.
+- A tap in the bar no longer flashes a grey box over the glass, and holding a finger on it no longer opens the browser's preview of the link.
+- A scene's film that arrives late over a slow connection no longer breaks into a scene that has already played.
+
 ## [5.0.0] - 2026-12-26
 
 A new design, the whole site in Italian too, and a film of every project in use.
@@ -838,7 +885,8 @@ A rebuild of the site's content, design and contact service, following an indepe
 - Initial React portfolio: hero, about, experience, projects, skills,
 - MIT licence and first
 
-[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.2...v5.0.0
 [4.9.2]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.1...v4.9.2
 [4.9.1]: https://github.com/syed-waleed-ahmed/Portfolio/compare/v4.9.0...v4.9.1

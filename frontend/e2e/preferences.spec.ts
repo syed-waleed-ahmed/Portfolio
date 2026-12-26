@@ -17,7 +17,7 @@ test("a stylesheet that arrives late does not fade colours in", async ({ page })
     const seen = new Set<string>();
     Object.assign(window, { seen });
     const frame = () => {
-      const link = document.querySelector(".project .link-row a:not(.button)");
+      const link = document.querySelector(".project .link-row a");
       const button = document.querySelector('button[type="submit"]');
       // Only once the stylesheet is in: an earlier reading would itself be
       // a style to animate from.
@@ -91,7 +91,7 @@ test("print hides what paper cannot do, and spells out the links and the lines",
   await hydrated(page);
   await expect(page.locator(".caret--writes").last()).toBeAttached();
   await page.emulateMedia({ media: "print" });
-  for (const hidden of [".dock", ".contact-form", ".cup", ".goodbye", ".flow", ".caret", ".film", ".captcha", ".labels"]) {
+  for (const hidden of [".dock", ".contact-form", ".cup", ".ending", ".flow", ".caret", ".film", ".captcha", ".labels"]) {
     await expect(page.locator(hidden).filter({ visible: true }), hidden).toHaveCount(0);
   }
   // What the caret writes is on paper whole, wherever the page was, and once.
@@ -164,9 +164,19 @@ test("a page is in the system's theme until the visitor chooses, and follows it 
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => theme(page)).toBe("light");
 
+  // The ground goes with it, however often it is turned: a script keeps what it has once asked for.
   const button = page.getByRole("button", { name: en.words.theme });
+  const own = async () =>
+    (await computed(page, await page.evaluate(() => document.documentElement.style.backgroundColor))) === (await computed(page, "var(--color-bg)"));
+  for (const next of ["dark", "light", "dark", "light"]) {
+    await button.click();
+    await expect.poll(() => theme(page)).toBe(next);
+    await expect.poll(own, `the ground of the ${next} theme`).toBe(true);
+    await expect(page.locator("html")).not.toHaveAttribute("data-spreads");
+  }
   await button.click();
   await expect.poll(() => theme(page)).toBe("dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-spreads");
   const chosen = await ground(page);
   // The choice holds on the next page, from before anything is drawn.
   await page.goto("/work/remindrai/", { waitUntil: "commit" });

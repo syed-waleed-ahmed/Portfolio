@@ -18,7 +18,7 @@ frontend/
 │   ├── head.ts         Each page's <head> and structured data
 │   ├── Page.tsx        The frame every page shares: dock, footer, background, in-page links
 │   ├── main.tsx        Loads the page's own chunk and language, then hydrates the prerendered page
-│   ├── later.ts        Loads what moves on a page once the page is up
+│   ├── later.ts        Loads what moves on a page once the page is up, and says whether a finger scrolls it
 │   ├── startOver.ts    Asks once more for a script that did not load
 │   ├── stayCurrent.ts  Replaces a page left open once the site has changed
 │   └── entry-server.tsx  Renders every page at build time

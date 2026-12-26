@@ -10,7 +10,6 @@ import Pipeline from "@/components/ui/Pipeline";
 import Section from "@/components/ui/Section";
 import type { Project } from "@/content/projects.ts";
 import { PERSON } from "@/content/site.ts";
-import { homePath } from "@/routes.ts";
 import { useContent } from "@/useContent.ts";
 
 // A thing said twice: for anyone, and folded under it for whoever builds such
@@ -59,7 +58,7 @@ function Deep({ children }: { children: ReactNode }) {
 // who has never written a line of code; what is under the hood is folded into
 // the part it belongs to, and the rest is on GitHub. The dock leads to the parts.
 export default function CaseStudy({ project: { slug }, role, glance, steps, shows, how, results, limits, scene, opening }: Props) {
-  const { locale, projects, words } = useContent();
+  const { projects, words } = useContent();
   const { study } = words;
   const index = projects.findIndex((other) => other.slug === slug);
   const project = projects[index]!;
@@ -178,7 +177,7 @@ export default function CaseStudy({ project: { slug }, role, glance, steps, show
               </>
             ) : (
               <>
-                {study.rest.private} <a href={`${homePath(locale)}#contact`}>{study.rest.ask}</a>
+                {study.rest.private} <a href={`mailto:${PERSON.email}`}>{study.rest.ask}</a>
               </>
             )}
           </p>

@@ -18,7 +18,7 @@
   .section__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-6);
 
     @media (min-width: 72rem) {
       grid-template-columns: 17rem minmax(0, 1fr);
@@ -59,7 +59,7 @@
   /* What a programmer would leave in the margin. A screen reader is spared the
      slashes. */
   .aside {
-    max-width: 34ch;
+    max-width: 40ch;
     margin-block-start: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
@@ -88,8 +88,12 @@
     inset-inline: 0;
     inset-block-end: max(var(--space-3), env(safe-area-inset-bottom));
     z-index: 20;
+    --gap: var(--space-2);
+    --sides: clamp(1rem, 2.2vw, 1.25rem);
+    --drop: calc(var(--dock-height) + 2px);
+
     display: flex;
-    gap: var(--space-2);
+    gap: var(--gap);
     justify-content: center;
     width: max-content;
     margin-inline: auto;
@@ -98,12 +102,19 @@
     line-height: 1;
     white-space: nowrap;
     contain: layout;
+    /* A phone would lay its own grey box over what is touched, and lift a link out
+       of the bar where the lens is held on it. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    /* It moves as the row makes room (fold.ts), and its names are not drawn again
+       for that. */
+    will-change: transform;
 
     & a,
     & button {
       display: grid;
       place-content: center;
-      justify-items: center;
+      place-items: center;
       height: calc(var(--dock-height) - 2 * var(--space-1));
       color: var(--color-ink-strong);
       text-decoration: none;
@@ -113,20 +124,11 @@
         outline-offset: -3px;
       }
 
-      /* Under the pointer it comes up (near.ts), and under a press goes in. */
-      & > * {
-        scale: calc(1 + var(--grows, 0) * var(--near, 0));
-        translate: 0 calc(-0.125rem * var(--near, 0));
+      /* Under the pointer an icon comes up (near.ts), and so it does in the lens
+         (lens.ts), as under a magnifying glass. A name stays in its line. */
+      & > svg {
+        scale: calc(1 + 0.14 * max(var(--near, 0), var(--lit, 0)));
       }
-
-      &:active > * {
-        scale: 0.88;
-      }
-    }
-
-    /* A light in the glass goes with the pointer. */
-    &[data-near] > * {
-      background-image: radial-gradient(circle 4.5rem at var(--at, 50%) 50%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent);
     }
   }
 
@@ -139,10 +141,13 @@
 
     & a {
       gap: 0.3rem;
-      padding-inline: clamp(1rem, 2.2vw, 1.25rem);
+      padding-inline: var(--sides);
+    }
 
-      &:hover {
-        background-color: var(--glass-lens);
+    /* A finger that is gone would still hover. */
+    @media (hover: hover) and (pointer: fine) {
+      & a:hover:not([aria-current]) {
+        background-color: color-mix(in srgb, var(--glass-lens) 65%, transparent);
         transition: background-color var(--duration);
       }
     }
@@ -153,17 +158,16 @@
     display: flex;
     padding: var(--space-1);
 
+    & > a > span {
+      scale: calc(1 + 0.2 * var(--near, 0));
+    }
+
     & > * {
       width: var(--tap-target);
       padding: 0;
       font-family: var(--font-mono);
       background: none;
       border: 0;
-
-      &:hover {
-        background-color: var(--glass-lens);
-        transition: background-color var(--duration);
-      }
     }
 
     /* It is the script that turns the page. */
@@ -179,8 +183,11 @@
     width: 1.375rem;
     height: 1.375rem;
 
+    /* Under the pointer it rolls a little (near.ts). */
+    rotate: calc(-24deg * var(--near, 0));
+
     :root[data-theme="light"] & {
-      rotate: 180deg;
+      rotate: calc(180deg - 24deg * var(--near, 0));
     }
   }
 
@@ -189,37 +196,74 @@
     height: 1.25rem;
   }
 
+  /* In the middle of the bar by its letters, and not by the room a font keeps
+     over them. */
+  .dock__name {
+    text-box: trim-both cap alphabetic;
+  }
+
   /* Where the reader is, a drop in the glass (lens.ts moves it), with a line
      that grows as the section is read. */
-  .dock__lens {
+  .dock__lens,
+  .dock__light {
     position: absolute;
     inset-block: var(--space-1);
     z-index: -1;
-    visibility: hidden;
     background-color: var(--glass-lens);
     border-radius: inherit;
     box-shadow:
       inset 0 1px 0 var(--glass-shine),
-      inset 0 -1px 1px var(--glass-edge);
+      inset 0 0 0 1px var(--glass-edge);
+  }
 
+  .dock__light {
+    opacity: 0;
+  }
+
+  .dock__lens {
+    visibility: hidden;
+
+    /* Two plain lines, one over the other, and nothing blurred at the lens's own
+       edge: a gradient or a blur held the page up for as long as a tenth of a
+       second when it was drawn for the first time, which is at the first press. */
+    &::before,
     &::after {
       content: "";
       position: absolute;
-      inset: auto 1.1rem 3px;
+      inset: auto min(1.1rem, 27%) 3px;
       height: 2px;
+      background-color: var(--glass-edge);
+    }
+
+    &::after {
       background-color: var(--color-accent);
-      border-radius: 1px;
       transform: scaleX(var(--read, 0));
-      transform-origin: 0 0;
+      transform-origin: left;
     }
 
     &[data-on] {
       visibility: visible;
     }
 
+    /* It never stands out of the bar. On its way and in the hand it is longer and
+       lower, the more so the faster it goes. */
+    scale: 1 calc(1 - 0.14 * var(--fast, 0));
+
     &[data-held] {
-      scale: 1.08 1.14;
-      transition: scale var(--duration);
+      scale: calc(1.06 + 0.14 * var(--fast, 0)) calc(1 - 0.14 * var(--fast, 0));
+      box-shadow:
+        inset 0 1.5px 0 var(--glass-shine),
+        inset 0 0 0 1.5px var(--glass-edge);
+      transition: scale 0.18s ease-out;
+    }
+
+    &[data-glides] {
+      transition: 0.35s cubic-bezier(0.3, 1.25, 0.5, 1);
+      transition-property: left, width;
+
+      & ~ a > svg {
+        transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+      }
     }
   }
 
@@ -230,6 +274,12 @@
 
     .dock__icon {
       display: none;
+    }
+
+    /* The one before and the one after are a pair, as wide as each other: as the
+       longer name is, in both languages. */
+    .dock:not([data-folds]) .dock__bar a[rel] {
+      min-width: calc(2 * var(--sides) + 3.9em);
     }
   }
 
@@ -256,56 +306,60 @@
     }
   }
 
+  @media (max-width: 47.99rem) {
+    .dock {
+      --gap: 0.375rem;
+    }
+  }
+
   @media (max-width: 47.99rem), (max-height: 30rem) {
+    /* On a narrow phone all of them are a little narrower and as high as ever, so
+       that they stay in the one row. */
+    .dock {
+      --room: calc((100vw - 2.75rem - var(--homes, 0) * 1rem) / (var(--ways, 4) + var(--homes, 0) + 2));
+    }
+
+    .dock__own > * {
+      width: min(var(--tap-target), var(--room));
+    }
+
+    /* As wide as the window has room for beside the other panes, and the way back
+       to the top. */
     .dock__bar a {
+      --key: clamp(min(2.75rem, var(--room)), (100vw - 12.25rem - var(--homes, 0) * 3.75rem) / var(--ways, 4), 3.75rem);
+
       position: relative;
-      width: clamp(var(--tap-target), (100vw - 8.5rem) / 5, 3.75rem);
+      width: calc(var(--shown, 1) * var(--key));
       padding: 0;
     }
 
-    /* The name of what is touched, over the finger. */
+    /* Small, the bar is the part being read, and a press on it opens it: fold.ts
+       takes --shown of the others from 1 to 0 and back. */
+    .dock__icon {
+      opacity: calc(2 * var(--shown, 1) - 1);
+    }
+
+    .dock[data-small] .dock__bar a:not([aria-current]) {
+      pointer-events: none;
+    }
+
+    /* There is room for the icons alone, and nothing stands over the bar: the
+       names are there for a screen reader. */
     .dock__name {
       position: absolute;
-      inset: auto auto calc(100% + var(--space-2)) 50%;
-      padding: var(--space-2) var(--space-3);
-      color: var(--color-bg);
-      background-color: var(--color-ink-strong);
-      border-radius: var(--radius-md);
-      transform: translateX(-50%);
-      pointer-events: none;
-
-      /* The first stays in the window. */
-      a:first-of-type > & {
-        inset-inline: 0 auto;
-        transform: none;
-      }
-
-      a:not(:active, :focus-visible, :hover) > & {
-        opacity: 0;
-      }
-
-      /* A finger that is gone still hovers. */
-      @media (hover: none) {
-        a:not(:active, :focus-visible) > & {
-          opacity: 0;
-        }
-      }
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 
-  /* Five do not fit; this one comes straight after the demo. */
-  @media (max-width: 22.49rem) {
-    .dock__bar a[href="#how"] {
-      display: none;
-    }
+  .dock:has(.dock__bar a:nth-of-type(5)) {
+    --ways: 5;
   }
 
-  /* The narrowest screens there are, a folded phone's. */
-  @media (max-width: 18.5rem) {
-    .dock__bar a,
-    .dock__own > * {
-      width: 2.5rem;
-    }
+  .dock:has(> .dock__home) {
+    --homes: 1;
   }
 
   /* ===== The code behind the page =====
@@ -323,6 +377,27 @@
 
     &:not([data-live]) {
       visibility: hidden;
+    }
+
+    &[data-away] {
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+  }
+
+  /* The page's other ground, where a finger scrolls it (turn.ts). */
+  .ground {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 100lvh;
+    background-color: var(--color-bg-turned);
+    opacity: 0;
+    transition: opacity 0.45s;
+    pointer-events: none;
+
+    &[data-on] {
+      opacity: 1;
     }
   }
 

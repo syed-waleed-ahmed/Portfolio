@@ -57,7 +57,7 @@
     display: grid;
     gap: var(--space-10);
     /* The sheets swing a little out of it. */
-    margin-block-end: calc(var(--section-space) + var(--space-8));
+    margin-block-end: calc(var(--section-space) + var(--space-4));
 
     @media (min-width: 64rem) {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -185,11 +185,33 @@
     }
 
     /* A job: a mark like those down the page (Experience.css), and what is
-       written about it. */
+       written about it, in bars for the reason the bar codes are (Stage.css). */
     & i {
       position: relative;
       margin-inline-start: var(--space-4);
-      background: repeating-linear-gradient(var(--color-rule-strong) 0 2px, transparent 2px 0.6rem);
+      overflow-y: clip;
+    }
+
+    & i::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 2px;
+      background-color: var(--color-rule-strong);
+      color: var(--color-rule-strong);
+      box-shadow:
+        0 0.6rem,
+        0 1.2rem,
+        0 1.8rem,
+        0 2.4rem,
+        0 3rem,
+        0 3.6rem,
+        0 4.2rem,
+        0 4.8rem,
+        0 5.4rem,
+        0 6rem,
+        0 6.6rem,
+        0 7.2rem;
     }
 
     & i::before {

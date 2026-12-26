@@ -1,8 +1,9 @@
 @layer components {
   /* A scene between two sections (Stage.tsx). --go is how far the scroll has
-     brought it, from 0 to 1 (follow.ts); everything in it is worked out from
-     that, so it stands still when the visitor does. It is pinned to the window
-     while it plays, unless it is too high for it (data-loose). */
+     brought it, from 0 to 1, and stands on .stage__scene (follow.ts); everything
+     in it is worked out from that, so it stands still when the visitor does. It is
+     pinned to the window while it plays, unless it is too high for it (data-loose).
+     Under a finger it is never pinned, and plays by itself. */
   .stage {
     --go: 1;
     /* What it takes of the window. In a high and narrow one it keeps together in
@@ -21,9 +22,9 @@
       --view: 64rem;
     }
 
-    @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
+    @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and (not (pointer: coarse)) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
       &:not([data-loose]) {
-        height: 270svh;
+        height: calc(100svh + var(--view));
         padding: 0;
 
         /* What comes next moves up into the room that was kept for the dock. */
@@ -35,9 +36,11 @@
   /* On paper it stands as it ends, wherever the scroll has left it. */
   @media print {
     .stage {
-      --go: 1 !important;
-
       break-inside: avoid;
+    }
+
+    .stage__scene {
+      --go: 1 !important;
     }
   }
 
@@ -48,16 +51,18 @@
 
   .stage__view {
     display: grid;
-    gap: var(--space-8);
+    gap: var(--space-6);
 
-    @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
+    @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and (not (pointer: coarse)) and ((min-height: 42rem) or ((min-width: 64rem) and (min-height: 34rem))) {
       .stage:not([data-loose]) > & {
         position: sticky;
         top: calc((100svh - var(--view)) / 2);
+        /* It comes to its place softly, and leaves it so (follow.ts). */
+        will-change: translate;
         grid-template-rows: auto minmax(0, 1fr);
         gap: var(--space-4);
         height: var(--view);
-        padding-block: max(var(--space-6), 6svh) var(--dock);
+        padding-block: max(var(--space-5), 4.5svh) var(--dock);
       }
 
       .stage[data-tight] > & {
@@ -73,6 +78,8 @@
     align-content: safe center;
     gap: var(--space-5);
     min-width: 0;
+    /* A tap plays it again, which is all the answer it needs. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   .stage[data-tight] {
@@ -99,6 +106,9 @@
     display: grid;
     place-items: center;
     --fan: 7deg;
+    /* How much larger the hand is than what lay on the shelf. */
+    --nearer: 0;
+    --top: 1.3;
 
     min-height: 26rem;
     container-type: size;
@@ -110,6 +120,15 @@
     /* On a phone's side all of the shelf is seen at once. */
     @media (max-height: 33.99rem) {
       min-height: 17rem;
+    }
+
+    @media (max-width: 47.99rem) and (pointer: coarse) {
+      --nearer: 0.14;
+      --top: 1.55;
+    }
+
+    @media (max-width: 22.5rem) and (pointer: coarse) {
+      --top: 1.35;
     }
 
     @media (min-width: 48rem) {
@@ -143,8 +162,13 @@
     box-shadow: var(--shadow-pop);
     /* From where it lies on its shelf into a hand of cards. */
     transform: translate(calc(var(--x) * var(--away) * 1cqw), calc(var(--y) * var(--away) * 1cqh))
-      rotate(calc(var(--r) * var(--away) + (var(--i) - 3) * (1 - var(--away)) * var(--fan)));
+      rotate(calc(var(--r) * var(--away) + (var(--i) - 3) * (1 - var(--away)) * var(--fan))) scale(calc(1 + var(--nearer) * (1 - var(--away))));
     transform-origin: 50% calc(50% + 14rem * (1 - var(--away)));
+
+    /* Drawn once on a phone, shadow and all, and then only moved. */
+    .stage[data-seen] & {
+      will-change: transform, opacity;
+    }
 
     /* The price and the bar code still fit beside each other. */
     @media (max-width: 22.5rem) {
@@ -168,19 +192,44 @@
       color: inherit;
     }
 
-    /* A bar code. */
+    /* A bar code. Bars and not a gradient: the first gradient that is turned
+       keeps the graphics card from drawing for 0.2 seconds. */
     & > i {
+      position: relative;
       width: 3.5rem;
       max-width: 100%;
-      background: repeating-linear-gradient(
-        90deg,
-        var(--color-print) 0 2px,
-        transparent 2px 3px,
-        var(--color-print) 3px 4px,
-        transparent 4px 7px,
-        var(--color-print) 7px 10px,
-        transparent 10px 12px
-      );
+      overflow: clip;
+    }
+
+    & > i::before,
+    & > i::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 2px;
+      background-color: currentcolor;
+      box-shadow:
+        5px 0,
+        14px 0,
+        20px 0,
+        31px 0,
+        36px 0,
+        45px 0,
+        50px 0;
+    }
+
+    & > i::after {
+      left: 3px;
+      width: 1px;
+      box-shadow:
+        6px 0,
+        8px 0,
+        15px 0,
+        22px 0,
+        25px 0,
+        37px 0,
+        39px 0,
+        51px 0;
     }
 
     &:nth-child(1) {
@@ -284,7 +333,8 @@
     background-color: var(--color-accent);
     color: var(--color-bg);
     opacity: calc((1 - var(--away)) * 6);
-    transform: perspective(60rem) translateY(calc(3.5rem * (1 - var(--away)))) rotateX(calc(90deg * var(--away))) scale(calc(1 + 0.3 * (1 - var(--away))));
+    transform: perspective(60rem) translateY(calc(3.5rem * (1 - var(--away)))) rotateX(calc(90deg * var(--away)))
+      scale(calc(1 + (var(--top) - 1) * (1 - var(--away))));
     transform-origin: 50% 50%;
 
     & > b {

@@ -39,12 +39,13 @@
     --seen: 4;
     --square: calc(100cqi / var(--seen));
 
-    grid-template-columns: repeat(24, 1fr);
+    grid-template: repeat(4, 1fr) / repeat(24, 1fr);
     aspect-ratio: 6;
     width: calc(2400% / var(--seen));
     margin-inline-start: calc((var(--seen) - 24) * 50% / var(--seen));
 
-    @media (max-height: 54rem) {
+    /* Under a finger nothing is pinned, and it may be as high as it likes. */
+    @media (max-height: 54rem) and (not (pointer: coarse)), (max-height: 40rem) {
       --seen: 6;
     }
 
@@ -80,9 +81,9 @@
       height: 100%;
     }
 
-    /* A square. What is chosen is framed, and has a tick in its corner. All of
-       that goes by the size of the square, which on a small phone is a quarter
-       of what it is on a desk. */
+    /* A square that can be chosen. Then it is framed, and has a tick in its corner.
+       All of that goes by the size of the square, which on a small phone is a
+       quarter of what it is on a desk. */
     & > i {
       --on: 0;
       --tick: clamp(1rem, var(--square) * 0.36, 1.8rem);
@@ -90,9 +91,8 @@
       --from-left: var(--edge);
 
       position: relative;
-      box-shadow:
-        inset 0 0 0 2px var(--color-surface),
-        inset 0 0 0 calc(var(--on) * min(0.6rem, var(--square) * 0.09)) var(--color-surface);
+      grid-area: 1 / 12;
+      box-shadow: inset 0 0 0 calc(var(--on) * min(0.6rem, var(--square) * 0.09)) var(--color-surface);
 
       &::before {
         content: "";
@@ -120,7 +120,7 @@
 
     /* The lamps and the pole stand on the left of these: the tick would cover
        what it is about. */
-    & > .is-sure + .is-sure,
+    & > .is-sure:nth-of-type(2n),
     & > .is-pole {
       --from-left: calc(var(--square) - var(--edge) - var(--tick));
     }
@@ -129,16 +129,22 @@
       --on: clamp(0, (var(--go) - var(--at)) * 30, 1);
       --at: 0.06;
 
-      & + .is-sure {
+      &:nth-of-type(2) {
         --at: 0.13;
+
+        grid-area: 1 / 13;
       }
 
-      &:nth-of-type(36) {
+      &:nth-of-type(3) {
         --at: 0.2;
+
+        grid-area: 2 / 12;
       }
 
-      &:nth-of-type(37) {
+      &:nth-of-type(4) {
         --at: 0.27;
+
+        grid-area: 2 / 13;
       }
     }
 
@@ -150,8 +156,12 @@
           clamp(0, (var(--then) - 0.66) * 40, 1) + clamp(0, (var(--then) - 0.8) * 40, 1)
       );
 
-      &:nth-of-type(85) {
+      grid-area: 3 / 13;
+
+      & + & {
         --late: 0.04;
+
+        grid-area: 4 / 13;
       }
     }
   }
@@ -175,6 +185,13 @@
   .captcha__lines {
     stroke: var(--color-ink-muted);
     stroke-width: 8;
+  }
+
+  .captcha__squares {
+    fill: none;
+    stroke: var(--color-surface);
+    stroke-width: 4px;
+    vector-effect: non-scaling-stroke;
   }
 
   .captcha__crossing,

@@ -18,9 +18,9 @@ function scripts(page: Page) {
 }
 
 for (const { root, content } of LANGUAGES) {
-  test(`the opening film of ${root} says its two lines and gives way to the page by itself, within five seconds`, async ({ page }) => {
+  test(`the opening film of ${root} says its line and gives way to the page by itself, within five seconds`, async ({ page }) => {
     await page.addInitScript(() => {
-      const seen = { said: "", lasted: 0, uncovered: 0 };
+      const seen = { said: "", lasted: 0, late: 0, uncovered: 0 };
       Object.assign(window, { seen });
       let [began, last] = [0, 0];
       const look = (now: number) => {
@@ -30,6 +30,7 @@ for (const { root, content } of LANGUAGES) {
           began ||= now;
           // A slow machine shows it slower and leaves none of it out.
           seen.lasted += last ? Math.min(50, now - last) : 0;
+          seen.late += last ? Math.max(0, now - last - 50) : 0;
           last = now;
           const said = [...film.querySelectorAll(".opening__words i[data-on]")].map((letter) => letter.textContent).join("");
           if (said.length > seen.said.length) seen.said = said;
@@ -54,8 +55,10 @@ for (const { root, content } of LANGUAGES) {
     await over(page);
     await expect(page.locator("h1")).toBeInViewport();
     await expect(page.locator("html")).not.toHaveAttribute("data-opening");
-    const seen = await page.evaluate(() => (window as unknown as { seen: { said: string; lasted: number; uncovered: number } }).seen);
-    expect(seen.said).toBe(content.words.opening.says.join(""));
+    const seen = await page.evaluate(() => (window as unknown as { seen: { said: string; lasted: number; late: number; uncovered: number } }).seen);
+    // Two seconds behind, the film ends itself (components/home/Opening.tsx), which has a test of its own.
+    test.skip(seen.said !== content.words.opening.says && seen.late > 2000, "this machine is too slow for the film");
+    expect(seen.said).toBe(content.words.opening.says);
     expect(seen.lasted).toBeGreaterThan(2000);
     expect(seen.lasted).toBeLessThan(5000);
     expect(seen.uncovered).toBeLessThanOrEqual(0);
@@ -75,13 +78,15 @@ test("the opening film fits the window, in both languages", async ({ page }) => 
     for (const { root } of LANGUAGES) {
       await page.goto(root);
       await playing(page);
-      const outside = await film(page).evaluate((film) =>
-        [...film.querySelectorAll(".opening__cup > :not(.opening__pour), .opening__words i")].flatMap((part) => {
-          const { left, right, top, bottom } = part.getBoundingClientRect();
-          return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight ? [part.textContent] : [];
-        })
-      );
-      expect(outside, `${root} at ${width} by ${height}`).toEqual([]);
+      const outside = () =>
+        film(page).evaluate((film) =>
+          [...film.querySelectorAll(".opening__cup > *, .opening__words i, .opening__warns")].flatMap((part) => {
+            const { left, right, top, bottom } = part.getBoundingClientRect();
+            return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight ? [part.textContent] : [];
+          })
+        );
+      // The cup falls into it from above.
+      await expect.poll(outside, `${root} at ${width} by ${height}`).toEqual([]);
       // Or the next page would open without it.
       await page.evaluate(() => sessionStorage.removeItem("opened"));
     }

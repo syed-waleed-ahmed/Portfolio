@@ -6,29 +6,29 @@ const PATIENCE = 3000; // milliseconds a visitor waits for a script that does no
 const SLOW = 0.05; // seconds: a longer frame slows the film down
 const LATE = 2; // seconds behind, on a slow computer, after which it is ended
 
-// The cup, as code would draw it. The waves are where the coffee goes.
+// The cup, as code would draw it, and what is in it once it is full: every coffee
+// an Italian bar has a name for (brew.ts pours them), whichever the language.
 const CUP = [
-  "    )    (    )      ",
-  "   (      )  (       ",
-  "|~~~~~~~~~~~~~~~~|--.",
-  "|~~~~~~~~~~~~~~~~|  |",
-  "|~~~~~~~~~~~~~~~~|  |",
-  "|~~~~~~~~~~~~~~~~|--'",
-  " \\~~~~~~~~~~~~~~/    ",
+  "|cappuccino lungo|--.",
+  "|marocchino crema|  |",
+  "|espresso cortado|  |",
+  "|macchiato doppio|--'",
+  " \\ristretto moka/    ",
   "  `------------'     ",
 ];
 
-// The page opens with the caret alone. It falls onto an empty window, writes
-// where all of this works, while the coffee is poured, wipes the line away and
-// opens into the page (brew.ts), where the portrait is just being drawn
-// (tokenPortrait.ts). Who and what the page is about is in the heading below, so
-// all of this is only a picture.
+// The page opens with a cup and the caret, which fall onto an empty window. The
+// cup is filled, and nobody stops: it runs over, onto the line the caret is
+// writing under it. Then all of it is wiped away, and the caret opens into the
+// page (brew.ts), where the portrait is just being drawn (tokenPortrait.ts). Who
+// and what the page is about is in the heading below, so all of this is only a
+// picture.
 //
 // It covers the page for less than five seconds, and the page does not scroll
 // until it is over (Opening.css); Escape ends it. Whether it plays at all is
 // decided in public/opening.js.
 export default function Opening() {
-  const { says, coffee } = useContent().words.opening;
+  const { says, warns } = useContent().words.opening;
   const root = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
 
@@ -135,15 +135,15 @@ export default function Opening() {
       <div className="opening__glow" />
       <div className="opening__half" />
       <div className="opening__half" />
+      <canvas className="opening__spill" />
       <div className="opening__set">
         <pre className="opening__cup">
-          <span className="opening__pour">{coffee.repeat(24)}</span>
           {CUP.map((row, i) => {
-            const [before, waves, after] = row.split(/(~+)/);
+            const [before, coffee, after] = row.split(/([a-z ]*[a-z])/);
             return (
               <span key={i}>
                 {before}
-                {waves && <b>{coffee.repeat(4).slice((i * 3) % coffee.length, ((i * 3) % coffee.length) + waves.length)}</b>}
+                {coffee && <b>{coffee}</b>}
                 {after}
               </span>
             );
@@ -151,14 +151,11 @@ export default function Opening() {
         </pre>
         <p className="opening__words">
           <span className="opening__caret" />
-          {says.map((line) => (
-            <span key={line}>
-              {[...line].map((letter, i) => (
-                <i key={i}>{letter}</i>
-              ))}
-            </span>
+          {[...says].map((letter, i) => (
+            <i key={i}>{letter}</i>
           ))}
         </p>
+        <p className="opening__warns">{warns}</p>
       </div>
     </div>
   );

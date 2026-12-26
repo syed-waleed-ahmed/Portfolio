@@ -184,7 +184,9 @@
      A pane over the page: what passes under it is frosted, and where the
      browser can, bent at the rim (components/ui/glass.ts). The tint keeps the
      words on it at 7:1 whatever is below, and stops short of the rim, which is
-     clear and catches the light from two corners. */
+     clear and catches the light from two corners. That light is a shadow: as a
+     gradient cut out by a mask it took the graphics card a tenth of a second to
+     make ready, at the first press. */
   .glass {
     position: relative;
     isolation: isolate;
@@ -215,11 +217,9 @@
 
     &::after {
       inset: -1px;
-      padding: 1.5px;
-      background: linear-gradient(115deg, var(--glass-shine), transparent 34% 62%, var(--glass-shine));
-      mask:
-        linear-gradient(var(--color-ink), var(--color-ink)) content-box exclude,
-        linear-gradient(var(--color-ink), var(--color-ink));
+      box-shadow:
+        inset 1px 1px 0.5px var(--glass-shine),
+        inset -1px -1px 0.5px var(--glass-shine);
     }
 
     @media (prefers-reduced-transparency: reduce) {
@@ -232,40 +232,177 @@
     }
   }
 
-  /* Back to the top: beside the bar, or over its end where that takes the whole
-     window, so that nothing moves when it comes. */
-  .dock__up {
+  /* Back to the top, and on into a project: at either end of the bar, in one row
+     with it, which makes room for them and stays in the middle (layout/fold.ts). */
+  .dock__up,
+  .dock__on {
     position: absolute;
-    inset: auto 0 calc(100% + var(--space-2)) auto;
-    /* Over the page's text on a phone, so no larger than a finger needs. */
-    width: var(--tap-target);
-    height: var(--tap-target);
-    font-size: 1.25rem;
-
-    @media (min-width: 36rem) {
-      inset: 0 calc(100% + var(--space-2)) auto auto;
-      width: var(--dock-height);
-      height: var(--dock-height);
-      font-size: 1.375rem;
-    }
+    inset-block: 0;
+    height: auto;
 
     @media (scripting: enabled) {
-      &:not([data-away]) {
+      &:not([data-away], [data-on]) {
         visibility: hidden;
       }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      &[data-away] {
-        animation: dock-up 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+      &:is([data-away], [data-on]) {
+        animation: dock-up 0.35s cubic-bezier(0.3, 1.25, 0.5, 1);
+      }
+
+      &[data-left] {
+        animation: dock-down 0.2s ease-in both;
       }
     }
   }
 
+  .dock__up {
+    --behind: 90%;
+
+    inset-inline-end: calc(100% + var(--gap));
+  }
+
+  /* Two drops of the same size, one of them always there. */
+  .dock .dock__home,
+  .dock .dock__up {
+    width: var(--drop);
+    height: auto;
+    font-size: 1.375rem;
+  }
+
+  /* On a narrow phone no wider than a key of the bar with the air beside it. */
+  .dock .dock__home {
+    width: min(var(--drop), var(--room, 100vw) + 2 * var(--space-1) + 2px);
+  }
+
+  .dock .dock__on {
+    --behind: -60%;
+
+    inset-inline-start: calc(100% + var(--gap));
+    grid-template-columns: auto auto;
+    gap: var(--space-2);
+    align-items: center;
+    justify-items: start;
+    width: max-content;
+    padding-inline: 1rem var(--space-2);
+    font-size: var(--text-xs);
+
+    /* The project's name under what it leads to, where there is room for it. */
+    & > span {
+      display: grid;
+      gap: 0.2rem;
+
+      @media (max-width: 63.99rem) {
+        width: min-content;
+        font-size: 0;
+        white-space: normal;
+      }
+    }
+
+    & small {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+      color: var(--color-ink-muted);
+
+      @media (max-width: 63.99rem) {
+        font-weight: inherit;
+        line-height: 1.15;
+        color: inherit;
+      }
+    }
+
+    & > svg {
+      width: 2rem;
+      height: 2rem;
+      padding: 0.45rem;
+      color: var(--color-accent-ink);
+      background-color: var(--color-accent);
+      border-radius: 50%;
+    }
+
+    /* The narrowest phones have room for the arrow alone. */
+    @media (max-width: 22.49rem) {
+      justify-content: center;
+      width: auto;
+      aspect-ratio: 1;
+      gap: 0;
+      padding: 0;
+
+      & small {
+        font-size: 0;
+      }
+    }
+
+    @media (scripting: none) {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-on] > span {
+        animation: dock-says 0.3s ease-out;
+      }
+
+      &:hover > svg {
+        translate: 0.15rem;
+        transition: translate var(--duration);
+      }
+    }
+  }
+
+  /* On a phone both stand beside the small bar. A whole one leaves room for the
+     way up on most, and for the other on none. */
+  @media (max-width: 47.99rem) and (scripting: enabled) {
+    .dock:not([data-small]) > .dock__on {
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 22.99rem) and (scripting: enabled) {
+    .dock:not([data-small]) > .dock__up {
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 26.74rem) and (scripting: enabled) {
+    .dock:not([data-small]):has(> .dock__home) > .dock__up {
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 29.49rem) and (scripting: enabled) {
+    .dock:not([data-small]):has(> .dock__home):has(.dock__bar a:nth-of-type(5)) > .dock__up {
+      visibility: hidden;
+    }
+  }
+
+  /* They come out from behind the bar, as a drop parts from another, and go back
+     there: at no moment is anything over or under the row. */
   @keyframes dock-up {
     from {
       opacity: 0;
-      translate: 0 1rem;
+      translate: var(--behind) 0;
+      scale: 0.6;
+    }
+  }
+
+  @keyframes dock-says {
+    from {
+      opacity: 0;
+      translate: 0.75rem 0;
+    }
+  }
+
+  @keyframes dock-down {
+    from {
+      visibility: visible;
+    }
+
+    to {
+      opacity: 0;
+      translate: var(--behind) 0;
+      scale: 0.6;
+      visibility: hidden;
     }
   }
 
