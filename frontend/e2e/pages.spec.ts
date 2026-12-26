@@ -21,7 +21,7 @@ for (const path of PAGES) {
     await hydrated(page);
     // The form asks for Turnstile from an observer's callback, after the
     // scroll; networkidle alone can be reached before that.
-    const turnstile = path === "/" ? page.waitForRequest((request) => request.url() === TURNSTILE) : undefined;
+    const turnstile = path.includes("/work/") ? undefined : page.waitForRequest((request) => request.url() === TURNSTILE);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await turnstile;
     await page.waitForLoadState("networkidle");

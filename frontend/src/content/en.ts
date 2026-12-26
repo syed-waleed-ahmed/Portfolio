@@ -147,7 +147,13 @@ const words = {
     // The API answers in English, so here its own words are shown.
     refusedField: null as string | null,
     refusedCheck: null as string | null,
-    errors: null as null | { required: (label: string) => string; long: (label: string, max: number) => string; email: string },
+    // Beside the name of the field, on the same line.
+    errors: {
+      required: () => "Required",
+      long: (_: string, max: number) => `${max.toLocaleString("en-US")} characters at most`,
+      email: (typed: string): string => (typed.includes("@") ? "Not a valid address" : "The @ is missing"),
+      refused: "Check this one",
+    },
   },
   privacy: {
     title: "Your message stays private",

@@ -102,12 +102,13 @@
     }
   }
 
-  /* align-content keeps a field its own height when the field beside it
-     shows an error and makes the row taller. */
+  /* An error stands at the end of the line with the field's name, so the form
+     is as tall with errors as without, and the button stays where it was. */
   .field {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-3);
     grid-column: 1 / -1;
 
     @media (min-width: 40rem) {
@@ -125,6 +126,7 @@
   }
 
   .field__control {
+    grid-column: 1 / -1;
     width: 100%;
     min-height: var(--tap-target);
     padding: var(--space-2) var(--space-3);
@@ -166,15 +168,21 @@
   .form-feedback {
     display: flex;
     gap: var(--space-2);
-    align-items: baseline;
     font-size: var(--text-sm);
+
+    /* In the middle of the first line. */
+    & .icon {
+      height: 1lh;
+    }
   }
 
   .field__error {
+    justify-self: end;
     color: var(--color-danger);
   }
 
   .field__count {
+    grid-column: 1 / -1;
     justify-self: end;
   }
 

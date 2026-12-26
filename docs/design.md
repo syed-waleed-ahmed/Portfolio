@@ -192,7 +192,8 @@ proportions.
 
 Landmarks and one `h1` per page; a skip link; one visible focus style;
 sections and case study headings take focus after a jump; from one link to the
-next with the keyboard the page moves at once, not smoothly; the form announces
+next with the keyboard the page moves at once, not smoothly; an error in the form
+stands on the line of its field's name, so nothing below it moves; the form announces
 results in a live region, focuses the first invalid field and keeps what was
 typed on failure; controls, and the links that stand alone in the dock,
 the footer and the link rows, are at least 44px tall, but for the compact

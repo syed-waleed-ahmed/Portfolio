@@ -293,9 +293,10 @@ const words: Content["words"] = {
     refusedField: "Questo campo non è stato accettato. Controllalo e invia di nuovo.",
     refusedCheck: "Il controllo contro i bot non è riuscito. Invia di nuovo.",
     errors: {
-      required: (label) => `Il campo ${label} è obbligatorio.`,
-      long: (label, max) => `Il campo ${label} può avere al massimo ${group(max)} caratteri.`,
-      email: "Inserisci un indirizzo email valido, come nome@example.com.",
+      required: () => "Da compilare",
+      long: (_, max) => `Al massimo ${group(max)} caratteri`,
+      email: (typed) => (typed.includes("@") ? "Indirizzo non valido" : "Manca la @"),
+      refused: "Da controllare",
     },
   },
   privacy: {

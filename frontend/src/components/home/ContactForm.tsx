@@ -127,7 +127,7 @@ export default function ContactForm() {
 
     // The same rules the API applies, from the same module. Every error shows
     // at once, and focus goes to the first, whose error is its description.
-    const { errors: nextErrors } = contactErrors(values, words.errors ?? undefined, words.labels);
+    const { errors: nextErrors } = contactErrors(values, words.errors);
     setErrors(nextErrors);
     const first = FIELDS.find(({ name }) => nextErrors[name]);
     if (first) {
@@ -146,7 +146,7 @@ export default function ContactForm() {
       form.reset();
       setCount(0);
     }
-    if (outcome.field) setErrors({ [outcome.field]: outcome.feedback });
+    if (outcome.field) setErrors({ [outcome.field]: words.errors.refused });
     setState(outcome);
     // A token is good for one check, so the next send needs a new one.
     turnstile.renew();
@@ -195,6 +195,12 @@ export default function ContactForm() {
             <label className="field__label" htmlFor={name}>
               {words.labels[name]}
             </label>
+            {error && (
+              <p id={`${name}-error`} className="field__error">
+                <LuCircleAlert className="icon" aria-hidden="true" />
+                {error}
+              </p>
+            )}
             {name === "message" ? (
               <textarea {...shared} rows={6} />
             ) : (
@@ -203,12 +209,6 @@ export default function ContactForm() {
             {counted && (
               <p id={`${name}-count`} className="meta field__count">
                 {words.count(count, max)}
-              </p>
-            )}
-            {error && (
-              <p id={`${name}-error`} className="field__error">
-                <LuCircleAlert className="icon" aria-hidden="true" />
-                {error}
               </p>
             )}
           </div>

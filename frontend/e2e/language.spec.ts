@@ -41,7 +41,7 @@ test.describe("a browser in Italian", () => {
     await page.goto("/it/");
     await hydrated(page);
     await page.getByRole("button", { name: "Invia il messaggio" }).click();
-    await expect(page.locator("#email-error")).toHaveText("Il campo Email è obbligatorio.");
+    await expect(page.locator("#email-error")).toHaveText("Da compilare");
   });
 });
 
