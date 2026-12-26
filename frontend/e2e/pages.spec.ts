@@ -158,6 +158,26 @@ test("an unknown path gets the 404 page, with a 404 and noindex", async ({ page 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
 });
 
+test("on a laptop the 404 page is whole in the window, its last line over the dock", async ({ page }) => {
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const { root } of LANGUAGES) {
+      await page.goto(`${root}no-such-page`);
+      const at = `${root} at ${width}`;
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${at} scrolls`).toBe(0);
+      const dock = (await page.locator(".dock__bar").boundingBox())!;
+      const line = (await page.locator("footer p").first().boundingBox())!;
+      expect(line.y + line.height, at).toBeLessThanOrEqual(dock.y);
+      // And there is no hole under the last line.
+      expect(dock.y - (line.y + line.height), at).toBeLessThan(height / 10);
+    }
+  }
+});
+
 // rel="me" says the profile at the other end belongs to the person this
 // site is about; a repository or someone else's page is not one.
 test("a link to one of my own profiles carries rel=me beside noopener, and no other link does", async ({ page }) => {

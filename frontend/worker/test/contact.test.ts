@@ -205,6 +205,21 @@ test("a plain form post, as from a page without its script, is told the form nee
   assert.equal(h.sent.length, 0);
 });
 
+test("a plain form post is answered in the language of the page it came from", async () => {
+  const form = new URLSearchParams({ ...withoutToken(), website: "" }).toString();
+  for (const [from, language, says, back] of [
+    ["/it/", "it", /ha bisogno di JavaScript/, "/it/#contact"],
+    ["/", "en", /needs JavaScript/, "/#contact"],
+    ["/work/?from=/it/", "en", /needs JavaScript/, "/#contact"],
+  ] as const) {
+    const headers = { "Content-Type": "application/x-www-form-urlencoded", Referer: `https://www.syedwaleedahmed.me${from}` };
+    const html = await (await handleContact(post(form, headers), configured, harness().deps)).text();
+    assert.match(html, says, from);
+    assert.ok(html.includes(`<html lang="${language}">`) && html.includes(`href="${back}"`), from);
+    if (language === "it") assert.doesNotMatch(html, /JavaScript, which|You can|Back to|not sent/, "nothing is left in English");
+  }
+});
+
 test("a token Cloudflare does not vouch for is a 403, and costs no quota", async () => {
   const h = harness({ verify: async () => false });
   const response = await handleContact(post(VALID), configured, h.deps);
@@ -359,17 +374,36 @@ test("a plain form post that does not validate gets a page with a way back", asy
 
 test("every answer from the API carries its own security headers", async () => {
   const h = harness();
-  for (const response of [await handleContact(post(VALID), configured, h.deps), await handleContact(post("{not json"), configured, h.deps), await handleContact(new Request(`${ORIGIN}/api/contact`), configured, h.deps)]) {
+  const form = post(new URLSearchParams(VALID).toString(), { "Content-Type": "application/x-www-form-urlencoded" });
+  for (const request of [post(VALID), post("{not json"), new Request(`${ORIGIN}/api/contact`), form]) {
+    const response = await handleContact(request, configured, h.deps);
     assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000; includeSubDomains");
+    assert.equal(response.headers.get("Content-Security-Policy"), "default-src 'none'; frame-ancestors 'none'");
+    assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
     assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
     assert.equal(response.headers.get("Cache-Control"), "no-store");
   }
 });
 
-test("the log records events, never what the visitor typed", async () => {
-  const h = harness();
-  await handleContact(post(VALID), configured, h.deps);
-  await handleContact(post({ ...VALID, website: "x" }), configured, h.deps);
-  const logged = JSON.stringify(h.events);
-  for (const value of Object.values(VALID)) assert.ok(!logged.includes(value), `the log holds "${value}"`);
+test("the log records events, never what the visitor typed, however the send ends", async () => {
+  // An error that quotes the message, as one from a library may.
+  const quoting = async () => {
+    throw new Error(`cannot take ${JSON.stringify(VALID)}`);
+  };
+  const refusing = async () => ({ allowed: false });
+  const endings: Partial<Deps>[] = [{}, { verify: quoting }, { verify: async () => false }, { limit: quoting }, { limit: refusing }, { cap: quoting }, { cap: refusing }, { send: quoting }];
+  for (const ending of endings) {
+    const h = harness(ending);
+    const response = await handleContact(post(VALID), configured, h.deps);
+    const answered = await response.text();
+    const logged = JSON.stringify(h.events);
+    assert.equal(h.events.length, 1, `one event for each send: ${logged}`);
+    for (const value of [...Object.values(VALID), "203.0.113.7"]) {
+      assert.ok(!logged.includes(value), `the log holds "${value}": ${logged}`);
+      assert.ok(!answered.includes(value), `the answer holds "${value}": ${answered}`);
+    }
+  }
+  const trapped = harness();
+  await handleContact(post({ ...VALID, website: "http://spam.example" }), configured, trapped.deps);
+  assert.deepEqual(trapped.events, [{ event: "contact.honeypot" }]);
 });

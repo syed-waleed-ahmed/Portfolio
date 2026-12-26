@@ -6,10 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join } from "node:path";
+import { basename, dirname, extname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { projects } from "../frontend/src/content/projects.ts";
-import { SITE } from "../frontend/src/content/site.ts";
+import { PERSON, SITE } from "../frontend/src/content/site.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -19,6 +19,12 @@ const walk = (dir: string, keep: (path: string) => boolean): string[] =>
     const path = `${dir}/${name}`;
     return statSync(join(ROOT, path)).isDirectory() ? walk(path, keep) : keep(path) ? [path] : [];
   });
+
+// What git holds, and what is new and not ignored.
+const tracked = () =>
+  execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" })
+    .split("\0")
+    .filter((file) => file && existsSync(join(ROOT, file)));
 
 // ----- Colour ----------------------------------------------------------------
 
@@ -305,11 +311,6 @@ test("Wrangler comes from deploy/, pinned by a lockfile, and from nowhere else",
   assert.match(pinned, /^\d+\.\d+\.\d+$/, "deploy/package.json must name one exact Wrangler version");
   const lock = JSON.parse(read("deploy/package-lock.json"));
   assert.equal(lock.packages["node_modules/wrangler"]?.version, pinned, "deploy/package-lock.json holds another Wrangler version");
-  for (const [name, entry] of Object.entries<{ integrity?: string; resolved?: string }>(lock.packages)) {
-    if (!name) continue;
-    assert.ok(entry.integrity, `${name} has no integrity hash in deploy/package-lock.json`);
-    assert.ok(entry.resolved?.startsWith("https://registry.npmjs.org/"), `${name} does not come from the npm registry`);
-  }
   const site = JSON.parse(read("frontend/package.json"));
   assert.ok(!site.dependencies?.wrangler && !site.devDependencies?.wrangler, "wrangler belongs in deploy/package.json, not the site's");
   const elsewhere = /npx\s+(--yes\s+)?wrangler|wrangler-action/;
@@ -318,11 +319,106 @@ test("Wrangler comes from deploy/, pinned by a lockfile, and from nowhere else",
   }
 });
 
+// A lockfile is thousands of lines nobody reads in a pull request, and one of
+// them is enough to fetch a package from somewhere else.
+test("every package in both lockfiles comes from the npm registry, pinned by a hash", () => {
+  for (const file of ["frontend/package-lock.json", "deploy/package-lock.json"]) {
+    const packages = Object.entries<{ integrity?: string; resolved?: string }>(JSON.parse(read(file)).packages).filter(([name]) => name);
+    assert.ok(packages.length > 0, `${file} holds no package`);
+    for (const [name, { integrity, resolved }] of packages) {
+      assert.match(integrity ?? "", /^sha512-/, `${name} has no SHA-512 hash in ${file}`);
+      assert.ok(resolved?.startsWith("https://registry.npmjs.org/"), `${name} in ${file} does not come from the npm registry`);
+    }
+  }
+});
+
+// ----- Workflows --------------------------------------------------------------
+
+const workflows = readdirSync(join(ROOT, ".github/workflows")).map((file) => ({ file, text: read(`.github/workflows/${file}`) }));
+// Each job of a workflow: its id and its lines.
+const jobsOf = (text: string) => {
+  const [, jobs = ""] = text.split(/^jobs:\n/m);
+  return jobs
+    .split(/^(?= {2}[\w-]+:\n)/m)
+    .filter((part) => /^ {2}[\w-]+:\n/.test(part))
+    .map((part) => ({ id: part.match(/[\w-]+/)![0], body: part }));
+};
+
+// A tag can be moved to other code after it was read, and a token left in the
+// checkout can be used by every step after it.
+test("workflows pin each action to a commit, may only read, and keep no token in the checkout", () => {
+  for (const { file, text } of workflows) {
+    assert.match(text, /^permissions:\n {2}contents: read\n\n/m, `${file} must start from contents: read and nothing else`);
+    assert.doesNotMatch(text, /^\s+[\w-]+: write\s*$/m, `${file} asks for a permission to write`);
+    for (const [line, action] of text.matchAll(/^\s*(?:- )?uses: (\S+).*$/gm)) {
+      if (action!.startsWith("./")) continue;
+      assert.match(line, /@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${file}: "${line.trim()}" is not a full commit SHA with its version beside it`);
+    }
+    const checkouts = text.split("actions/checkout@").length - 1;
+    assert.equal(text.split("persist-credentials: false").length - 1, checkouts, `${file}: a checkout leaves its token behind`);
+  }
+});
+
+test("every job has a time limit", () => {
+  for (const { file, text } of workflows) {
+    const jobs = jobsOf(text);
+    assert.ok(jobs.length > 0, `no job found in ${file}`);
+    for (const { id, body } of jobs) assert.match(body, /^ {4}(?:timeout-minutes: \d+|uses: \.\/.+)$/m, `${file}: ${id} may run for GitHub's six hours`);
+  }
+});
+
+// The ruleset on main knows the checks by these names. The site is published
+// only by the last job, once all the others have passed.
+test("the checks main waits for are the jobs of ci.yml, and only they lead to a deploy", () => {
+  const ci = jobsOf(read(".github/workflows/ci.yml"));
+  // webkit stands for its parts: see the test below.
+  const checks = ci.filter(({ id }) => id !== "deploy" && id !== "webkit-parts");
+  const names = checks.map(({ body }) => body.match(/^ {4}name: (.+)$/m)![1]!);
+  const rules = read("docs/deployment.md").match(/^## The rules on `main`\n([\s\S]*?)^## /m)![1]!;
+  const required = [...rules.matchAll(/^- `(.+)`$/gm)].map(([, name]) => name!);
+  assert.deepEqual(names.sort(), required.sort(), "a job of ci.yml and the list in docs/deployment.md differ: the ruleset on main has to name the jobs as they are");
+  const deploy = ci.find(({ id }) => id === "deploy")!.body;
+  assert.deepEqual(
+    deploy
+      .match(/needs: \[(.+)\]/)![1]!
+      .split(", ")
+      .sort(),
+    checks.map(({ id }) => id).sort(),
+    "the deploy must wait for every check"
+  );
+  assert.deepEqual([...read(".github/workflows/deploy.yml").matchAll(/^ {2}(workflow_\w+|push|pull_request\w*|schedule):/gm)].map(([, event]) => event), ["workflow_call"]);
+  for (const { file, text } of workflows) if (file !== "ci.yml") assert.doesNotMatch(text, /uses: .*deploy\.yml/, `${file} deploys without the checks`);
+});
+
+// A skipped check counts as passed on a pull request, and the result of a
+// matrix can say success while one of its jobs is still failed.
+test("WebKit's check is green only when every part of it has passed", () => {
+  const text = read(".github/workflows/ci.yml");
+  const jobs = jobsOf(text);
+  const body = (id: string) => jobs.find((job) => job.id === id)!.body;
+  assert.doesNotMatch(text, /continue-on-error/, "a step or a job of ci.yml may fail unseen");
+  assert.deepEqual(jobs.filter((job) => /^ {4}strategy:/m.test(job.body)).map(({ id }) => id), ["webkit-parts"], "only webkit asks each job of a matrix for its own result");
+
+  const parts = body("webkit-parts");
+  const numbers = parts.match(/^ {8}part: \[(.+)\]$/m)![1]!.split(", ").map(Number);
+  assert.deepEqual(numbers, numbers.map((_, index) => index + 1), "a part is missing, so its tests never run");
+  assert.match(parts, /^ {6}PARTS: \$\{\{ strategy\.job-total \}\}$/m, "the tests must be divided by the number of parts there are");
+  for (const n of numbers) assert.match(parts, new RegExp(`^ {6}part-${n}: \\$\\{\\{ steps\\.passed\\.outputs\\.part-${n} \\}\\}$`, "m"), `part ${n} does not hand on that it has passed`);
+  assert.match(parts, /^ {6}- \*suite\n(?:.*\n)*? {6}- name: .+\n {8}id: passed\n {8}run: echo "part-\$PART=passed" >> "\$GITHUB_OUTPUT"\n/m, "a part may say that it has passed only after its tests, and on no condition");
+
+  const gate = body("webkit");
+  assert.match(gate, /^ {4}needs: webkit-parts\n {4}if: always\(\)$/m, "without always() this check is skipped when a part fails, and skipped counts as passed");
+  assert.match(gate, /^ {10}RESULT: \$\{\{ needs\.webkit-parts\.result \}\}$/m);
+  for (const n of numbers) assert.match(gate, new RegExp(`^ {10}PART_${n}: \\$\\{\\{ needs\\.webkit-parts\\.outputs\\.part-${n} \\}\\}$`, "m"));
+  const asked = `test "$RESULT ${numbers.map((n) => `$PART_${n}`).join(" ")}" = "success ${numbers.map(() => "passed").join(" ")}"`;
+  assert.equal(gate.trimEnd().split("\n").at(-1)!.trim(), asked, "the gate must ask for the result and for every part");
+});
+
 // A package's install script runs with whatever the job holds, before any
 // check has passed.
 test("no workflow installs packages with their install scripts", () => {
-  for (const file of readdirSync(join(ROOT, ".github/workflows"))) {
-    for (const [line] of read(`.github/workflows/${file}`).matchAll(/^\s*run:.*\bnpm (ci|install)\b.*$/gm)) {
+  for (const { file, text } of workflows) {
+    for (const line of text.split("\n").filter((line) => !line.trim().startsWith("#") && /\bnpm\b.*\s(?:ci|i|install)\b/.test(line))) {
       assert.match(line, /--ignore-scripts/, `${file}: "${line.trim()}" runs install scripts`);
     }
   }
@@ -387,14 +483,48 @@ test("the shared modules import only relative .ts files", () => {
   }
 });
 
+// ----- Documents --------------------------------------------------------------
+
+// A heading's address on GitHub.
+const slug = (heading: string) =>
+  heading
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .trim()
+    .replace(/ /g, "-");
+const proseOf = (path: string) => read(path).replace(/^```[\s\S]*?^```/gm, "");
+
+// links.yml asks the web once a week. A file that was moved is known here.
+test("every link from one document to another leads to a file and a heading that are there", () => {
+  const documents = tracked().filter((file) => extname(file) === ".md");
+  assert.ok(documents.length >= 8, "expected the documents of the repository");
+  for (const file of documents) {
+    for (const [, link] of proseOf(file).matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(?:https?|mailto):/.test(link!)) continue;
+      const [path = "", heading] = link!.split("#");
+      const target = path ? posix.normalize(posix.join(dirname(file), path)) : file;
+      assert.ok(existsSync(join(ROOT, target)), `${file} links to ${link}, which is not there`);
+      if (!heading) continue;
+      const headings = [...proseOf(target).matchAll(/^#{1,6} (.+)$/gm)].map(([, text]) => slug(text!));
+      assert.ok(headings.includes(heading), `${file} links to ${link}, and ${basename(target)} has no such heading`);
+    }
+  }
+});
+
+// The prerender writes security.txt from site.ts. The two documents hold the
+// same addresses as text.
+test("a report reaches the same person from every document", () => {
+  assert.ok(read("SECURITY.md").includes(`mailto:${PERSON.email}`) && read("SECURITY.md").includes(`${SITE.repository}/security/advisories/new`), "SECURITY.md and security.txt name different ways to report");
+  assert.ok(read("CODE_OF_CONDUCT.md").includes(PERSON.email), "CODE_OF_CONDUCT.md names another address than site.ts");
+});
+
 // ----- House style ------------------------------------------------------------
 
 test("no file uses an em dash", () => {
   const EM_DASH = String.fromCharCode(0x2014);
   const BINARY = new Set([".png", ".jpg", ".ico", ".webp", ".avif", ".webm", ".woff2", ".pdf"]);
-  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" })
-    .split("\0")
-    .filter((file) => file && !BINARY.has(extname(file).toLowerCase()) && existsSync(join(ROOT, file)));
+  const files = tracked().filter((file) => !BINARY.has(extname(file).toLowerCase()));
   const hits = files.flatMap((file) =>
     read(file)
       .split("\n")

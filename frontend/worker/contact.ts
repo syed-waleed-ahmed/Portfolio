@@ -5,7 +5,7 @@
 // client's rate limit, then the honeypot, then the day's cap for everyone,
 // then the send.
 import { CONTACT_ENDPOINT, HONEYPOT, TURNSTILE_FIELD, TURNSTILE_MAX_TOKEN, validateContact, type ContactValues } from "../src/shared/contact.ts";
-import { answerWithJson, answerWithPage } from "./answers.ts";
+import { answerWithJson, answerWithPage, languageOf, NEEDS_SCRIPT } from "./answers.ts";
 import { mailerConfigured, turnstileConfigured, type Env } from "./env.ts";
 import { clientKey, countClient, countEveryone, type Verdict } from "./limiter.ts";
 import { EmailDeliveryError, sendContactEmail } from "./mailer.ts";
@@ -59,9 +59,6 @@ async function readBody(request: Request): Promise<string | null> {
   }
 }
 
-// A post with no token came from a page without its script, or from a script
-// that is not the page; either way the visitor is told what the form needs.
-const NEEDS_SCRIPT = "This form needs JavaScript, which it uses to check that a person, not a bot, is sending it.";
 const CHECK_FAILED = "The check that a person, not a bot, is sending this did not pass. Reload the page and try again.";
 const NOT_CONFIGURED = "The contact form is not configured right now.";
 const NOT_AVAILABLE = "The contact form is not available right now.";
@@ -74,7 +71,7 @@ export async function handleContact(request: Request, env: Env, deps: Deps = def
   // Without JavaScript the form posts itself, and the visitor gets a page back
   // instead of JSON. Such a post has no Turnstile token, so the page says the
   // form needs JavaScript and gives the address.
-  const answer = isForm ? answerWithPage : answerWithJson;
+  const answer = isForm ? answerWithPage(languageOf(request)) : answerWithJson;
   const refuse = (status: number, error: string, headers?: Record<string, string>) => answer(status, { ok: false, error }, headers);
 
   if (request.method !== "POST") return answerWithJson(405, { ok: false, error: "Use POST." }, { Allow: "POST" });

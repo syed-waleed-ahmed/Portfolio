@@ -6,10 +6,14 @@
     font-size: var(--text-line);
   }
 
-  /* Between two sections it has the room a section has. A margin, for where it is
-     written goes by its own box (caret.ts). */
+  /* Between two sections, and over one, it has the room a section has. A margin,
+     for where it is written goes by its own box (caret.ts). */
   main > .line {
     margin-block-start: var(--section-space);
+  }
+
+  .section > .line {
+    margin-block-end: var(--section-space);
   }
 
   .line__text {
@@ -39,6 +43,7 @@
 
     & > * {
       grid-area: 1 / 1;
+      text-wrap: balance;
     }
 
     & > :first-child {

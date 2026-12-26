@@ -8,6 +8,8 @@ interface Props {
   // What a programmer would leave in the margin of it.
   aside: string;
   intro?: string;
+  // Over all of it, and where a link to the section leads.
+  opens?: ReactNode;
   // Under the title: beside the text on a wide screen, over it on a phone.
   beside?: ReactNode;
   children: ReactNode;
@@ -16,9 +18,10 @@ interface Props {
 // A section of the home page or of a case study. The page changes its ground as
 // it comes up (components/layout/turn.ts). tabIndex -1 lets an in-page jump move
 // focus here, as a native anchor jump would.
-export default function Section({ id, title, aside, intro, beside, children }: Props) {
+export default function Section({ id, title, aside, intro, opens, beside, children }: Props) {
   return (
     <section id={id} className="section" data-turn aria-labelledby={`${id}-title`} tabIndex={-1}>
+      {opens}
       <div className="container section__grid">
         <header className="section__head">
           <div>

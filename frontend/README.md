@@ -26,8 +26,8 @@ frontend/
 ├── public/             Copied as is: font, images, favicons, _headers, robots.txt, sw.js, the IndexNow key, and the
 │                       two scripts that run before a page is drawn: before.js and opening.js
 ├── scripts/            prerender.mjs (pages, preloads, sitemap, redirects, security.txt), verify-deploy.mjs, host-files.mjs, indexnow.ts;
-│                       gen-demos.mjs and demos/ make the demo films
-├── test/               Content, translation and logic tests
+│                       install-browser.sh for CI; gen-demos.mjs and demos/ make the demo films
+├── test/               Content, translation and logic tests, and the deploy check's
 ├── e2e/                Playwright and axe suite, and the server that applies the real headers
 ├── wrangler.jsonc      The Worker, its assets, its Durable Object and its domains
 └── .size-limit.js      Size budgets, read from the built pages

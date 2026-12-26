@@ -2,7 +2,10 @@
 // public/_headers asks for, with every page answering and the Worker's API
 // up. The deploy workflow runs it after publishing:
 //
-//   node scripts/verify-deploy.mjs https://www.syedwaleedahmed.me
+//   node scripts/verify-deploy.mjs https://www.syedwaleedahmed.me [seconds]
+//
+// It asks again for as many seconds as given, 90 if none are, before it says
+// that something is wrong. The workflow then takes the version back.
 //
 // Nothing else looks at the host itself. `vite preview` ignores _headers, and
 // the browser suite reads the file through e2e/serve.mjs, so a host that
@@ -21,7 +24,7 @@ import { readHeaderRules, readRedirectRules } from "./host-files.mjs";
 
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 if (!/^https?:\/\//.test(origin)) {
-  console.error("Usage: node scripts/verify-deploy.mjs <origin>, for example https://www.syedwaleedahmed.me");
+  console.error("Usage: node scripts/verify-deploy.mjs <origin> [seconds], for example https://www.syedwaleedahmed.me");
   process.exit(2);
 }
 
@@ -48,7 +51,11 @@ const sample = (pattern) => {
 // "text/plain; charset=utf-8" and "text/plain;charset=UTF-8" are one value.
 const same = (a, b) => a.replace(/\s+/g, "").toLowerCase() === b.replace(/\s+/g, "").toLowerCase();
 
-const get = (url) => fetch(origin + url, { redirect: "manual" });
+// Far longer than the site takes. Without a limit, one answer that never comes
+// would hold the deploy until the workflow ends it.
+const TIMEOUT_MS = 10_000;
+const ask = (url, headers) => fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+const get = (path) => ask(origin + path);
 
 // How many seconds a Cache-Control value lets a browser keep an answer.
 const maxAge = (value) => (/\bno-store\b/.test(value) ? 0 : Number(value.match(/\bmax-age=(\d+)/)?.[1] ?? 0));
@@ -169,7 +176,7 @@ async function checkApi() {
 // A video is served in byte ranges, by the Worker. Without them Safari does
 // not play it, and no other browser would show the fault.
 async function checkVideo() {
-  const response = await fetch(origin + video, { headers: { Range: "bytes=0-99" } });
+  const response = await ask(origin + video, { Range: "bytes=0-99" });
   const range = response.headers.get("content-range") ?? "";
   if (response.status === 206 && range.startsWith("bytes 0-99/")) return [];
   return [`${video}: a request for its first 100 bytes answered ${response.status}${range ? ` with ${range}` : ""}, expected 206`];
@@ -191,7 +198,7 @@ const zoneRedirects =
 async function checkZone() {
   const problems = [];
   for (const { from, to } of zoneRedirects) {
-    const response = await fetch(from, { redirect: "manual" });
+    const response = await ask(from);
     const location = response.headers.get("location") ?? "";
     if (!isPermanent(response) || !location.startsWith(to)) {
       problems.push(`${from} answered ${response.status}${location ? `, to ${location}` : ""}; expected a permanent redirect to ${to}`);
@@ -200,21 +207,31 @@ async function checkZone() {
   return problems;
 }
 
+// A connection that breaks is one more problem, which the next pass may not
+// have. Thrown on, it would end the script at once, and a version with nothing
+// wrong would be taken back.
 async function findProblems() {
   const problems = [];
-  for (const check of [checkBuild, checkHeaders, checkNotFound, checkPages, checkApi, checkVideo, checkZone]) problems.push(...(await check()));
+  for (const check of [checkBuild, checkHeaders, checkNotFound, checkPages, checkApi, checkVideo, checkZone]) {
+    try {
+      problems.push(...(await check()));
+    } catch (error) {
+      problems.push(`${check.name} got no answer: ${error.cause?.code ?? error.message}`);
+    }
+  }
   return problems;
 }
 
 // A new version reaches the edge locations over a few seconds, so one failed
 // pass proves nothing. The whole set is retried, not the first check alone: a
 // deploy that changes only _headers leaves the entry script's name as it was,
-// so that name says nothing about whether the headers have arrived. About a
-// minute in all.
-const ATTEMPTS = 12;
+// so that name says nothing about whether the headers have arrived.
+const patience = Number(process.argv[3] ?? 90) * 1000;
+const pause = Math.min(5000, patience);
+const until = Date.now() + patience;
 let problems = await findProblems();
-for (let attempt = 1; problems.length && attempt < ATTEMPTS; attempt += 1) {
-  await new Promise((resolve) => setTimeout(resolve, 5000));
+while (problems.length && Date.now() < until) {
+  await new Promise((resolve) => setTimeout(resolve, pause));
   problems = await findProblems();
 }
 

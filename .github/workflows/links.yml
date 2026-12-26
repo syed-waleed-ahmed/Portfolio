@@ -38,6 +38,8 @@ jobs:
             'frontend/src/components/**/*.tsx'
             frontend/index.html
             README.md
+            CONTRIBUTING.md
+            CODE_OF_CONDUCT.md
             SECURITY.md
             'docs/*.md'
             frontend/README.md

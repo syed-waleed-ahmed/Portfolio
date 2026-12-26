@@ -19,15 +19,7 @@ const writing = () =>
 async function compare() {
   const answer = await fetch(location.pathname, { cache: "no-cache" });
   const live = versionOf(new DOMParser().parseFromString(await answer.text(), "text/html"));
-  if (live && live !== versionOf(document) && !writing()) {
-    // The visitor goes on reading: no opening film (public/opening.js).
-    try {
-      sessionStorage.setItem("updated", "");
-    } catch {
-      // Storage is off: then the film plays.
-    }
-    location.reload();
-  }
+  if (live && live !== versionOf(document) && !writing()) location.reload();
 }
 
 export function stayCurrent() {

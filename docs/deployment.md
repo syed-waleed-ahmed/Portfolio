@@ -21,15 +21,17 @@ flowchart TD
 ```
 
 1. A pull request runs CI (`ci.yml`): lint, type check, unit and Worker
-   tests, repository invariants, a build, size budgets and `npm audit` in one
-   job; the browser suite in Chromium in another, and in Firefox and WebKit in
-   one job each; gitleaks over the full history in the last. Nothing is
+   tests, repository invariants, a build, size budgets, `npm audit` and the
+   signatures of the packages in one job; the browser suite in one job each for
+   Chromium and Firefox, and divided between three for WebKit, which is the
+   slowest there; gitleaks over the full history in the last. Nothing is
    published from a pull request.
 2. A push to `main` runs the same jobs, and once all of them pass, calls
    `deploy.yml`, which builds again behind the prebuild gate and runs
    `wrangler deploy` with the Wrangler pinned in `deploy/package-lock.json`.
-   Cloudflare switches to the new version only when the upload has finished,
-   so a cancelled run leaves the previous one live.
+   Cloudflare switches to the new version only when the upload has finished.
+   A push to `main` during a run waits for it to end, so a deploy that has begun
+   is always checked, and versions go live in the order they were merged.
 3. `scripts/verify-deploy.mjs` then checks the live origin: it serves this
    build's entry script and every other script and stylesheet of the build,
    applies every rule in `_headers`, answers every page
@@ -38,21 +40,27 @@ flowchart TD
    page), answers unknown paths with the 404 page and a 404, which no browser
    keeps even under `/assets/` or `/fonts/`,
    redirects HTTP and the bare domain to `https://www.`, and reports the Worker healthy with
-   its mail and Turnstile secrets set and its own HSTS header. Any failure fails
-   the run, after `wrangler rollback` has put the version before back.
+   its mail and Turnstile secrets set and its own HSTS header. What fails is asked
+   again for 90 seconds, because a new version takes some to reach every
+   location. If it still fails, `wrangler rollback` puts the version before
+   back, and the run fails.
 4. `scripts/indexnow.ts` then sends IndexNow the pages that are new, whose
    `lastmod` moved, or that left the sitemap, compared with the sitemap the
    site served before the deploy ([Search and analytics](#search-and-analytics)).
    A refused submission fails the run too, after the site is already live.
 
-`deploy.yml` can also be run by hand (`workflow_dispatch`) to republish `main`.
-That path skips CI but not the prebuild gate.
+Nothing but `ci.yml` starts `deploy.yml`, so no commit goes live unchecked. To
+publish `main` again without a new commit, re-run the Deploy job of its last CI
+run (GitHub allows it for 30 days), or start the CI workflow by hand on `main`,
+which checks everything first.
 
 Between deploys, `health.yml` runs once a day and fails, which emails the
-owner, if the Worker is down or its mail or Turnstile secret is missing, if
-the domain is within 60 days of expiring, or if a record the site depends on
-has gone or stopped validating ([Domain](#domain)). A weekly `links.yml`
-checks every link in the content and the docs.
+owner, if the home page or the Worker does not answer, if the mail or Turnstile
+secret is missing, if `security.txt` or the domain is about to expire, or if a
+record the site depends on has gone or stopped validating
+([Domain](#domain)). A weekly `links.yml` checks every link in the content and
+the docs. GitHub switches both schedules off after 60 days without activity in
+the repository; the Actions tab then has a button that starts them again.
 
 ## The rules on `main`
 
@@ -70,9 +78,31 @@ No approval is required, because the repository has one maintainer, and
 nobody is exempt, the owner included. `Deploy` is not on the list: it runs
 only after a merge.
 
+`Browser tests (webkit)` runs no test itself. It stands for the three jobs that
+share WebKit's, and passes only when each of them has said that it passed: one
+that fails, is cancelled or does not run stops the merge.
+
 The ruleset knows each check by the name of its job in `ci.yml`. Rename a
 job there and every pull request waits for a check that never reports, until
-the ruleset names the new one (Settings, Rules, Rulesets).
+the ruleset names the new one (Settings, Rules, Rulesets). The invariants test
+compares the jobs with the list above, so change that with them.
+
+Other settings of the repository that the pipeline relies on, none of them in a
+file:
+
+| Setting | Effect |
+|---|---|
+| Actions must be pinned to a full commit SHA | A workflow that names an action by a tag does not run |
+| Workflow permissions: read only | A job that asks for nothing can only read |
+| Secret scanning with push protection | GitHub refuses a push that holds a key it knows |
+| CodeQL, default setup | Reads the code and the workflows on each pull request and once a week. Not one of the five checks |
+| Dependabot alerts and security updates | A pull request for a vulnerable package, without the week's wait of the others |
+| Private vulnerability reporting | The form [SECURITY.md](../SECURITY.md) links to |
+| Immutable releases | A published release and its tag stay as they are |
+
+Dependabot also proposes new versions of the actions. The one tool it cannot see
+is gitleaks, which `ci.yml` downloads by version and checks against the hash
+beside it; both are moved by hand.
 
 ## One-time setup: the Worker's secrets
 
@@ -284,12 +314,13 @@ typed in the form.
 A deploy that fails its verification goes back to the version before by itself.
 The commit is still on `main` then, so the next deploy brings it again: fix or
 revert it first. If what failed is a setting in Cloudflare and not the code, the
-version before fails in the same way; correct the setting and run `deploy.yml` by
-hand.
+version before fails in the same way; correct the setting and re-run the failed
+job.
 
 For anything the verification does not see, revert the commit on `main`; the
-revert deploys like any other change. The Cloudflare dashboard can also roll the
-Worker back to an earlier version immediately, without a commit.
+revert deploys like any other change, after the checks. The Cloudflare dashboard
+rolls the Worker back to an earlier version at once, without a commit (Workers,
+`portfolio`, Deployments); the next deploy replaces it.
 
 ## Releases
 

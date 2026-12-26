@@ -21,6 +21,15 @@ test("the email escapes HTML and keeps the sender's address from adding paramete
   assert.match(html, /25 Nov 2026, 10:00 UTC/);
 });
 
+test("no field can bring markup into the email", () => {
+  const markup = `"><img src=x onerror='alert(1)'>&`;
+  for (const field of ["name", "email", "subject", "message"] as const) {
+    const { html } = composeMessage({ name: "Jane", email: "jane@example.com", subject: "Hi", message: "Hello", [field]: markup });
+    assert.ok(!html.includes("<img"), `the ${field} is not escaped`);
+    assert.ok(html.includes("&quot;&gt;&lt;img src=x onerror=&#39;alert(1)&#39;&gt;&amp;"), `the ${field} is not shown as it was typed`);
+  }
+});
+
 test("a subject cannot reverse its own text or carry a control character into a header", () => {
   const { subject, text } = composeMessage({ ...FIELDS, email: "a@b.co", subject: "Invoice \u202Egnp.exe\u2066 \u0085 due\u009F" });
   assert.equal(subject, "Portfolio: Invoice gnp.exe due");
@@ -52,6 +61,7 @@ test("the send posts one message to Resend with the sender as Reply-To", async (
   assert.deepEqual(body.to, ["to@example.com"]);
   assert.equal(body.reply_to, "jane@example.com");
   assert.equal(body.subject, "Portfolio: Hi");
+  assert.ok(calls[0]!.init.signal, "the send waits for an answer without a limit");
 });
 
 test("a message sent twice reaches the inbox once", async () => {
@@ -80,5 +90,11 @@ test("a refusal and an unreachable provider are both delivery errors", async () 
       throw new TypeError("fetch failed");
     }) as unknown as typeof fetch),
     EmailDeliveryError
+  );
+  await assert.rejects(
+    sendContactEmail(values, env, (async () => {
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    }) as unknown as typeof fetch),
+    /no answer within/
   );
 });

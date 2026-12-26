@@ -187,6 +187,14 @@ test("the home page's sections follow SECTIONS, and the dock leads to each and m
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label }).click();
     await expect(page.locator(`#${id}`)).toBeInViewport();
     await expect(page.locator(".dock [aria-current]")).toHaveText(label);
+    // It begins with the first thing it says, and nothing is cut by the window's top.
+    await expect
+      .poll(() =>
+        page
+          .locator("main :is(h2, h3, p, li, .line)")
+          .evaluateAll((parts) => parts.filter((part) => part.getBoundingClientRect().top < -1 && part.getBoundingClientRect().bottom > 2).length)
+      )
+      .toBe(0);
   }
 });
 

@@ -38,6 +38,8 @@ export async function handleMedia(request: Request, assets: Stub): Promise<Respo
   if (part === null) return new Response(bytes, { status: 200, headers });
   headers.delete("Content-Length");
   if (part === "unsatisfiable") {
+    // The file's own rule keeps an answer for a year, and this one is a refusal.
+    headers.set("Cache-Control", "no-store");
     headers.set("Content-Range", `bytes */${bytes.byteLength}`);
     return new Response(null, { status: 416, headers });
   }

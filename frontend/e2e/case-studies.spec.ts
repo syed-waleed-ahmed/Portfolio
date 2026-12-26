@@ -175,6 +175,26 @@ test("Previous and Next stand side by side, as wide as each other", async ({ pag
   }
 });
 
+test("on a laptop the first window holds the facts alone, and every diagram fits its fold", async ({ page }) => {
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 720],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const { path } of STUDIES.filter(({ project }) => ["remindrai", "self-correcting-rag"].includes(project.slug))) {
+      await page.goto(path);
+      const dock = (await page.locator(".dock__bar").boundingBox())!;
+      const facts = (await page.locator(".case__header").boundingBox())!;
+      // The room kept for the dock is a little higher than the dock.
+      expect(facts.y + facts.height, `${path} at ${width}: the scene under the facts looks in over the dock`).toBeGreaterThan(dock.y - 16);
+      await unfold(page);
+      const over = await page.locator(".diagram__scroll").evaluateAll((frames) => frames.map((frame) => frame.scrollWidth - frame.clientWidth));
+      expect(Math.max(...over), `${path} at ${width}: a diagram is cut`).toBe(0);
+    }
+  }
+});
+
 test("on a phone a wide table's caption stays in its frame, and a diagram's labels stay legible", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/work/remindrai/");

@@ -13,8 +13,6 @@ import { projectBySlug } from "@/content/projects.ts";
 const project = projectBySlug("fastapi-niche-assistant")!;
 
 const pipeline: DiagramSpec = {
-  width: 920,
-  height: 400,
   nodes: [
     { id: "data", label: "502 Q&A pairs", note: "train; 108 held out", x: 110, y: 60, kind: "store" },
     { id: "train", label: "LoRA fine-tune", note: "Kaggle T4, fp16", x: 340, y: 60 },
@@ -32,7 +30,7 @@ const pipeline: DiagramSpec = {
     { from: "gate1", to: "gguf" },
     { from: "gguf", to: "hub" },
     { from: "hub", to: "gate2", label: "candidate", labelOffset: [0, -10] },
-    { from: "gate2", to: "origin", label: "release PR", labelOffset: [44, 4] },
+    { from: "gate2", to: "origin", label: "release PR", labelOffset: [52, -2] },
     { from: "client", to: "edge", both: true },
     { from: "edge", to: "origin", label: "origin secret", both: true },
     { from: "origin", to: "hub", label: "weights at boot", dashed: true, labelOffset: [56, 12] },

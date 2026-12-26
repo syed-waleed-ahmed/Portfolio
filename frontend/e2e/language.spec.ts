@@ -54,6 +54,10 @@ test("a browser in any other language opens the English page, and can switch", a
     expect(path(page.url())).toBe("/");
     await page.getByRole("banner").getByRole("link", { name: "Italiano" }).click();
     await expect.poll(() => path(page.url())).toBe("/it/");
+    // Back is back, whatever was chosen since.
+    await page.goBack();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    expect(path(page.url())).toBe("/");
     // The choice holds on the next visit to an English address.
     await page.goto("/work/remindrai/");
     await expect.poll(() => path(page.url())).toBe("/it/work/remindrai/");
@@ -61,17 +65,19 @@ test("a browser in any other language opens the English page, and can switch", a
   }
 });
 
-test("each page names itself in both languages", async ({ request }) => {
+test("each page names itself in both languages, and so does the sitemap", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  // What a page's head or its place in the sitemap says of its languages.
+  const named = (text: string) => Object.fromEntries([...text.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([, lang, href]) => [lang, path(href!)]));
   for (const [english, italian] of [
     ["/", "/it/"],
     ["/work/remindrai/", "/it/work/remindrai/"],
   ] as const) {
     for (const own of [english, italian]) {
       const html = await (await request.get(own)).text();
-      const links = Object.fromEntries(
-        [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map(([, lang, href]) => [lang, path(href!)])
-      );
-      expect(links, own).toEqual({ en: english, it: italian, "x-default": english });
+      const both = { en: english, it: italian, "x-default": english };
+      expect(named(html.slice(0, html.indexOf("</head>"))), own).toEqual(both);
+      expect(named(sitemap.split("<url>").find((entry) => new RegExp(`<loc>https://[^/]+${own}</loc>`).test(entry))!), own).toEqual(both);
       expect(path(html.match(/<link rel="canonical" href="([^"]+)"/)![1]!)).toBe(own);
     }
   }

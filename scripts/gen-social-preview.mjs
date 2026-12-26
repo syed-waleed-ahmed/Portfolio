@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { SITE } from "../frontend/src/content/site.ts";
 
 const { chromium } = createRequire(new URL("../frontend/package.json", import.meta.url))("@playwright/test");
-const from = process.argv[2] ?? "http://127.0.0.1:4321/";
+const from = process.argv[2] ?? "http://127.0.0.1:4174/";
 const out = fileURLToPath(new URL("../.github/social-preview.png", import.meta.url));
 
 const browser = await chromium.launch({ channel: "msedge", args: ["--enable-gpu"] });

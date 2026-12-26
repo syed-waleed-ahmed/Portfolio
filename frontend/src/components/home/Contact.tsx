@@ -2,6 +2,7 @@ import type { IconType } from "react-icons";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
 import { LuMail } from "react-icons/lu";
 import ContactForm from "@/components/home/ContactForm";
+import Line from "@/components/home/Line";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Section from "@/components/ui/Section";
 import { PERSON } from "@/content/site.ts";
@@ -24,13 +25,13 @@ function Way({ Icon, name, says, address }: { Icon: IconType; name: string; says
   );
 }
 
-// The caret has just said that it is the visitor's turn (Line.tsx), so the form
+// The caret says first that it is the visitor's turn (Line.tsx), so the form
 // comes first, and the other ways to me stand beside it, as tall as it is.
 export default function Contact() {
   const { sections, words } = useContent();
   const { intro, email, linkedin, github } = words.contact;
   return (
-    <Section id="contact" title={sections[3]!.label} aside={words.asides.contact} intro={intro}>
+    <Section id="contact" title={sections[3]!.label} aside={words.asides.contact} intro={intro} opens={<Line text={words.turn} />}>
       <div className="contact">
         <ContactForm />
 

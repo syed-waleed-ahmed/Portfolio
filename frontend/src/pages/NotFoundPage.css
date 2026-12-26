@@ -1,4 +1,28 @@
 @layer components {
+  /* The wall takes what the rest of the page leaves of the window, so that all of
+     it is seen at once and its last line is not under the dock. */
+  @media screen and (min-width: 64rem) {
+    #root:has(> main > .wall) {
+      display: grid;
+      grid-template: 1fr auto / minmax(0, 1fr);
+      min-height: 100svh;
+
+      & > main {
+        display: grid;
+        grid-template: minmax(14rem, 1fr) auto auto / minmax(0, 1fr);
+      }
+
+      & .wall {
+        container-type: size;
+        min-height: 0;
+      }
+
+      & .wall__words {
+        font-size: min(15vw, 40cqh, 13rem);
+      }
+    }
+  }
+
   .standalone {
     padding-block: clamp(var(--space-4), min(6vw, 6svh), var(--space-20)) var(--section-space);
 

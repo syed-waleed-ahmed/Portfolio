@@ -40,7 +40,7 @@ frontend/
     stayCurrent.ts Replaces a page left open once the site has changed
   worker/          The contact API, its Turnstile check and rate limiter, and the videos' byte ranges, with tests
   scripts/         prerender.mjs, verify-deploy.mjs, host-files.mjs, indexnow.ts;
-                   gen-demos.mjs and demos/ make the demo films
+                   install-browser.sh for CI; gen-demos.mjs and demos/ make the demo films
   public/          Copied as is; before.js and opening.js run before a page is drawn
   test/            Content, translation and logic tests (Node's runner)
   e2e/             Browser tests (Playwright and axe) and the test server
@@ -120,7 +120,8 @@ the prerender, the sitemap and the tests cannot know one without the other.
   before anything is drawn. On an English one it moves on to the Italian page if the visitor
   chose Italian here, or, before any choice, if Italian comes before English
   among the languages their browser asks for. An Italian page never moves on,
-  so a link to one stays what it is. The switch in the dock writes the choice
+  so a link to one stays what it is, and neither does a page the browser's Back
+  or Forward brings. The switch in the dock writes the choice
   to `localStorage`. It is done in the browser because the host serves files
   and the pages are the same for every visitor; an inline script would do the
   same without a request, but the CSP allows none.
@@ -444,16 +445,22 @@ headers, and answers 206 with the part asked for, or 416 past the end.
   Turnstile site key in `src/shared/contact.ts` is public by design and works
   only on the site's address. CI runs gitleaks over the full
   history, with one allowance in `.gitleaks.toml` for the analytics token,
-  which every page sends to its visitors anyway, and `npm audit` on
-  production dependencies.
+  which every page sends to its visitors anyway, and `npm audit` on what a
+  visitor is sent and on Wrangler. GitHub itself refuses a push that holds a key it
+  knows, and reads each pull request with CodeQL
+  ([deployment](deployment.md#the-rules-on-main)).
 - **Supply chain:** actions are pinned to commit SHAs, and both lockfiles
-  pin every package by hash. Workflows install without running install
-  scripts, Wrangler runs from its own lockfile in `deploy/`, and the
+  pin every package by hash, from the npm registry alone; the invariants test
+  holds both, and `npm audit signatures` checks the registry's own signature on
+  each. Workflows may only read the repository and install without running
+  install scripts, Wrangler runs from its own lockfile in `deploy/`, and the
   Cloudflare token is a secret of the `production` environment, which only a
-  deploy from `main` can open, and reaches only the step that publishes.
-  Dependabot waits seven days before proposing a new release.
+  deploy from `main` can open, and reaches only the step that publishes and the
+  one that takes a version back. Dependabot waits seven days before proposing a
+  new release.
 - **Monitoring:** `health.yml` runs once a day and emails the owner on a
-  failure: the API's health, the domain's expiry date and DS record from
+  failure: the home page, the API's health, the date `security.txt` ends, the
+  domain's expiry date and DS record from
   the registry, and the mail, CAA and verification records through a
   validating resolver, so a removed record or a broken DNSSEC chain is
   noticed before a visitor meets it
@@ -466,7 +473,7 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 
 | Decision | Instead of | Why, and the cost |
 |---|---|---|
-| Keep React, Vite and a hand-written prerender | Moving to Astro or Next.js | The prerender is a short script and already gives static HTML per page; a framework migration would rewrite working code for little gain. The cost is that every page hydrates React: with its own chunk, a page loads 102 to 106 kB of gzipped script, and an Italian one 12 kB more for its words. |
+| Keep React, Vite and a hand-written prerender | Moving to Astro or Next.js | The prerender is a short script and already gives static HTML per page; a framework migration would rewrite working code for little gain. The cost is that every page hydrates React: with its own chunk, a page loads 104 to 108 kB of gzipped script, and an Italian one 12 to 13 kB more for its words. |
 | Strict TypeScript, version 6 | TypeScript 7 | typescript-eslint supports TypeScript below 6.1. Types replace several content tests, such as a project having exactly one kind of source. |
 | The contact API in the site's Worker | Express on Render's free tier | Render slept after 15 minutes, so the first message waited up to a minute; it also needed CORS, a guessed proxy count for rate limiting and dashboard-only settings. The Worker has none of those. The cost is a one-time secret setup and a Durable Object for exact limits. |
 | Each page's body as its own chunk, preloaded | One bundle with every page in it | A case study no longer downloads the home page's components. The cost is more, smaller files, and a build step that reads Vite's manifest to write the preload links. |
@@ -478,7 +485,7 @@ headers, and answers 206 with the part asked for, or 416 past the end.
 | The 404 page from the Worker (`worker/notFound.ts`) | Cloudflare's own `404-page` handling | Cloudflare's answer takes the headers of the path that was asked for, so a script missing for the seconds of a deploy was remembered as missing for a year. The cost is one Worker request for each path that matches no file, out of the free plan's 100,000 a day that the form and the videos share. |
 | Two prerendered languages, chosen by a script in the head | A redirect by `Accept-Language` in the Worker; one page that swaps its words | Every address stays a file that says one thing, for a reader, a cache and a search engine, and the pages stay outside the Worker's quota. The cost is one small script the browser waits for, twice as many pages, and a translation to keep: the types and a test hold the words and the figures together, not the wording. |
 | Motion written in WebGL2, CSS and the Web Animations API | An animation library | A drawing can be made of the page's own words, follows the theme and the pointer, and costs 1 to 6 kB, loaded after the page. The cost is shader code to maintain, and pictures that only a browser with WebGL2 shows. |
-| A film that covers the home page for five seconds | A page that is there at once | It is the first thing a visitor remembers, and it introduces the caret that leads through the page. The cost is five seconds before the text, on a first visit and on a reload; Escape ends it, and it does not play for a visitor who follows a link to a section, comes back, saves data or asks for less motion. |
+| A film that covers the home page for five seconds | A page that is there at once | It is the first thing a visitor remembers, and it introduces the caret that leads through the page. The cost is five seconds before the text, once in a tab; Escape ends it, and it does not play for a visitor who reloads the page, follows a link to a section, comes back, saves data or asks for less motion. |
 | Scenes pinned to the window and played by the scroll | Scenes that play by themselves when they come into view | The visitor sets the pace, can stop at any moment and go back, and nothing runs longer than five seconds by itself. The cost is a longer page: a scene takes two windows of scroll. A window too low for a scene, reduced motion and no JavaScript get it unpinned. |
 | Under a finger, scenes that play by themselves | The same pinned scenes on a phone | A phone scrolls without waiting for a script, and a finger throws the page: pinned scenes shook, and were passed before they had been seen. The page is also a third shorter there. The cost is that every scene is made for both. |
 | A pace for the wheel | The browser's own scrolling | A flick would take the page past a whole scene, or past a line before it was written. The cost is a wheel that does less than on other sites, so only the wheel has it, never the keys, the scroll bar or a finger, and nobody who asks for less motion. |

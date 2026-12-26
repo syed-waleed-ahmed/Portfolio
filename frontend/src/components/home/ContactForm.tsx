@@ -89,6 +89,8 @@ async function farewell(form: HTMLFormElement, flight: Promise<typeof import("@/
   }
 }
 
+const [mailbox, host] = PERSON.email.split("@");
+
 export default function ContactForm() {
   const words = useContent().words.form;
   const [count, setCount] = useState(0);
@@ -254,7 +256,13 @@ export default function ContactForm() {
             <p className={`form-feedback form-feedback--${state.status}`}>
               <ProblemIcon className="icon" aria-hidden="true" />
               <span>
-                {state.feedback} {words.orEmail} <a href={`mailto:${PERSON.email}`}>{PERSON.email}</a>.
+                {state.feedback} {words.orEmail}{" "}
+                <a href={`mailto:${PERSON.email}`}>
+                  {/* On the narrowest phone it is longer than the line. */}
+                  {mailbox}@<wbr />
+                  {host}
+                </a>
+                .
               </span>
             </p>
           )}

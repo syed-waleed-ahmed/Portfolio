@@ -14,6 +14,8 @@ const files = readdirSync(ENGLISH).filter((name) => name.endsWith(".tsx"));
 
 // Italian writes 0,096 and 5.000, so a number is compared by its digits.
 const figures = (text: string) => [...text.matchAll(/\d+(?:[.,]\d+)*/g)].map(([number]) => number.replace(/[.,]/g, "")).sort();
+// Where a word stands beside its line in a drawing goes by how long it is.
+const drawn = (text: string) => text.replace(/labelOffset: \[[^\]]*\]/g, "");
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map(([, value]) => value!).sort();
 
 test("every case study has its Italian page", () => {
@@ -25,7 +27,7 @@ for (const file of files) {
     const english = readFileSync(new URL(file, ENGLISH), "utf8");
     const italian = readFileSync(new URL(file, ITALIAN), "utf8");
     const count = (list: string[]) => Object.fromEntries([...new Set(list)].map((value) => [value, list.filter((other) => other === value).length]));
-    assert.deepEqual(count(figures(italian)), count(figures(english)), "figures");
+    assert.deepEqual(count(figures(drawn(italian))), count(figures(drawn(english))), "figures");
     assert.deepEqual(all(italian, /href="([^"]+)"/g), all(english, /href="([^"]+)"/g), "links");
     assert.deepEqual(all(italian, /\bid: "([^"]+)"/g), all(english, /\bid: "([^"]+)"/g), "diagram ids");
     assert.deepEqual(all(italian, /from "([^"]+)"/g), all(english, /from "([^"]+)"/g), "imports");

@@ -30,10 +30,10 @@ test-results/
 # No slash, so these match at any depth.
 .env
 .env.*
-# A template that names the variables and holds no values stays trackable.
-!.env.example
-# Local secrets for wrangler dev; the .example template is tracked.
-.dev.vars
+# Local secrets for wrangler dev, for each of its environments too; the
+# .example template names them, holds no values and is tracked.
+.dev.vars*
+!.dev.vars.example
 *.pem
 *.key
 *.crt
@@ -48,8 +48,6 @@ secrets.json
 .secrets/
 
 # === Logs and temporary files ===
-npm-debug.log*
-logs/
 *.log
 *.tmp
 *.bak

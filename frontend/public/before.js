@@ -51,9 +51,10 @@
   // An English page moves on to the Italian one if that is the language the
   // visitor chose, or, before any choice, the first of the two that their
   // browser asks for. A page in Italian never moves on, so a link to one stays
-  // what it is, and so does the page after a click on "English". Without
+  // what it is, and so does the page after a click on "English", and one the
+  // browser's own buttons bring back, or they would lead nowhere. Without
   // storage a choice could not be kept, so the visitor stays.
-  if (root.lang !== "en" || !storage) return;
+  if (root.lang !== "en" || !storage || performance.getEntriesByType("navigation")[0]?.type === "back_forward") return;
   const asked = navigator.languages.map((tag) => tag.slice(0, 2).toLowerCase()).find((tag) => tag === "it" || tag === "en");
   if ((kept("lang") ?? asked) === "it") location.replace(`/it${location.pathname}${location.search}${location.hash}`);
 })();
